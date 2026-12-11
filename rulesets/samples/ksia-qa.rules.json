@@ -1,0 +1,3162 @@
+{
+  "schemaVersion": "1.0",
+  "name": "KSIA Model QA Checklist (Appendix F)",
+  "client": "KSIADC",
+  "description": "Imported from the KSIA Model QA Checklist (Appendix F) checklist. All rules start as Proposed until reviewed.",
+  "rules": [
+    {
+      "id": "KSIA-REVIT-1.1",
+      "title": "Software version as per EIR/BEP",
+      "description": "Software version as per the EIR and the approved BEP",
+      "platform": "revit",
+      "category": "Project Setup",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "1.1",
+        "text": "Software: Software version as per the EIR and the approved BEP"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "SoftwareVersion",
+        "expected": "$profile.software.revit"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Upgrade the model to the required Revit version before submission.",
+        "snapshot": false
+      },
+      "rationale": "Revit version is stored in the file, so it can be compared with the BEP directly."
+    },
+    {
+      "id": "KSIA-REVIT-1.2",
+      "title": "Project Information parameters filled",
+      "description": "All Project Information and Parameters are added in Revit Models and following BEP",
+      "platform": "revit",
+      "category": "Project Setup",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "1.2",
+        "text": "Project Information: All Project Information and Parameters are added in Revit Models and following BEP"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "ProjectInformation"
+        },
+        "properties": [
+          "$profile.required.projectInformation"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "(each empty parameter)",
+        "value": "$profile.project",
+        "instruction": "Fill the empty Project Information parameters with the BEP values.",
+        "snapshot": false
+      },
+      "rationale": "Checks every Project Information parameter the BEP lists is present and filled; correctness of values beyond name/number/code needs a person."
+    },
+    {
+      "id": "KSIA-REVIT-1.3",
+      "title": "Survey point and base point as per BEP",
+      "description": "Models Coordinates (Project base point - Survey point) are following BEP",
+      "platform": "revit",
+      "category": "Project Setup",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "1.3",
+        "text": "Project Coordinates: Models Coordinates (Project base point - Survey point) are following BEP"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "SurveyPoint",
+        "expected": "$profile.coordinates.surveyPoint"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Re-acquire or set shared coordinates from the project's coordinate model; never move the model to fix this.",
+        "snapshot": true
+      },
+      "rationale": "Survey point coordinates are readable from the model. Project base point is compared by a second value in the same rule set if the BEP fixes it."
+    },
+    {
+      "id": "KSIA-REVIT-1.4",
+      "title": "Geolocation / GIS location correct",
+      "description": "Models is follow Geolocation and GIS location",
+      "platform": "revit",
+      "category": "Project Setup",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "1.4",
+        "text": "Project Location: Models is follow Geolocation and GIS location"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "CoordinateSystem",
+        "expected": "$profile.coordinates.system"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Set the site location / coordinate system to the BEP's GIS system.",
+        "snapshot": false
+      },
+      "rationale": "The model's site location and coordinate system can be compared with the BEP value."
+    },
+    {
+      "id": "KSIA-REVIT-1.5",
+      "title": "Model at 1:1 scale",
+      "description": "Scale of the models is 1:1 and/or as per the approved BEP",
+      "platform": "revit",
+      "category": "Project Setup",
+      "severity": "high",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "1.5",
+        "text": "Scale: Scale of the models is 1:1 and/or as per the approved BEP"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Revit models are always 1:1; check only linked or imported content that may have been scaled.",
+        "snapshot": false
+      },
+      "rationale": "Revit models are inherently 1:1; scaled content comes from imported CAD, covered by 2.7."
+    },
+    {
+      "id": "KSIA-REVIT-1.6",
+      "title": "Project units as per BEP",
+      "description": "All project units as per approved BEP",
+      "platform": "revit",
+      "category": "Project Setup",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "1.6",
+        "text": "Project units: All project units as per approved BEP"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "LengthUnit",
+        "expected": "$profile.units.length"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Change Project Units (Manage > Project Units) to the BEP unit.",
+        "snapshot": false
+      },
+      "rationale": "Length unit is the main BEP requirement; add more document_value rules if the BEP fixes area/volume units."
+    },
+    {
+      "id": "KSIA-REVIT-1.7",
+      "title": "Model is discipline specific",
+      "description": "Models are discipline specific and do not contain information from other disciplines",
+      "platform": "revit",
+      "category": "Project Setup",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "1.7",
+        "text": "Model content: Models are discipline specific and do not contain information from other disciplines"
+      },
+      "check": {
+        "type": "property_not_in_list",
+        "property": "Category",
+        "values": [
+          "$profile.disciplines.foreignCategories"
+        ]
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Review the listed elements; move them to the owning discipline's model or delete.",
+        "snapshot": true
+      },
+      "rationale": "The tool lists elements in categories that do not belong to this discipline; a person decides if they are legitimate."
+    },
+    {
+      "id": "KSIA-REVIT-1.8",
+      "title": "Model split per federation strategy",
+      "description": "Models are split in accordance with the approved federation strategy",
+      "platform": "revit",
+      "category": "Project Setup",
+      "severity": "medium",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "1.8",
+        "text": "Federation Strategy: Models are split in accordance with the approved federation strategy"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Confirm the model's scope matches the federation strategy in the BEP.",
+        "snapshot": false
+      },
+      "rationale": "Federation is about how files are split, which a single model cannot show."
+    },
+    {
+      "id": "KSIA-REVIT-1.9",
+      "title": "Splash screen has project information",
+      "description": "Splash screen has the required project information",
+      "platform": "revit",
+      "category": "Project Setup",
+      "severity": "low",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "1.9",
+        "text": "Splash screen: Splash screen has the required project information"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.views.splashScreen"
+        ],
+        "collection": "views"
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Open the starting view and confirm the project information is shown.",
+        "snapshot": true
+      },
+      "rationale": "The tool can confirm the starting view exists and snapshot it; its content needs a glance."
+    },
+    {
+      "id": "KSIA-REVIT-1.10",
+      "title": "Starting view information updated",
+      "description": "The project information in the starting view has been updated and all fields populated (name, revision, date, filename etc.)",
+      "platform": "revit",
+      "category": "Project Setup",
+      "severity": "low",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "1.10",
+        "text": "Revit Model Information: The project information in the starting view has been updated and all fields populated (name, revision, date, filename etc.)"
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Check name, revision, date and file name on the starting view.",
+        "snapshot": true
+      },
+      "rationale": "Text on a drafting view is free-form; the tool snapshots the starting view for review."
+    },
+    {
+      "id": "KSIA-REVIT-2.1",
+      "title": "Formats submitted as per BEP",
+      "description": "All formats have been submitted in accordance with the approved BEP",
+      "platform": "any",
+      "category": "Deliverables",
+      "severity": "high",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "2.1",
+        "text": "Model formats: All formats have been submitted in accordance with the approved BEP"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Confirm RVT, NWC/NWD, IFC and PDF deliverables are in the submission.",
+        "snapshot": false
+      },
+      "rationale": "Submission contents are outside the model."
+    },
+    {
+      "id": "KSIA-REVIT-2.2",
+      "title": "Model listed in the MIDP",
+      "description": "The filename of the model has been included in the approved MIDP",
+      "platform": "any",
+      "category": "Deliverables",
+      "severity": "medium",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "2.2",
+        "text": "MIDP: The filename of the model has been included in the approved MIDP"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Check the file name appears in the approved MIDP.",
+        "snapshot": false
+      },
+      "rationale": "The MIDP is an external register; can become automated later if the MIDP is provided as Excel."
+    },
+    {
+      "id": "KSIA-REVIT-2.3",
+      "title": "Sheet models submitted per discipline",
+      "description": "All sheet models have been submitted (CMD files) and are split per discipline",
+      "platform": "any",
+      "category": "Deliverables",
+      "severity": "high",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "2.3",
+        "text": "Federated models/Sheet models: All sheet models have been submitted (CMD files) and are split per discipline"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Confirm sheet models (CMD files) are submitted and split per discipline.",
+        "snapshot": false
+      },
+      "rationale": "Submission contents are outside the model."
+    },
+    {
+      "id": "KSIA-REVIT-2.4",
+      "title": "Levels and grids as per BEP",
+      "description": "Levels and Grids are consistent and in accordance with the approved BEP",
+      "platform": "revit",
+      "category": "Deliverables",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "2.4",
+        "text": "Levels and Grids: Levels and Grids are consistent and in accordance with the approved BEP"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.required.levels"
+        ],
+        "collection": "levels"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Copy/monitor levels and grids from the coordination model; rename to the BEP names.",
+        "snapshot": false
+      },
+      "rationale": "Checks the BEP's levels exist by name; elevation and grid consistency across models is checked visually."
+    },
+    {
+      "id": "KSIA-REVIT-2.5",
+      "title": "Links on their named worksets",
+      "description": "All links to generate the sheets have been maintained and assigned to its named Workset",
+      "platform": "revit",
+      "category": "Deliverables",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "2.5",
+        "text": "Linked files: All links to generate the sheets have been maintained and assigned to its named Workset"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "LinkInstance"
+        },
+        "property": "Workset",
+        "pattern": "$profile.naming.linkWorkset"
+      },
+      "fix": {
+        "type": "set_property",
+        "template": "$profile.naming.linkWorksetTemplate",
+        "property": "Workset",
+        "instruction": "Move each link to its own workset named per the BEP.",
+        "snapshot": false
+      },
+      "rationale": "Each link instance's workset name can be tested against the BEP's naming pattern."
+    },
+    {
+      "id": "KSIA-REVIT-2.6",
+      "title": "All linked files removed (for submission)",
+      "description": "All linked files have been removed",
+      "platform": "revit",
+      "category": "Deliverables",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "2.6",
+        "text": "Linked files: All linked files have been removed"
+      },
+      "check": {
+        "type": "collection_max_count",
+        "max": 0,
+        "collection": "linkedFiles"
+      },
+      "fix": {
+        "type": "remove",
+        "instruction": "Unload and remove the listed links before submission.",
+        "snapshot": false
+      },
+      "rationale": "Linked files are listed by the model. Note this conflicts with 2.5 for sheet models; approve only for the submission type that requires it."
+    },
+    {
+      "id": "KSIA-REVIT-2.7",
+      "title": "No 2D CAD links or imports",
+      "description": "All 2D links have been removed",
+      "platform": "revit",
+      "category": "Deliverables",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "2.7",
+        "text": "Linked files: All 2D links have been removed"
+      },
+      "check": {
+        "type": "collection_max_count",
+        "max": 0,
+        "collection": "importedCad"
+      },
+      "fix": {
+        "type": "remove",
+        "instruction": "Remove the listed CAD links/imports.",
+        "snapshot": false
+      },
+      "rationale": "Imported and linked CAD instances are listed directly."
+    },
+    {
+      "id": "KSIA-REVIT-2.8",
+      "title": "File size within BEP limit",
+      "description": "The model size does not exceed the limit set in the approved BEP",
+      "platform": "revit",
+      "category": "Deliverables",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "2.8",
+        "text": "Model file size: The model size does not exceed the limit set in the approved BEP"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "FileSizeMb",
+        "expected": "<= $profile.limits.fileSizeMb"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Purge unused, compact the central model, and remove unused imports.",
+        "snapshot": false
+      },
+      "rationale": "File size is known when the check runs."
+    },
+    {
+      "id": "KSIA-REVIT-2.9",
+      "title": "NWD/IFC exported at correct coordinates",
+      "description": "NWD and IFC formats have been exported at the correct coordinate system",
+      "platform": "any",
+      "category": "Deliverables",
+      "severity": "high",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "2.9",
+        "text": "Coordination of extracted format: NWD and IFC formats have been exported at the correct coordinate system"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Open the NWD/IFC in Navisworks with the coordination model and confirm alignment.",
+        "snapshot": false
+      },
+      "rationale": "Exports are separate files; automating this belongs with the Navisworks agent later."
+    },
+    {
+      "id": "KSIA-REVIT-3.1",
+      "title": "File name follows KSIA codification",
+      "description": "The filename is as per KSIA document codification table",
+      "platform": "revit",
+      "category": "Naming Conventions",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "3.1",
+        "text": "File naming convention: The filename is as per KSIA document codification table"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "FileName",
+        "pattern": "$profile.naming.file"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.fileTemplate",
+        "instruction": "Save As with the corrected file name.",
+        "snapshot": false
+      },
+      "rationale": "The file name can be tested against the codification regex."
+    },
+    {
+      "id": "KSIA-REVIT-3.2",
+      "title": "View names follow convention",
+      "description": "View names according to project naming convention standards",
+      "platform": "revit",
+      "category": "Naming Conventions",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "3.2",
+        "text": "Model View names: View names according to project naming convention standards"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "View"
+        },
+        "property": "Name",
+        "pattern": "$profile.naming.view"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.viewTemplate",
+        "instruction": "Rename views to the convention.",
+        "snapshot": false
+      },
+      "rationale": "View names are readable; templates and schedules are excluded by kind."
+    },
+    {
+      "id": "KSIA-REVIT-3.3",
+      "title": "Sheet names and numbers follow convention",
+      "description": "Sheets are correctly named and numbered",
+      "platform": "revit",
+      "category": "Naming Conventions",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "3.3",
+        "text": "Model Sheet names: Sheets are correctly named and numbered"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "Sheet"
+        },
+        "property": "SheetNumber",
+        "pattern": "$profile.naming.sheet"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.sheetTemplate",
+        "property": "SheetNumber",
+        "instruction": "Renumber the sheet.",
+        "snapshot": false
+      },
+      "rationale": "Sheet numbers are tested by regex; sheet titles need a person."
+    },
+    {
+      "id": "KSIA-REVIT-3.4",
+      "title": "View templates applied to views",
+      "description": "View templates applied to views for consistency",
+      "platform": "revit",
+      "category": "Naming Conventions",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "3.4",
+        "text": "View Templates: View templates applied to views for consistency"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "View",
+          "where": {
+            "IsTemplate": "false",
+            "IsOnSheet": "true"
+          }
+        },
+        "properties": [
+          "ViewTemplate"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "ViewTemplate",
+        "instruction": "Assign the matching view template.",
+        "snapshot": false
+      },
+      "rationale": "Placed views without a view template are found directly; which template is 'right' is left to the reviewer."
+    },
+    {
+      "id": "KSIA-REVIT-3.5",
+      "title": "Family and type names follow BEP",
+      "description": "Family/Element naming is as per the approved BEP",
+      "platform": "revit",
+      "category": "Naming Conventions",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "3.5",
+        "text": "Object naming convention: Family/Element naming is as per the approved BEP"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "Family"
+        },
+        "property": "Name",
+        "pattern": "$profile.naming.family"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.familyTemplate",
+        "instruction": "Rename the family to the convention.",
+        "snapshot": false
+      },
+      "rationale": "Loaded family names are tested by regex; system families are excluded."
+    },
+    {
+      "id": "KSIA-REVIT-3.6",
+      "title": "Room / space naming protocol",
+      "description": "Room/space protocol are followed",
+      "platform": "revit",
+      "category": "Naming Conventions",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "3.6",
+        "text": "Room/Space naming convention: Room/space protocol are followed"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "Room"
+        },
+        "property": "Number",
+        "pattern": "$profile.naming.room"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.roomTemplate",
+        "property": "Number",
+        "instruction": "Renumber rooms to the protocol.",
+        "snapshot": false
+      },
+      "rationale": "Room numbers follow a codable pattern; room names are checked against an allowed list if the BEP provides one."
+    },
+    {
+      "id": "KSIA-REVIT-3.7",
+      "title": "Revision code as per document control",
+      "description": "The revision letter/number has been updated and is as per KSIA Document Control procedure (Letter during Design, Number during Construction)",
+      "platform": "revit",
+      "category": "Naming Conventions",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "3.7",
+        "text": "Revision number/letter: The revision letter/number has been updated and is as per KSIA Document Control procedure (Letter during Design, Number during Construction)"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "Revision",
+        "pattern": "$profile.naming.revision"
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "Revision",
+        "instruction": "Update the current revision on sheets / project information.",
+        "snapshot": false
+      },
+      "rationale": "The current revision is readable and testable by regex; whether it was bumped for this issue needs a person."
+    },
+    {
+      "id": "KSIA-REVIT-4.1",
+      "title": "No obvious missing geometry",
+      "description": "There are no obvious missing geometries",
+      "platform": "revit",
+      "category": "Visual Check",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "4.1",
+        "text": "Missing geometries: There are no obvious missing geometries"
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Review the 3D overview snapshots per level and discipline.",
+        "snapshot": true
+      },
+      "rationale": "Only a person can judge 'missing'; the tool produces standard 3D snapshots to speed up the review."
+    },
+    {
+      "id": "KSIA-REVIT-4.2",
+      "title": "No duplicate / overlapping elements",
+      "description": "There are no overlapping geometries/duplicates",
+      "platform": "revit",
+      "category": "Visual Check",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "4.2",
+        "text": "Overlapping geometries: There are no overlapping geometries/duplicates"
+      },
+      "check": {
+        "type": "no_duplicates",
+        "target": {
+          "kind": "FamilyInstance"
+        }
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Delete one of each highlighted pair after checking which carries the correct data.",
+        "snapshot": true
+      },
+      "rationale": "Revit's own 'identical instances in the same place' warnings plus a bounding-box test catch duplicates; partial overlaps are flagged for review."
+    },
+    {
+      "id": "KSIA-REVIT-4.3",
+      "title": "No 2D editing; drawings are true extracts",
+      "description": "There has been no 2D editing of the views and all drawings are true extracts from the models",
+      "platform": "revit",
+      "category": "Visual Check",
+      "severity": "high",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "4.3",
+        "text": "2D/3D Consistency: There has been no 2D editing of the views and all drawings are true extracts from the models"
+      },
+      "check": {
+        "type": "collection_max_count",
+        "max": 0,
+        "collection": "detailLinesInModelViews"
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Replace 2D detail lines / filled regions drawn over model views with model geometry.",
+        "snapshot": true
+      },
+      "rationale": "Counts detail lines and filled regions placed in plan/section views; some 2D annotation is legitimate so a person decides."
+    },
+    {
+      "id": "KSIA-REVIT-4.4",
+      "title": "No floating objects",
+      "description": "There are not floating objects",
+      "platform": "revit",
+      "category": "Visual Check",
+      "severity": "low",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "4.4",
+        "text": "Floating objects: There are not floating objects"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "FamilyInstance"
+        },
+        "properties": [
+          "Host",
+          "Level"
+        ]
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Re-host or correct the offset of the highlighted elements.",
+        "snapshot": true
+      },
+      "rationale": "Elements with no host or level, or a large offset from it, are flagged; some are intentionally unhosted."
+    },
+    {
+      "id": "KSIA-REVIT-4.5",
+      "title": "Elements correctly joined",
+      "description": "All elements, especially for structure, have been correctly joined and there are no overlapping geometries.",
+      "platform": "revit",
+      "category": "Visual Check",
+      "severity": "high",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "4.5",
+        "text": "Joint order: All elements, especially for structure, have been correctly joined and there are no overlapping geometries."
+      },
+      "check": {
+        "type": "no_duplicates",
+        "target": {
+          "kind": "StructuralElement"
+        }
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Fix join order for the highlighted elements (Modify > Join/Switch Join Order).",
+        "snapshot": true
+      },
+      "rationale": "Intersecting but un-joined structural elements are detected; the correct join order needs engineering judgement."
+    },
+    {
+      "id": "KSIA-REVIT-4.6",
+      "title": "Rooms placed, not overlapping, no gaps",
+      "description": "All Rooms have been placed correctly in the Architectural models. There are no overlapping or areas without rooms/spaces.",
+      "platform": "revit",
+      "category": "Visual Check",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "4.6",
+        "text": "Room/space Placement (if applicable): All Rooms have been placed correctly in the Architectural models. There are no overlapping or areas without rooms/spaces."
+      },
+      "check": {
+        "type": "collection_max_count",
+        "max": 0,
+        "collection": "roomWarnings"
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Fix unplaced, redundant or not-enclosed rooms and room separation lines.",
+        "snapshot": true
+      },
+      "rationale": "Revit raises warnings for unplaced, overlapping and not-enclosed rooms; the tool reads them."
+    },
+    {
+      "id": "KSIA-REVIT-5.1",
+      "title": "Families in correct categories",
+      "description": "Families assigned to proper Categories",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.1",
+        "text": "Family/Object types: Families assigned to proper Categories"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "Family"
+        },
+        "property": "Category",
+        "pattern": "$profile.families.categoryByPrefix"
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Change the family category in the Family Editor and reload.",
+        "snapshot": false
+      },
+      "rationale": "Family name vs category mismatches are flagged (e.g. a door family in Generic Models); final call is the reviewer's."
+    },
+    {
+      "id": "KSIA-REVIT-5.2",
+      "title": "Geometry matches approved material submittals",
+      "description": "Model geometry and Equipments as per the approved material submittals",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "medium",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.2",
+        "text": "Model Geometry: Model geometry and Equipments as per the approved material submittals"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Compare equipment with approved submittals.",
+        "snapshot": false
+      },
+      "rationale": "Needs the submittal documents."
+    },
+    {
+      "id": "KSIA-REVIT-5.3",
+      "title": "Elements use the right families",
+      "description": "Elements modeled using the right families(e.g walls,floors etc)",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.3",
+        "text": "Element category: Elements modeled using the right families(e.g walls,floors etc)"
+      },
+      "check": {
+        "type": "property_not_in_list",
+        "target": {
+          "kind": "FamilyInstance"
+        },
+        "property": "Category",
+        "values": [
+          "Generic Models"
+        ]
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Re-model the highlighted elements with the correct category (wall, floor, etc.).",
+        "snapshot": true
+      },
+      "rationale": "Generic Models and in-place elements are the common sign of wrong families; the tool lists them for review."
+    },
+    {
+      "id": "KSIA-REVIT-5.4",
+      "title": "Views not on sheets removed",
+      "description": "Views that are not placed on sheets have been removed.",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.4",
+        "text": "Views: Views that are not placed on sheets have been removed."
+      },
+      "check": {
+        "type": "collection_max_count",
+        "max": 0,
+        "collection": "viewsNotOnSheets"
+      },
+      "fix": {
+        "type": "remove",
+        "instruction": "Delete unplaced views, or move working views to the agreed 'Working' browser folder if the BEP allows.",
+        "snapshot": false
+      },
+      "rationale": "Unplaced views are listed directly. Deletion is only suggested; nothing is deleted without approval."
+    },
+    {
+      "id": "KSIA-REVIT-5.5",
+      "title": "Design options removed except primary",
+      "description": "Remove design options, but keep primary design option",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.5",
+        "text": "Design options: Remove design options, but keep primary design option"
+      },
+      "check": {
+        "type": "collection_max_count",
+        "max": 0,
+        "collection": "designOptions.secondary"
+      },
+      "fix": {
+        "type": "remove",
+        "instruction": "Accept primary and delete the secondary options.",
+        "snapshot": false
+      },
+      "rationale": "Secondary design options are listed directly."
+    },
+    {
+      "id": "KSIA-REVIT-5.6",
+      "title": "Graphic styles as per BEP",
+      "description": "All Graphic styles (line styles, line patterns, materials, filled regions, etc.) are following BEP",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "low",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.6",
+        "text": "Graphic styles: All Graphic styles (line styles, line patterns, materials, filled regions, etc.) are following BEP"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "LineStyle"
+        },
+        "property": "Name",
+        "pattern": "$profile.naming.lineStyle"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.lineStyleTemplate",
+        "instruction": "Rename or purge non-standard line styles, patterns and fill regions.",
+        "snapshot": false
+      },
+      "rationale": "Non-standard style names are flagged; colour/weight correctness needs a look."
+    },
+    {
+      "id": "KSIA-REVIT-5.7",
+      "title": "No in-place families",
+      "description": "No model in place families",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.7",
+        "text": "Model inplace familes: No model in place families"
+      },
+      "check": {
+        "type": "property_in_list",
+        "target": {
+          "kind": "Family"
+        },
+        "property": "IsInPlace",
+        "values": [
+          "false"
+        ]
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Replace in-place families with loadable families.",
+        "snapshot": true
+      },
+      "rationale": "In-place families are flagged directly by the Revit API."
+    },
+    {
+      "id": "KSIA-REVIT-5.8",
+      "title": "Fewer than 50 warnings",
+      "description": "All warnings and erroes less than 50",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.8",
+        "text": "Warnings and errors: All warnings and erroes less than 50"
+      },
+      "check": {
+        "type": "collection_max_count",
+        "max": 50,
+        "collection": "warnings"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Resolve warnings starting with duplicates and overlapping elements.",
+        "snapshot": false
+      },
+      "rationale": "Warning count is read from the model; the threshold of 50 comes from this checklist line."
+    },
+    {
+      "id": "KSIA-REVIT-5.9",
+      "title": "Model purged",
+      "description": "Redundant families/model elements purged",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.9",
+        "text": "Model purge: Redundant families/model elements purged"
+      },
+      "check": {
+        "type": "collection_max_count",
+        "max": 0,
+        "collection": "purgeable"
+      },
+      "fix": {
+        "type": "remove",
+        "instruction": "Run Purge Unused (three times) after approval.",
+        "snapshot": false
+      },
+      "rationale": "Purgeable elements can be counted through the API."
+    },
+    {
+      "id": "KSIA-REVIT-5.10",
+      "title": "No Generic Models",
+      "description": "There are no Generic models",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.10",
+        "text": "Generic Models: There are no Generic models"
+      },
+      "check": {
+        "type": "property_not_in_list",
+        "target": {
+          "kind": "FamilyInstance"
+        },
+        "property": "Category",
+        "values": [
+          "Generic Models"
+        ]
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Replace with the correct category family.",
+        "snapshot": true
+      },
+      "rationale": "Category is read directly."
+    },
+    {
+      "id": "KSIA-REVIT-5.11",
+      "title": "No redundant or not-enclosed rooms",
+      "description": "No redundant or enclosed Rooms",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.11",
+        "text": "Rooms: No redundant or enclosed Rooms"
+      },
+      "check": {
+        "type": "collection_max_count",
+        "max": 0,
+        "collection": "roomWarnings"
+      },
+      "fix": {
+        "type": "remove",
+        "instruction": "Delete unplaced rooms; fix boundaries for not-enclosed ones.",
+        "snapshot": false
+      },
+      "rationale": "Revit warnings identify redundant and not-enclosed rooms."
+    },
+    {
+      "id": "KSIA-REVIT-5.12",
+      "title": "Elements on correct worksets",
+      "description": "All models elements assigned to the correct workset",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "low",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.12",
+        "text": "Worksets: All models elements assigned to the correct workset"
+      },
+      "check": {
+        "type": "layer_mapping",
+        "target": {
+          "kind": "FamilyInstance"
+        }
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "Workset",
+        "instruction": "Move elements to their mapped workset.",
+        "snapshot": false
+      },
+      "rationale": "Uses the profile mapping category -> workset; elements without a mapping are listed for review."
+    },
+    {
+      "id": "KSIA-REVIT-5.13",
+      "title": "No model groups",
+      "description": "There are no model groups",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.13",
+        "text": "Models groups: There are no model groups"
+      },
+      "check": {
+        "type": "collection_max_count",
+        "max": 0,
+        "collection": "modelGroups"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Ungroup the listed model groups.",
+        "snapshot": false
+      },
+      "rationale": "Model group instances are listed directly."
+    },
+    {
+      "id": "KSIA-REVIT-5.14",
+      "title": "No 2D model lines",
+      "description": "There are no 2D lines in the model",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.14",
+        "text": "2D model lines: There are no 2D lines in the model"
+      },
+      "check": {
+        "type": "collection_max_count",
+        "max": 0,
+        "collection": "modelLines"
+      },
+      "fix": {
+        "type": "remove",
+        "instruction": "Delete model lines or convert to model elements.",
+        "snapshot": false
+      },
+      "rationale": "Model lines are listed directly."
+    },
+    {
+      "id": "KSIA-REVIT-5.15",
+      "title": "Shared parameters as per BEP",
+      "description": "Shared Parameters are utilized and maintained according to the BEP",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.15",
+        "text": "Shared Parameters: Shared Parameters are utilized and maintained according to the BEP"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.required.sharedParameters"
+        ],
+        "collection": "sharedParameters"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Load the missing shared parameters from the project's shared parameter file.",
+        "snapshot": false
+      },
+      "rationale": "Checks every BEP shared parameter exists in the project; GUID matching is checked when the profile gives the shared parameter file."
+    },
+    {
+      "id": "KSIA-REVIT-5.16",
+      "title": "Tags used correctly",
+      "description": "Tags corectly used and display necessary information",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.16",
+        "text": "Tags: Tags corectly used and display necessary information"
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Review tagged views; empty tags ('?') are listed.",
+        "snapshot": true
+      },
+      "rationale": "Empty tags can be detected; whether a view is 'correctly' tagged needs a person."
+    },
+    {
+      "id": "KSIA-REVIT-5.17",
+      "title": "BoQ reference codes added",
+      "description": "All BoQ reference Codes have been added",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.17",
+        "text": "BoQ reference Codes: All BoQ reference Codes have been added"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "FamilyInstance"
+        },
+        "properties": [
+          "$profile.boq.parameters"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "BoQ_Code",
+        "instruction": "Fill the BoQ code from the BoQ register.",
+        "snapshot": false
+      },
+      "rationale": "Empty BoQ code parameters are found directly."
+    },
+    {
+      "id": "KSIA-REVIT-5.18",
+      "title": "BoQ codes match the BoQ",
+      "description": "BoQ reference Codes match the ones used for the BoQ",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.18",
+        "text": "BoQ reference Codes: BoQ reference Codes match the ones used for the BoQ"
+      },
+      "check": {
+        "type": "property_in_list",
+        "target": {
+          "kind": "FamilyInstance"
+        },
+        "property": "BoQ_Code",
+        "values": [
+          "$profile.boq.codes"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "BoQ_Code",
+        "instruction": "Correct the code to one that exists in the BoQ.",
+        "snapshot": false
+      },
+      "rationale": "Codes are compared with the BoQ list loaded into the profile."
+    },
+    {
+      "id": "KSIA-REVIT-5.19",
+      "title": "Classification codes added",
+      "description": "All Classification Codes have been added",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.19",
+        "text": "Classification Codes: All Classification Codes have been added"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "FamilyInstance"
+        },
+        "properties": [
+          "$profile.classification.parameters"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "Classification",
+        "instruction": "Add the classification code (Uniclass) for the element type.",
+        "snapshot": false
+      },
+      "rationale": "Empty classification parameters are found directly."
+    },
+    {
+      "id": "KSIA-REVIT-5.20",
+      "title": "Classification codes as per MDP",
+      "description": "Classification codes are in accordance with the approved MDP",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.20",
+        "text": "Classification Codes: Classification codes are in accordance with the approved MDP"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "FamilyInstance"
+        },
+        "property": "Classification.Uniclass.Ss.Number",
+        "pattern": "$profile.classification.pattern"
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "Classification.Uniclass.Ss.Number",
+        "instruction": "Correct the code format; suggested code from the category mapping.",
+        "snapshot": false
+      },
+      "rationale": "Format is tested by regex; whether the code fits the element needs a person."
+    },
+    {
+      "id": "KSIA-REVIT-5.21",
+      "title": "Classification descriptions per NBS/CSI",
+      "description": "All description are in accordance with NBS/CSI",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.21",
+        "text": "Classification Description: All description are in accordance with NBS/CSI"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "FamilyInstance"
+        },
+        "properties": [
+          "Classification.Uniclass.Ss.Description"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "Classification.Uniclass.Ss.Description",
+        "instruction": "Fill the description from the Uniclass table for the code.",
+        "snapshot": false
+      },
+      "rationale": "Missing descriptions are found; matching wording to NBS/CSI needs the classification table."
+    },
+    {
+      "id": "KSIA-REVIT-5.22",
+      "title": "4D phasing and schedule data added",
+      "description": "Contains phasing and schedule data (4D) have been added",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.22",
+        "text": "4D schedule Data: Contains phasing and schedule data (4D) have been added"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "FamilyInstance"
+        },
+        "properties": [
+          "$profile.schedule4d.parameters"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "Activity_ID",
+        "instruction": "Fill the activity ID from the programme.",
+        "snapshot": false
+      },
+      "rationale": "Empty 4D parameters are found directly."
+    },
+    {
+      "id": "KSIA-REVIT-5.23",
+      "title": "4D data matches planning schedule",
+      "description": "4D schedule Data matching with planning schedule",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "medium",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.23",
+        "text": "4D schedule Data: 4D schedule Data matching with planning schedule"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Compare activity IDs with the P6 programme.",
+        "snapshot": false
+      },
+      "rationale": "Needs the programme file; can be automated later with a P6 export."
+    },
+    {
+      "id": "KSIA-REVIT-5.24",
+      "title": "LoIN as per MDP",
+      "description": "The LoIN of elements is as per the approved MDP",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.24",
+        "text": "LoIN: The LoIN of elements is as per the approved MDP"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "FamilyInstance"
+        },
+        "properties": [
+          "$profile.loin.requiredParameters"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "(missing parameters)",
+        "instruction": "Fill the missing LoIN parameters.",
+        "snapshot": false
+      },
+      "rationale": "LoIN information requirements become required parameters; geometry LoD needs a person."
+    },
+    {
+      "id": "KSIA-REVIT-5.25",
+      "title": "Maintainable assets have asset tags",
+      "description": "All maintainable assets have been asset tagged in the model and the code is consistent with the Asset Register",
+      "platform": "revit",
+      "category": "Model Checking",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "5.25",
+        "text": "Asset tag: All maintainable assets have been asset tagged in the model and the code is consistent with the Asset Register"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "FamilyInstance",
+          "where": {
+            "Category": "$profile.asset.categories"
+          }
+        },
+        "properties": [
+          "$profile.asset.parameters"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "Asset_Tag",
+        "instruction": "Add the asset tag from the Asset Register.",
+        "snapshot": false
+      },
+      "rationale": "Empty asset tags on maintainable categories are found; matching the Asset Register needs the register file."
+    },
+    {
+      "id": "KSIA-REVIT-6.1",
+      "title": "Internal clashes resolved",
+      "description": "Model coordinated within itself",
+      "platform": "revit",
+      "category": "Coordination",
+      "severity": "high",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "6.1",
+        "text": "Clash detection - Internal: Model coordinated within itself"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Run the internal clash test (Navisworks agent in a later phase).",
+        "snapshot": false
+      },
+      "rationale": "Clash detection is planned for the Navisworks clash agent."
+    },
+    {
+      "id": "KSIA-REVIT-6.2",
+      "title": "Clashes with other disciplines resolved",
+      "description": "Model coordinated with other disciplines",
+      "platform": "any",
+      "category": "Coordination",
+      "severity": "medium",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "6.2",
+        "text": "Clash detection - Other Disciplines: Model coordinated with other disciplines"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Confirm federated clash tests are closed.",
+        "snapshot": false
+      },
+      "rationale": "Needs the federated model."
+    },
+    {
+      "id": "KSIA-REVIT-6.3",
+      "title": "Model issues resolved",
+      "description": "Model relaited issues resolved",
+      "platform": "any",
+      "category": "Coordination",
+      "severity": "medium",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "6.3",
+        "text": "Models issues: Model relaited issues resolved"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Confirm issues in the issue tracker (Revizto/ACC) are closed.",
+        "snapshot": false
+      },
+      "rationale": "Issue trackers are outside the model."
+    },
+    {
+      "id": "KSIA-REVIT-6.4",
+      "title": "Coordinated with other asset models",
+      "description": "Model coordinated with other assets models",
+      "platform": "any",
+      "category": "Coordination",
+      "severity": "high",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "6.4",
+        "text": "Interface Coordination: Model coordinated with other assets models"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Confirm interface coordination with neighbouring assets.",
+        "snapshot": false
+      },
+      "rationale": "Needs other assets' models."
+    },
+    {
+      "id": "KSIA-REVIT-7.1",
+      "title": "DWG export settings as per standard",
+      "description": "Export DWG according to export setting compiled with the project standards",
+      "platform": "revit",
+      "category": "Information Model Exchange",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "7.1",
+        "text": "Drawings Export: Export DWG according to export setting compiled with the project standards"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.exports.dwgSetup"
+        ],
+        "collection": "exportSetups.dwg"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Load the project's DWG export setup.",
+        "snapshot": false
+      },
+      "rationale": "The tool confirms the standard export setup exists in the model; the exported files are out of scope."
+    },
+    {
+      "id": "KSIA-REVIT-7.2",
+      "title": "Navisworks export settings as per standard",
+      "description": "Export Navisworks(NWC-NWD) according to export setting compiled with the project standards",
+      "platform": "revit",
+      "category": "Information Model Exchange",
+      "severity": "medium",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "7.2",
+        "text": "Naviswork export: Export Navisworks(NWC-NWD) according to export setting compiled with the project standards"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Check NWC export options match the standard.",
+        "snapshot": false
+      },
+      "rationale": "NWC export options are stored per user, not in the model."
+    },
+    {
+      "id": "KSIA-REVIT-7.3",
+      "title": "IFC export settings as per standard",
+      "description": "Export IFC according to export setting compiled with the project standards",
+      "platform": "revit",
+      "category": "Information Model Exchange",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "7.3",
+        "text": "IFC export: Export IFC according to export setting compiled with the project standards"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.exports.ifcSetup"
+        ],
+        "collection": "exportSetups.ifc"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Load the project's IFC export configuration.",
+        "snapshot": false
+      },
+      "rationale": "IFC configurations saved in the model can be checked by name."
+    },
+    {
+      "id": "KSIA-REVIT-7.4",
+      "title": "Dedicated Revizto export view",
+      "description": "Model has a dedicated view for revizto exports",
+      "platform": "revit",
+      "category": "Information Model Exchange",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "7.4",
+        "text": "Revizto export View: Model has a dedicated view for revizto exports"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.views.revizto"
+        ],
+        "collection": "views"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Create the Revizto export 3D view with the standard name.",
+        "snapshot": false
+      },
+      "rationale": "View names are listed directly."
+    },
+    {
+      "id": "KSIA-REVIT-7.5",
+      "title": "Dedicated Navisworks export view",
+      "description": "Model has a dedicated view for navisworks exports",
+      "platform": "revit",
+      "category": "Information Model Exchange",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "7.5",
+        "text": "Navisworks export view: Model has a dedicated view for navisworks exports"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.views.navisworks"
+        ],
+        "collection": "views"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Create a 3D view named 'Navisworks' (or the BEP name).",
+        "snapshot": false
+      },
+      "rationale": "View names are listed directly."
+    },
+    {
+      "id": "KSIA-REVIT-7.6",
+      "title": "Dedicated IFC export view",
+      "description": "Model has a dedicated view for ifc exports",
+      "platform": "revit",
+      "category": "Information Model Exchange",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "7.6",
+        "text": "IFC export view: Model has a dedicated view for ifc exports"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.views.ifc"
+        ],
+        "collection": "views"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Create the IFC export 3D view.",
+        "snapshot": false
+      },
+      "rationale": "View names are listed directly."
+    },
+    {
+      "id": "KSIA-REVIT-7.7",
+      "title": "Required schedules available",
+      "description": "Schedules accurately reflect the model information and all required schedules avaiable in the model",
+      "platform": "revit",
+      "category": "Information Model Exchange",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "7.7",
+        "text": "Schedules: Schedules accurately reflect the model information and all required schedules avaiable in the model"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.required.schedules"
+        ],
+        "collection": "schedules"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Create the missing schedules from the project template.",
+        "snapshot": false
+      },
+      "rationale": "Schedule names are listed; whether values are 'accurate' follows from the parameter rules above."
+    },
+    {
+      "id": "KSIA-REVIT-7.8",
+      "title": "Schedule formats as per standard",
+      "description": "Schedules formats according to the project standards",
+      "platform": "revit",
+      "category": "Information Model Exchange",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_REVIT QA Checklist",
+        "ref": "7.8",
+        "text": "Formats: Schedules formats according to the project standards"
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Review schedule appearance against the standard.",
+        "snapshot": true
+      },
+      "rationale": "Formatting is visual; the tool snapshots each schedule."
+    },
+    {
+      "id": "KSIA-CIVIL3D-1.1",
+      "title": "Software version as per EIR/BEP",
+      "description": "Software version as per the EIR and the approved BEP",
+      "platform": "civil3D",
+      "category": "Project Setup",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "1.1",
+        "text": "Software: Software version as per the EIR and the approved BEP"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "SoftwareVersion",
+        "expected": "$profile.software.civil3d"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Save the drawing in the required Civil 3D version.",
+        "snapshot": false
+      },
+      "rationale": "The drawing records the Civil 3D release that last saved it."
+    },
+    {
+      "id": "KSIA-CIVIL3D-1.2",
+      "title": "Project name, number and code correct",
+      "description": "Project name,number and code correct",
+      "platform": "civil3D",
+      "category": "Project Setup",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "1.2",
+        "text": "Project Information: Project name,number and code correct"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "DrawingProperties"
+        },
+        "properties": [
+          "ProjectName",
+          "ProjectNumber",
+          "ProjectCode"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "(empty field)",
+        "value": "$profile.project",
+        "instruction": "Fill the drawing properties / title block attributes from the profile.",
+        "snapshot": false
+      },
+      "rationale": "Reads drawing custom properties; values are compared with the profile."
+    },
+    {
+      "id": "KSIA-CIVIL3D-1.3",
+      "title": "Coordinate system and points as per BEP",
+      "description": "Project Survery, Project and Internal point values are as per the approved BEP",
+      "platform": "civil3D",
+      "category": "Project Setup",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "1.3",
+        "text": "Project Coordinates: Project Survery, Project and Internal point values are as per the approved BEP"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "CoordinateSystem",
+        "expected": "$profile.coordinates.system"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Set the drawing coordinate system (Drawing Settings > Units and Zone) to the BEP system.",
+        "snapshot": true
+      },
+      "rationale": "The assigned coordinate system code is stored in the drawing."
+    },
+    {
+      "id": "KSIA-CIVIL3D-1.4",
+      "title": "Units as per BEP",
+      "description": "Model has units as per approved BEP",
+      "platform": "civil3D",
+      "category": "Project Setup",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "1.4",
+        "text": "Units: Model has units as per approved BEP"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "LengthUnit",
+        "expected": "$profile.units.length"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Change drawing units (Drawing Settings > Units and Zone).",
+        "snapshot": false
+      },
+      "rationale": "Drawing units are stored in the drawing."
+    },
+    {
+      "id": "KSIA-CIVIL3D-1.5",
+      "title": "Model at 1:1 scale",
+      "description": "Scale of the models is 1:1 and/or as per the approved BEP",
+      "platform": "civil3D",
+      "category": "Project Setup",
+      "severity": "high",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "1.5",
+        "text": "Scale: Scale of the models is 1:1 and/or as per the approved BEP"
+      },
+      "check": {
+        "type": "collection_max_count",
+        "max": 0,
+        "collection": "scaledBlockReferences"
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Check the listed scaled blocks / xrefs are not scaled model content.",
+        "snapshot": true
+      },
+      "rationale": "Model space is 1:1 by design; scaled xrefs or blocks are flagged for review."
+    },
+    {
+      "id": "KSIA-CIVIL3D-1.6",
+      "title": "Model is discipline specific",
+      "description": "Models are discipline specific and do not contain information from other disciplines",
+      "platform": "civil3D",
+      "category": "Project Setup",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "1.6",
+        "text": "Model content: Models are discipline specific and do not contain information from other disciplines"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "Layer"
+        },
+        "property": "Name",
+        "pattern": "$profile.disciplines.ownLayerPattern"
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Review objects on other disciplines' layers.",
+        "snapshot": true
+      },
+      "rationale": "Layers of other disciplines are a strong sign of foreign content; a person confirms."
+    },
+    {
+      "id": "KSIA-CIVIL3D-1.7",
+      "title": "Model split per federation strategy",
+      "description": "Models are split in accordance with the approved federation strategy",
+      "platform": "any",
+      "category": "Project Setup",
+      "severity": "medium",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "1.7",
+        "text": "Federation Strategy: Models are split in accordance with the approved federation strategy"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Confirm the drawing's scope matches the federation strategy.",
+        "snapshot": false
+      },
+      "rationale": "Federation is about how files are split."
+    },
+    {
+      "id": "KSIA-CIVIL3D-1.8",
+      "title": "Landing page as per KSIA standard",
+      "description": "The landing page template as is in accordance with KSIA standards and has all the necessary information associated with the project",
+      "platform": "civil3D",
+      "category": "Project Setup",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "1.8",
+        "text": "Landing page: The landing page template as is in accordance with KSIA standards and has all the necessary information associated with the project"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.layouts.landingPage"
+        ],
+        "collection": "layouts"
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Open the landing page layout and confirm project information.",
+        "snapshot": true
+      },
+      "rationale": "The tool confirms the layout exists and snapshots it."
+    },
+    {
+      "id": "KSIA-CIVIL3D-1.9",
+      "title": "No objects on layer 0 or Defpoints",
+      "description": "No objects are present on Layers 0 or Defpoints",
+      "platform": "civil3D",
+      "category": "Project Setup",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "1.9",
+        "text": "Objects layer: No objects are present on Layers 0 or Defpoints"
+      },
+      "check": {
+        "type": "property_not_in_list",
+        "property": "Layer",
+        "values": [
+          "0",
+          "Defpoints"
+        ]
+      },
+      "fix": {
+        "type": "move_to_layer",
+        "instruction": "Move each object to its mapped layer; suggestion from the layer mapping.",
+        "snapshot": false
+      },
+      "rationale": "Every entity's layer is readable; this is a clean automatic check and fix."
+    },
+    {
+      "id": "KSIA-CIVIL3D-2.2",
+      "title": "Model version as per BEP",
+      "description": "Model version as per approved requirement in BEP",
+      "platform": "civil3D",
+      "category": "Deliverables",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "2.2",
+        "text": "Model version: Model version as per approved requirement in BEP"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "SoftwareVersion",
+        "expected": "$profile.software.civil3d"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Save in the required version.",
+        "snapshot": false
+      },
+      "rationale": "Same data as 1.1; kept separate because the client lists it separately."
+    },
+    {
+      "id": "KSIA-CIVIL3D-2.3",
+      "title": "Model in the model register / TOC",
+      "description": "The model has been included in the relevant Model register or the TOC",
+      "platform": "any",
+      "category": "Deliverables",
+      "severity": "medium",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "2.3",
+        "text": "Model register/TOC (TBC): The model has been included in the relevant Model register or the TOC"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Check the file appears in the model register.",
+        "snapshot": false
+      },
+      "rationale": "External register."
+    },
+    {
+      "id": "KSIA-CIVIL3D-2.5",
+      "title": "Sheet models submitted per discipline",
+      "description": "All sheet models have been submitted (CMD files) and are split per discipline",
+      "platform": "any",
+      "category": "Deliverables",
+      "severity": "high",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "2.5",
+        "text": "Federated models/Sheet models: All sheet models have been submitted (CMD files) and are split per discipline"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Confirm sheet models are submitted per discipline.",
+        "snapshot": false
+      },
+      "rationale": "Submission contents."
+    },
+    {
+      "id": "KSIA-CIVIL3D-2.6",
+      "title": "Xrefs submitted as zip",
+      "description": "Allxrefs submitted in sheet modelas a zip file format",
+      "platform": "any",
+      "category": "Deliverables",
+      "severity": "medium",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "2.6",
+        "text": "Xrefs files: Allxrefs submitted in sheet modelas a zip file format"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Confirm the xref zip is in the submission (eTransmit).",
+        "snapshot": false
+      },
+      "rationale": "Submission contents. The tool can list required xrefs to help."
+    },
+    {
+      "id": "KSIA-CIVIL3D-2.8",
+      "title": "File size within BEP limit",
+      "description": "The model size does not exceed the limit set in the approved BEP",
+      "platform": "civil3D",
+      "category": "Deliverables",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "2.8",
+        "text": "File size: The model size does not exceed the limit set in the approved BEP"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "FileSizeMb",
+        "expected": "<= $profile.limits.fileSizeMb"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Purge, audit and remove unused surfaces/data shortcuts.",
+        "snapshot": false
+      },
+      "rationale": "File size is known at check time."
+    },
+    {
+      "id": "KSIA-CIVIL3D-2.9",
+      "title": "No objects on layer 0 or Defpoints (repeat)",
+      "description": "No objects are present on Layers 0 or Defpoints",
+      "platform": "civil3D",
+      "category": "Deliverables",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "2.9",
+        "text": "Objects layer: No objects are present on Layers 0 or Defpoints"
+      },
+      "check": {
+        "type": "property_not_in_list",
+        "property": "Layer",
+        "values": [
+          "0",
+          "Defpoints"
+        ]
+      },
+      "fix": {
+        "type": "move_to_layer",
+        "instruction": "Move to the mapped layer.",
+        "snapshot": false
+      },
+      "rationale": "Same check as 1.9; the client lists it twice so both lines are reported."
+    },
+    {
+      "id": "KSIA-CIVIL3D-3.1",
+      "title": "File name follows KSIA codification",
+      "description": "The filename is as per KSIA document codification table",
+      "platform": "civil3D",
+      "category": "Naming",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "3.1",
+        "text": "File naming convention: The filename is as per KSIA document codification table"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "FileName",
+        "pattern": "$profile.naming.file"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.fileTemplate",
+        "instruction": "Save As with the corrected name.",
+        "snapshot": false
+      },
+      "rationale": "File name tested against the codification regex."
+    },
+    {
+      "id": "KSIA-CIVIL3D-3.2",
+      "title": "C3D object names as per BEP",
+      "description": "C3D Objects namings are as per the approved BEP",
+      "platform": "civil3D",
+      "category": "Naming",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "3.2",
+        "text": "Object naming convention: C3D Objects namings are as per the approved BEP"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "Pipe"
+        },
+        "property": "Name",
+        "pattern": "$profile.naming.pipe"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.pipeTemplate",
+        "instruction": "Rename to the convention (network-pipe-sequence).",
+        "snapshot": false
+      },
+      "rationale": "Pipe names shown here; the same rule is copied for structures, alignments, profiles and networks once the BEP patterns are in the profile."
+    },
+    {
+      "id": "KSIA-CIVIL3D-3.4",
+      "title": "Revision code as per document control",
+      "description": "The revision letter/number has been updated and is as per KSIA Document Control procedure (Letter during Design, Number during Construction)",
+      "platform": "civil3D",
+      "category": "Naming",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "3.4",
+        "text": "Revision number/letter: The revision letter/number has been updated and is as per KSIA Document Control procedure (Letter during Design, Number during Construction)"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "Revision",
+        "pattern": "$profile.naming.revision"
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "Revision",
+        "instruction": "Update the revision in the title block / drawing properties.",
+        "snapshot": false
+      },
+      "rationale": "Revision is read from drawing properties or the title block attribute."
+    },
+    {
+      "id": "KSIA-CIVIL3D-4.1",
+      "title": "NWD/IFC exported at correct coordinates",
+      "description": "NWD and IFC formats have been exported at the correct coordinate system",
+      "platform": "any",
+      "category": "Visual Check",
+      "severity": "high",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "4.1",
+        "text": "Coordination of extracted format: NWD and IFC formats have been exported at the correct coordinate system"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Check exports align in Navisworks.",
+        "snapshot": false
+      },
+      "rationale": "Exports are separate files."
+    },
+    {
+      "id": "KSIA-CIVIL3D-4.2",
+      "title": "No obvious missing geometry",
+      "description": "There are no obvious missing geometries",
+      "platform": "civil3D",
+      "category": "Visual Check",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "4.2",
+        "text": "Missing geometries: There are no obvious missing geometries"
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Review standard 3D snapshots of each network and corridor.",
+        "snapshot": true
+      },
+      "rationale": "Needs a person; the tool provides the snapshots."
+    },
+    {
+      "id": "KSIA-CIVIL3D-4.3",
+      "title": "No duplicate / overlapping objects",
+      "description": "There are no overlapping geometries/duplicates",
+      "platform": "civil3D",
+      "category": "Visual Check",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "4.3",
+        "text": "Overlapping geometries: There are no overlapping geometries/duplicates"
+      },
+      "check": {
+        "type": "no_duplicates",
+        "target": {
+          "kind": "Pipe"
+        }
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Delete duplicates after checking which carries the right data.",
+        "snapshot": true
+      },
+      "rationale": "Same-position duplicates (like OVERKILL) are found for pipes, structures and fittings."
+    },
+    {
+      "id": "KSIA-CIVIL3D-4.4",
+      "title": "No 2D editing; drawings are true extracts",
+      "description": "There has been no 2D editing of the views and all drawings are true extracts from the models",
+      "platform": "civil3D",
+      "category": "Visual Check",
+      "severity": "high",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "4.4",
+        "text": "2D/3D Consistency: There has been no 2D editing of the views and all drawings are true extracts from the models"
+      },
+      "check": {
+        "type": "collection_max_count",
+        "max": 0,
+        "collection": "explodedOrStaticLinework"
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Replace static linework in profile/section views with dynamic Civil 3D objects.",
+        "snapshot": true
+      },
+      "rationale": "Lines and text drawn inside profile/plan views are flagged; some annotation is legitimate."
+    },
+    {
+      "id": "KSIA-CIVIL3D-4.5",
+      "title": "No floating objects",
+      "description": "There are not floating objects",
+      "platform": "civil3D",
+      "category": "Visual Check",
+      "severity": "low",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "4.5",
+        "text": "Floating objects: There are not floating objects"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "Structure"
+        },
+        "properties": [
+          "ReferenceSurface"
+        ]
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Set the reference surface and re-apply rules for the highlighted parts.",
+        "snapshot": true
+      },
+      "rationale": "Structures with no surface reference or far from the surface are flagged."
+    },
+    {
+      "id": "KSIA-CIVIL3D-5.1",
+      "title": "Native and sheet models in correct format",
+      "description": "All Native Models and Sheet Model submitted in correct Format.",
+      "platform": "any",
+      "category": "Model Checking",
+      "severity": "high",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "5.1",
+        "text": "Model submission: All Native Models and Sheet Model submitted in correct Format."
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Confirm formats in the submission.",
+        "snapshot": false
+      },
+      "rationale": "Submission contents."
+    },
+    {
+      "id": "KSIA-CIVIL3D-5.2",
+      "title": "Warnings and errors resolved",
+      "description": "All warnings and erroes have been resolved",
+      "platform": "civil3D",
+      "category": "Model Checking",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "5.2",
+        "text": "Warnings and errors: All warnings and erroes have been resolved"
+      },
+      "check": {
+        "type": "collection_max_count",
+        "max": 0,
+        "collection": "auditErrors"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Run AUDIT with fix and resolve Civil 3D event viewer errors.",
+        "snapshot": false
+      },
+      "rationale": "AUDIT error count and out-of-date objects can be read."
+    },
+    {
+      "id": "KSIA-CIVIL3D-5.3",
+      "title": "Objects follow LOIN per EIR",
+      "description": "Model objects are following the LOIN as per EIR.",
+      "platform": "civil3D",
+      "category": "Model Checking",
+      "severity": "low",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "5.3",
+        "text": "Model objects Detail: Model objects are following the LOIN as per EIR."
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "Pipe"
+        },
+        "properties": [
+          "$profile.loin.requiredProperties"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "(missing properties)",
+        "instruction": "Fill the missing LOIN property-set values.",
+        "snapshot": false
+      },
+      "rationale": "LOIN properties become required property-set values; geometry detail needs a person."
+    },
+    {
+      "id": "KSIA-CIVIL3D-5.4",
+      "title": "Pipes connected to manholes",
+      "description": "All modeled pipelines are properly connected to manholes.",
+      "platform": "civil3D",
+      "category": "Model Checking",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "5.4",
+        "text": "pipes Connection: All modeled pipelines are properly connected to manholes."
+      },
+      "check": {
+        "type": "connectivity",
+        "target": {
+          "kind": "Pipe"
+        }
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Connect the pipe ends to the highlighted structures (Pipe Network > Connect to Part).",
+        "snapshot": true
+      },
+      "rationale": "Pipe start/end structure references are read directly; any open end is a finding with a snapshot."
+    },
+    {
+      "id": "KSIA-CIVIL3D-5.5",
+      "title": "Objects on correct layers (Uniclass)",
+      "description": "All models elements assigned to the correct layers as per Uniclass",
+      "platform": "civil3D",
+      "category": "Model Checking",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "5.5",
+        "text": "Layers: All models elements assigned to the correct layers as per Uniclass"
+      },
+      "check": {
+        "type": "layer_mapping",
+        "target": {
+          "kind": "Pipe"
+        }
+      },
+      "fix": {
+        "type": "move_to_layer",
+        "instruction": "Move to the mapped layer.",
+        "snapshot": false
+      },
+      "rationale": "Uses the profile's object -> layer mapping per network."
+    },
+    {
+      "id": "KSIA-CIVIL3D-5.6",
+      "title": "Manholes as per detail drawings",
+      "description": "All modelled Manholes and Chambers as per detail Drawings.",
+      "platform": "civil3D",
+      "category": "Model Checking",
+      "severity": "high",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "5.6",
+        "text": "Object Accuracy: All modelled Manholes and Chambers as per detail Drawings."
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Compare structure sizes and types with the detail drawings.",
+        "snapshot": false
+      },
+      "rationale": "Needs the detail drawings."
+    },
+    {
+      "id": "KSIA-CIVIL3D-5.7",
+      "title": "Pipes and structures reference FGL surface",
+      "description": "All modelled Pipes and strctures have the FGL surface as reference.",
+      "platform": "civil3D",
+      "category": "Model Checking",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "5.7",
+        "text": "objects Reference: All modelled Pipes and strctures have the FGL surface as reference."
+      },
+      "check": {
+        "type": "property_in_list",
+        "target": {
+          "kind": "Structure"
+        },
+        "property": "ReferenceSurface",
+        "values": [
+          "$profile.surfaces.fgl"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "ReferenceSurface",
+        "value": "$profile.surfaces.fgl",
+        "instruction": "Set the reference surface to the FGL surface.",
+        "snapshot": false
+      },
+      "rationale": "The reference surface name is a part property; the same rule applies to pipes."
+    },
+    {
+      "id": "KSIA-CIVIL3D-5.8",
+      "title": "BoQ pay item codes added",
+      "description": "All BoQ pay item Codes have been added",
+      "platform": "civil3D",
+      "category": "Model Checking",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "5.8",
+        "text": "BoQ reference Codes: All BoQ pay item Codes have been added"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "Pipe"
+        },
+        "properties": [
+          "PayItems"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "PayItems",
+        "instruction": "Assign pay items from the project's pay item file.",
+        "snapshot": false
+      },
+      "rationale": "Pay items on parts are readable; structures and fittings get the same rule."
+    },
+    {
+      "id": "KSIA-CIVIL3D-5.9",
+      "title": "Classification codes added",
+      "description": "All Classification Codes have been added",
+      "platform": "civil3D",
+      "category": "Model Checking",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "5.9",
+        "text": "Classification Codes: All Classification Codes have been added"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "Pipe"
+        },
+        "properties": [
+          "$profile.classification.parameters"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "Classification",
+        "instruction": "Add the Uniclass code in the property set.",
+        "snapshot": false
+      },
+      "rationale": "Property-set values are readable."
+    },
+    {
+      "id": "KSIA-CIVIL3D-5.10",
+      "title": "Classification codes per LOD matrix",
+      "description": "Classification codes are in accordance with the approved LOD Responsibility Matrix",
+      "platform": "civil3D",
+      "category": "Model Checking",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "5.10",
+        "text": "Classification Codes: Classification codes are in accordance with the approved LOD Responsibility Matrix"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "Pipe"
+        },
+        "property": "Classification.Uniclass.Ss.Number",
+        "pattern": "$profile.classification.pattern"
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "Classification.Uniclass.Ss.Number",
+        "instruction": "Correct the code.",
+        "snapshot": false
+      },
+      "rationale": "Format is tested by regex; fit to the LOD matrix needs a person."
+    },
+    {
+      "id": "KSIA-CIVIL3D-5.11",
+      "title": "Classification descriptions per NBS/CSI",
+      "description": "All description are in accordance with NBS/CSI",
+      "platform": "civil3D",
+      "category": "Model Checking",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "5.11",
+        "text": "Classification Description: All description are in accordance with NBS/CSI"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "Pipe"
+        },
+        "properties": [
+          "Classification.Uniclass.Ss.Description"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "Classification.Uniclass.Ss.Description",
+        "instruction": "Fill the description from the Uniclass table.",
+        "snapshot": false
+      },
+      "rationale": "Missing descriptions are found; wording match needs the classification table."
+    },
+    {
+      "id": "KSIA-CIVIL3D-5.12",
+      "title": "4D phasing and schedule data added",
+      "description": "Contains phasing and schedule data (4D) have been added",
+      "platform": "civil3D",
+      "category": "Model Checking",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "5.12",
+        "text": "4D schedule Data: Contains phasing and schedule data (4D) have been added"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "Pipe"
+        },
+        "properties": [
+          "$profile.schedule4d.parameters"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "Activity_ID",
+        "instruction": "Fill activity IDs.",
+        "snapshot": false
+      },
+      "rationale": "Property-set values are readable."
+    },
+    {
+      "id": "KSIA-CIVIL3D-5.13",
+      "title": "4D data matches planning schedule",
+      "description": "4D schedule Data matching with planning schedule",
+      "platform": "any",
+      "category": "Model Checking",
+      "severity": "medium",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "5.13",
+        "text": "4D schedule Data: 4D schedule Data matching with planning schedule"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Compare with the programme.",
+        "snapshot": false
+      },
+      "rationale": "Needs the programme file."
+    },
+    {
+      "id": "KSIA-CIVIL3D-5.14",
+      "title": "LoIN as per MDP",
+      "description": "The LoIN of elements is as per the approved MDP",
+      "platform": "civil3D",
+      "category": "Model Checking",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "5.14",
+        "text": "LoIN: The LoIN of elements is as per the approved MDP"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "Structure"
+        },
+        "properties": [
+          "$profile.loin.requiredProperties"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "(missing properties)",
+        "instruction": "Fill missing LoIN values.",
+        "snapshot": false
+      },
+      "rationale": "Same approach as 5.3 for structures."
+    },
+    {
+      "id": "KSIA-CIVIL3D-5.15",
+      "title": "Pressure fittings correctly connected",
+      "description": "All fittings (tees, bends, reducers, caps, etc.) are placed correctly within the Pressure network.",
+      "platform": "civil3D",
+      "category": "Model Checking",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "5.15",
+        "text": "Pressure network connection: All fittings (tees, bends, reducers, caps, etc.) are placed correctly within the Pressure network."
+      },
+      "check": {
+        "type": "connectivity",
+        "target": {
+          "kind": "PressureFitting"
+        }
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Reconnect the highlighted fittings; check bends/tees have pipes on every connector.",
+        "snapshot": true
+      },
+      "rationale": "Each fitting's connectors are checked for an attached pipe; open caps that are intentional can be marked accepted."
+    },
+    {
+      "id": "KSIA-CIVIL3D-5.16",
+      "title": "Signage hosted to finished ground",
+      "description": "Signage and marking hosted propeply to Finsh Ground",
+      "platform": "civil3D",
+      "category": "Model Checking",
+      "severity": "high",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "5.16",
+        "text": "Signage: Signage and marking hosted propeply to Finsh Ground"
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Review signage elevations against the FG surface.",
+        "snapshot": true
+      },
+      "rationale": "Signage modelling varies (blocks, 3D solids); the tool flags objects far from the FG surface."
+    },
+    {
+      "id": "KSIA-CIVIL3D-5.17",
+      "title": "Subassembly layers have material and depth",
+      "description": "All subassembly layers are containing the proper material name and depth",
+      "platform": "civil3D",
+      "category": "Model Checking",
+      "severity": "high",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "5.17",
+        "text": "Subassembly layers: All subassembly layers are containing the proper material name and depth"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "Subassembly"
+        },
+        "properties": [
+          "Material",
+          "Depth"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "Material",
+        "instruction": "Set the material name / depth in the subassembly parameters.",
+        "snapshot": false
+      },
+      "rationale": "Subassembly parameters are readable for standard subassemblies; custom PKT subassemblies may need a person."
+    },
+    {
+      "id": "KSIA-CIVIL3D-5.18",
+      "title": "Corridor intersections connected",
+      "description": "corridors have the proper connetion at intersection points",
+      "platform": "civil3D",
+      "category": "Model Checking",
+      "severity": "high",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "5.18",
+        "text": "Corridors Connection: corridors have the proper connetion at intersection points"
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Review corridor intersections; snapshots of each intersection.",
+        "snapshot": true
+      },
+      "rationale": "Intersection quality is geometric judgement; the tool finds intersections and snapshots them."
+    },
+    {
+      "id": "KSIA-CIVIL3D-5.19",
+      "title": "C3D library naming and folder",
+      "description": "libraries for C3D Networks and Roads has a proper Naming Convention with separate folder for submission.",
+      "platform": "any",
+      "category": "Model Checking",
+      "severity": "high",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "5.19",
+        "text": "C3D Library: libraries for C3D Networks and Roads has a proper Naming Convention with separate folder for submission."
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Check the parts catalogue / library folder naming for submission.",
+        "snapshot": false
+      },
+      "rationale": "Library folders are outside the drawing."
+    },
+    {
+      "id": "KSIA-CIVIL3D-6.1",
+      "title": "Internal clashes resolved",
+      "description": "Model coordinated within itself",
+      "platform": "civil3D",
+      "category": "Coordination",
+      "severity": "high",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "6.1",
+        "text": "Clash detection - Internal: Model coordinated within itself"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Run the internal clash test (Navisworks agent later).",
+        "snapshot": false
+      },
+      "rationale": "Planned for the clash agent."
+    },
+    {
+      "id": "KSIA-CIVIL3D-6.2",
+      "title": "Clashes with other disciplines resolved",
+      "description": "Model coordinated with other disciplines",
+      "platform": "any",
+      "category": "Coordination",
+      "severity": "medium",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "6.2",
+        "text": "Clash detection - Other Disciplines: Model coordinated with other disciplines"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Confirm federated clash tests are closed.",
+        "snapshot": false
+      },
+      "rationale": "Needs the federated model."
+    },
+    {
+      "id": "KSIA-CIVIL3D-6.3",
+      "title": "Model issues resolved",
+      "description": "Model relaited issues resolved",
+      "platform": "any",
+      "category": "Coordination",
+      "severity": "medium",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "6.3",
+        "text": "Models issues: Model relaited issues resolved"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Confirm issue tracker items are closed.",
+        "snapshot": false
+      },
+      "rationale": "Outside the model."
+    },
+    {
+      "id": "KSIA-CIVIL3D-6.4",
+      "title": "Coordinated with other asset models",
+      "description": "Model coordinated with other assets models",
+      "platform": "any",
+      "category": "Coordination",
+      "severity": "high",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "KSIA Model QA Checklist (Appendix F)",
+        "sheet": "KSIADC_Civil3D QA Checklist",
+        "ref": "6.4",
+        "text": "Interface Coordination: Model coordinated with other assets models"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Confirm interface coordination.",
+        "snapshot": false
+      },
+      "rationale": "Needs other models."
+    }
+  ]
+}

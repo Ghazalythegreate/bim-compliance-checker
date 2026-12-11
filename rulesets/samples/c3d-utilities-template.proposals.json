@@ -1,0 +1,3428 @@
+{
+ "Storm": {
+  "rules": [
+   {
+    "itemIndex": 0,
+    "title": "Template checked against Design Styles Book and BEP",
+    "platform": "civil3d",
+    "automation": "manual",
+    "severity": "high",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Sign off after the automated style checks below pass.",
+     "snapshot": false
+    },
+    "rationale": "This line is the sign-off for the whole sheet.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 1,
+    "title": "Units metric (m / mm)",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "document_value",
+     "target": null,
+     "property": "LengthUnit",
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": "Meters",
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Drawing Settings > Units and Zone: Meters.",
+     "snapshot": false
+    },
+    "rationale": "Drawing units are stored in the DWT.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 2,
+    "title": "Coordinate system set",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "document_value",
+     "target": null,
+     "property": "CoordinateSystem",
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": "$profile.coordinates.system",
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Assign the project coordinate system in Drawing Settings.",
+     "snapshot": false
+    },
+    "rationale": "The zone code is stored in the DWT.",
+    "profileKeys": [
+     {
+      "key": "coordinates.system",
+      "description": "Coordinate system code",
+      "example": "UTM84-38N"
+     }
+    ]
+   },
+   {
+    "itemIndex": 3,
+    "title": "Reference links set up",
+    "platform": "civil3d",
+    "automation": "assisted",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.xrefs"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "xrefs"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Attach the standard reference files / data shortcut project.",
+     "snapshot": false
+    },
+    "rationale": "Lists xrefs and data shortcut folder; correctness of paths needs a person.",
+    "profileKeys": [
+     {
+      "key": "template.storm.xrefs",
+      "description": "Reference files the template must link",
+      "example": "[\"KSIA-Survey.dwg\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 4,
+    "title": "Splash screen layout present",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.splashLayout"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "layouts"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's layouts can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.splashLayout",
+      "description": "Splash screen layout name",
+      "example": "[\"00-SPLASH\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 5,
+    "title": "View frame template set up",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.viewFrameStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.viewFrame"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.viewFrame can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.viewFrameStyles",
+      "description": "Required view frame / match line styles",
+      "example": "[\"KSIA View Frame\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 6,
+    "title": "Page setups (with title block and attributes)",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.pageSetups"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "pageSetups"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "Page setups and the title block block definition are listed by name; attribute content needs a glance.",
+    "profileKeys": [
+     {
+      "key": "template.storm.pageSetups",
+      "description": "Required page setups",
+      "example": "[\"KSIA-A1-PDF\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 7,
+    "title": "Pen settings defined",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.plotStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "plotStyles"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's plotStyles can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.plotStyles",
+      "description": "Required pen settings / plot style tables",
+      "example": "[\"KSIA.ctb\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 8,
+    "title": "Line weights as per standard",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "layer_mapping",
+     "target": {
+      "kind": "Layer",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "LineWeight",
+     "value": null,
+     "instruction": "Set layer lineweights from the standard layer table.",
+     "snapshot": false
+    },
+    "rationale": "Each layer's lineweight is compared with the standard layer table in the profile.",
+    "profileKeys": [
+     {
+      "key": "layers",
+      "description": "Standard layer table: name -> colour, linetype, lineweight",
+      "example": "{\"C-STRM-PIPE\": {\"color\": 5, \"lineweight\": 0.35}}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 9,
+    "title": "Line styles and patterns loaded",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.lineTypes"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "lineTypes"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's lineTypes can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.lineTypes",
+      "description": "Required linetypes",
+      "example": "[\"HIDDEN\", \"KSIA_STORM\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 10,
+    "title": "Dimension styles (linear, angular, radial)",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.dimensionStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "dimensionStyles"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's dimensionStyles can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.dimensionStyles",
+      "description": "Required dimension styles",
+      "example": "[\"KSIA-1-500\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 11,
+    "title": "Hatching and filled regions",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.hatchPatterns"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "hatchPatterns"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's hatchPatterns can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.hatchPatterns",
+      "description": "Required hatch patterns",
+      "example": "[\"ANSI31\", \"KSIA_CONC\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 12,
+    "title": "Symbols, legends, abbreviations (general)",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.legendBlocks"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "blocks"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's blocks can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.legendBlocks",
+      "description": "Required symbol / legend blocks (general)",
+      "example": "[\"LEG-GENERAL\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 13,
+    "title": "Symbols, legends, abbreviations (discipline)",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.disciplineLegendBlocks"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "blocks"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's blocks can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.disciplineLegendBlocks",
+      "description": "Required storm symbol / legend blocks",
+      "example": "[\"LEG-STORM\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 14,
+    "title": "North arrow",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.northArrow"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "blocks"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's blocks can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.northArrow",
+      "description": "North arrow block name",
+      "example": "[\"NORTH-ARROW\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 15,
+    "title": "Title blocks",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.titleBlocks"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "titleBlocks"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's titleBlocks can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.titleBlocks",
+      "description": "Title block names",
+      "example": "[\"KSIA-A1-TB\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 16,
+    "title": "Block styles defined",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.blocks"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "blocks"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's blocks can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.blocks",
+      "description": "Other required blocks",
+      "example": "[\"CHAMBER-SYM\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 17,
+    "title": "Alignment styles",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.alignmentStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.alignment"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.alignment can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.alignmentStyles",
+      "description": "Alignment styles",
+      "example": "[\"KSIA Pipe Alignment\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 18,
+    "title": "Alignment label styles",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.alignmentLabelStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.alignmentLabel"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.alignmentLabel can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.alignmentLabelStyles",
+      "description": "Alignment label styles",
+      "example": "[\"KSIA Chainage 20m\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 19,
+    "title": "Profile styles",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.profileStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.profile"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.profile can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.profileStyles",
+      "description": "Profile styles",
+      "example": "[\"KSIA Existing Ground\", \"KSIA Design\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 20,
+    "title": "Profile view styles",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.profileViewStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.profileView"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.profileView can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.profileViewStyles",
+      "description": "Profile view styles",
+      "example": "[\"KSIA Profile View 1-1000H\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 21,
+    "title": "Profile view band set",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.bandSets"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.profileViewBandSet"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.profileViewBandSet can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.bandSets",
+      "description": "Profile view band sets",
+      "example": "[\"KSIA Storm Bands\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 22,
+    "title": "Section styles",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.sectionStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.section"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.section can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.sectionStyles",
+      "description": "Section styles",
+      "example": "[\"KSIA Section\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 23,
+    "title": "Section view styles",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.sectionViewStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.sectionView"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.sectionView can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.sectionViewStyles",
+      "description": "Section view styles",
+      "example": "[\"KSIA Section View\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 24,
+    "title": "Parts list",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.partsLists"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "partsLists"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's partsLists can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.partsLists",
+      "description": "storm parts list names",
+      "example": "[\"KSIA Storm\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 25,
+    "title": "Network layers and colours",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "layer_mapping",
+     "target": {
+      "kind": "Layer",
+      "category": null,
+      "where": [
+       {
+        "key": "Name",
+        "value": "*ST*"
+       }
+      ]
+     },
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "Color",
+     "value": null,
+     "instruction": "Correct colour/linetype from the standard layer table.",
+     "snapshot": false
+    },
+    "rationale": "Network layer properties are compared with the standard layer table (NCS when the client has none).",
+    "profileKeys": [
+     {
+      "key": "layers",
+      "description": "Standard layer table",
+      "example": "{\"C-STRM-PIPE\": {\"color\": 5}}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 26,
+    "title": "Network table styles",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.tableStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.table"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.table can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.tableStyles",
+      "description": "Network table styles",
+      "example": "[\"KSIA Pipe Table\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 27,
+    "title": "Property sets defined (incl. COBie)",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.propertySets"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "propertySets"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's propertySets can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.propertySets",
+      "description": "Property set definitions (incl. COBie)",
+      "example": "[\"KSIA_Asset\", \"COBie_Component\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 28,
+    "title": "Pay items loaded",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.payItemFile"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "payItems"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The pay item file linked to the template is readable.",
+    "profileKeys": [
+     {
+      "key": "template.storm.payItemFile",
+      "description": "Pay item file / categorisation",
+      "example": "[\"KSIA_PayItems.csv\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 29,
+    "title": "Pipe styles, layers and colours",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.pipeStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.pipe"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.pipe can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.pipeStyles",
+      "description": "Pipe styles",
+      "example": "[\"KSIA Storm Pipe\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 30,
+    "title": "Pipe label styles (incl. crossings)",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.pipeLabelStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.pipeLabel"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.pipeLabel can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.pipeLabelStyles",
+      "description": "Pipe label styles incl. crossings",
+      "example": "[\"KSIA Pipe Label\", \"KSIA Crossing\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 31,
+    "title": "Pipe table / schedule styles",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.pipeTableStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.table"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.table can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.pipeTableStyles",
+      "description": "Pipe table / schedule styles",
+      "example": "[\"KSIA Pipe Schedule\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 32,
+    "title": "Pipe rules",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.pipeRules"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "pipeRules"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's pipeRules can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.pipeRules",
+      "description": "Pipe rule sets",
+      "example": "[\"KSIA Storm Pipe Rules\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 33,
+    "title": "Chamber styles",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.chamberStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.structure"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.structure can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.chamberStyles",
+      "description": "Chamber (structure) styles",
+      "example": "[\"KSIA Manhole\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 34,
+    "title": "Chamber label styles",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.chamberLabelStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.structureLabel"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.structureLabel can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.chamberLabelStyles",
+      "description": "Chamber label styles",
+      "example": "[\"KSIA MH Label\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 35,
+    "title": "Chamber table / schedule styles",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.chamberTableStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.table"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.table can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.chamberTableStyles",
+      "description": "Chamber table / schedule styles",
+      "example": "[\"KSIA MH Schedule\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 36,
+    "title": "Chamber rules",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.storm.chamberRules"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "structureRules"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's structureRules can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.storm.chamberRules",
+      "description": "Chamber (structure) rule sets",
+      "example": "[\"KSIA MH Rules\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 37,
+    "title": "Parts list names follow convention",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "PartsList",
+      "category": null,
+      "where": []
+     },
+     "property": "Name",
+     "properties": [],
+     "pattern": "$profile.naming.partsList",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "rename",
+     "template": "$profile.naming.partsListTemplate",
+     "property": null,
+     "value": null,
+     "instruction": "Rename the parts list.",
+     "snapshot": false
+    },
+    "rationale": "Parts list names are listed.",
+    "profileKeys": [
+     {
+      "key": "naming.partsList",
+      "description": "Regex for parts list names",
+      "example": "^KSIA [A-Za-z ]+$"
+     },
+     {
+      "key": "naming.partsListTemplate",
+      "description": "Parts list name template",
+      "example": "KSIA {Network}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 38,
+    "title": "Network names follow convention",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "PipeNetwork",
+      "category": null,
+      "where": []
+     },
+     "property": "Name",
+     "properties": [],
+     "pattern": "$profile.naming.pipeNetwork",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "rename",
+     "template": "$profile.naming.pipeNetworkTemplate",
+     "property": null,
+     "value": null,
+     "instruction": "Rename the network.",
+     "snapshot": false
+    },
+    "rationale": "Network names are listed.",
+    "profileKeys": [
+     {
+      "key": "naming.pipeNetwork",
+      "description": "Regex for network names",
+      "example": "^ST-NET-\\d{2}$"
+     },
+     {
+      "key": "naming.pipeNetworkTemplate",
+      "description": "Network name template",
+      "example": "ST-NET-{Seq:00}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 39,
+    "title": "Schedule / table names follow convention",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "Style",
+      "category": null,
+      "where": [
+       {
+        "key": "StyleType",
+        "value": "Table"
+       }
+      ]
+     },
+     "property": "Name",
+     "properties": [],
+     "pattern": "$profile.naming.table",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "rename",
+     "template": "$profile.naming.tableTemplate",
+     "property": null,
+     "value": null,
+     "instruction": "Rename the table style.",
+     "snapshot": false
+    },
+    "rationale": "Table style names are listed.",
+    "profileKeys": [
+     {
+      "key": "naming.table",
+      "description": "Regex for table/schedule names",
+      "example": "^KSIA .+ (Table|Schedule)$"
+     },
+     {
+      "key": "naming.tableTemplate",
+      "description": "Table name template",
+      "example": "KSIA {Object} Schedule"
+     }
+    ]
+   },
+   {
+    "itemIndex": 40,
+    "title": "Object (part) names follow convention",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "Pipe",
+      "category": null,
+      "where": []
+     },
+     "property": "Name",
+     "properties": [],
+     "pattern": "$profile.naming.pipe",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "rename",
+     "template": "$profile.naming.pipeTemplate",
+     "property": null,
+     "value": null,
+     "instruction": "Set the network's pipe/structure naming template.",
+     "snapshot": false
+    },
+    "rationale": "Part names and the network's naming templates are readable.",
+    "profileKeys": [
+     {
+      "key": "naming.pipe",
+      "description": "Regex for pipe names",
+      "example": "^ST-P-\\d{3}$"
+     },
+     {
+      "key": "naming.pipeTemplate",
+      "description": "Pipe name template",
+      "example": "ST-P-{Seq:000}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 41,
+    "title": "Alignment names follow convention",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "Alignment",
+      "category": null,
+      "where": []
+     },
+     "property": "Name",
+     "properties": [],
+     "pattern": "$profile.naming.alignment",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "rename",
+     "template": "$profile.naming.alignmentTemplate",
+     "property": null,
+     "value": null,
+     "instruction": "Rename the alignment.",
+     "snapshot": false
+    },
+    "rationale": "Alignment names are listed.",
+    "profileKeys": [
+     {
+      "key": "naming.alignment",
+      "description": "Regex for alignment names",
+      "example": "^ST-AL-\\d{3}$"
+     },
+     {
+      "key": "naming.alignmentTemplate",
+      "description": "Alignment name template",
+      "example": "ST-AL-{Seq:000}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 42,
+    "title": "Profile names follow convention",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "Profile",
+      "category": null,
+      "where": []
+     },
+     "property": "Name",
+     "properties": [],
+     "pattern": "$profile.naming.profile",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "rename",
+     "template": "$profile.naming.profileTemplate",
+     "property": null,
+     "value": null,
+     "instruction": "Rename the profile.",
+     "snapshot": false
+    },
+    "rationale": "Profile names are listed.",
+    "profileKeys": [
+     {
+      "key": "naming.profile",
+      "description": "Regex for profile names",
+      "example": "^ST-AL-\\d{3}-(EG|FG|INV)$"
+     },
+     {
+      "key": "naming.profileTemplate",
+      "description": "Profile name template",
+      "example": "{Alignment}-{Type}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 43,
+    "title": "Material names follow convention",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "Material",
+      "category": null,
+      "where": []
+     },
+     "property": "Name",
+     "properties": [],
+     "pattern": "$profile.naming.material",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "rename",
+     "template": "$profile.naming.materialTemplate",
+     "property": null,
+     "value": null,
+     "instruction": "Rename the material in the parts list / material list.",
+     "snapshot": false
+    },
+    "rationale": "Part material names are readable.",
+    "profileKeys": [
+     {
+      "key": "naming.material",
+      "description": "Regex for material names",
+      "example": "^(PVC|HDPE|DI|RCP)( .+)?$"
+     },
+     {
+      "key": "naming.materialTemplate",
+      "description": "Material name template",
+      "example": "{Code} {Description}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 44,
+    "title": "NWC export settings",
+    "platform": "civil3d",
+    "automation": "manual",
+    "severity": "medium",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Check NWC export options against the standard.",
+     "snapshot": false
+    },
+    "rationale": "NWC options are stored per user, not in the DWT.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 45,
+    "title": "Revizto export settings",
+    "platform": "civil3d",
+    "automation": "manual",
+    "severity": "low",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Check Revizto export settings.",
+     "snapshot": false
+    },
+    "rationale": "Revizto settings are outside the DWT.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 46,
+    "title": "IFC export settings",
+    "platform": "civil3d",
+    "automation": "manual",
+    "severity": "medium",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Check IFC export settings / property set mapping.",
+     "snapshot": false
+    },
+    "rationale": "IFC export options are outside the DWT; property sets are covered above.",
+    "profileKeys": []
+   }
+  ]
+ },
+ "Potable": {
+  "rules": [
+   {
+    "itemIndex": 0,
+    "title": "Template checked against Design Styles Book and BEP",
+    "platform": "civil3d",
+    "automation": "manual",
+    "severity": "high",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Sign off after the automated style checks below pass.",
+     "snapshot": false
+    },
+    "rationale": "This line is the sign-off for the whole sheet.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 1,
+    "title": "Units metric (m / mm)",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "document_value",
+     "target": null,
+     "property": "LengthUnit",
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": "Meters",
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Drawing Settings > Units and Zone: Meters.",
+     "snapshot": false
+    },
+    "rationale": "Drawing units are stored in the DWT.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 2,
+    "title": "Coordinate system set",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "document_value",
+     "target": null,
+     "property": "CoordinateSystem",
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": "$profile.coordinates.system",
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Assign the project coordinate system in Drawing Settings.",
+     "snapshot": false
+    },
+    "rationale": "The zone code is stored in the DWT.",
+    "profileKeys": [
+     {
+      "key": "coordinates.system",
+      "description": "Coordinate system code",
+      "example": "UTM84-38N"
+     }
+    ]
+   },
+   {
+    "itemIndex": 3,
+    "title": "Reference links set up",
+    "platform": "civil3d",
+    "automation": "assisted",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.xrefs"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "xrefs"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Attach the standard reference files / data shortcut project.",
+     "snapshot": false
+    },
+    "rationale": "Lists xrefs and data shortcut folder; correctness of paths needs a person.",
+    "profileKeys": [
+     {
+      "key": "template.potable.xrefs",
+      "description": "Reference files the template must link",
+      "example": "[\"KSIA-Survey.dwg\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 4,
+    "title": "Splash screen layout present",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.splashLayout"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "layouts"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's layouts can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.splashLayout",
+      "description": "Splash screen layout name",
+      "example": "[\"00-SPLASH\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 5,
+    "title": "View frame template set up",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.viewFrameStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.viewFrame"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.viewFrame can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.viewFrameStyles",
+      "description": "Required view frame / match line styles",
+      "example": "[\"KSIA View Frame\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 6,
+    "title": "Page setups (with title block and attributes)",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.pageSetups"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "pageSetups"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "Page setups and the title block block definition are listed by name; attribute content needs a glance.",
+    "profileKeys": [
+     {
+      "key": "template.potable.pageSetups",
+      "description": "Required page setups",
+      "example": "[\"KSIA-A1-PDF\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 7,
+    "title": "Pen settings defined",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.plotStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "plotStyles"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's plotStyles can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.plotStyles",
+      "description": "Required pen settings / plot style tables",
+      "example": "[\"KSIA.ctb\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 8,
+    "title": "Line weights as per standard",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "layer_mapping",
+     "target": {
+      "kind": "Layer",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "LineWeight",
+     "value": null,
+     "instruction": "Set layer lineweights from the standard layer table.",
+     "snapshot": false
+    },
+    "rationale": "Each layer's lineweight is compared with the standard layer table in the profile.",
+    "profileKeys": [
+     {
+      "key": "layers",
+      "description": "Standard layer table: name -> colour, linetype, lineweight",
+      "example": "{\"C-STRM-PIPE\": {\"color\": 5, \"lineweight\": 0.35}}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 9,
+    "title": "Line styles and patterns loaded",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.lineTypes"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "lineTypes"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's lineTypes can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.lineTypes",
+      "description": "Required linetypes",
+      "example": "[\"HIDDEN\", \"KSIA_STORM\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 10,
+    "title": "Dimension styles (linear, angular, radial)",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.dimensionStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "dimensionStyles"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's dimensionStyles can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.dimensionStyles",
+      "description": "Required dimension styles",
+      "example": "[\"KSIA-1-500\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 11,
+    "title": "Hatching and filled regions",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.hatchPatterns"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "hatchPatterns"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's hatchPatterns can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.hatchPatterns",
+      "description": "Required hatch patterns",
+      "example": "[\"ANSI31\", \"KSIA_CONC\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 12,
+    "title": "Symbols, legends, abbreviations (general)",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.legendBlocks"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "blocks"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's blocks can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.legendBlocks",
+      "description": "Required symbol / legend blocks (general)",
+      "example": "[\"LEG-GENERAL\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 13,
+    "title": "Symbols, legends, abbreviations (discipline)",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.disciplineLegendBlocks"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "blocks"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's blocks can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.disciplineLegendBlocks",
+      "description": "Required potable symbol / legend blocks",
+      "example": "[\"LEG-STORM\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 14,
+    "title": "North arrow",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.northArrow"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "blocks"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's blocks can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.northArrow",
+      "description": "North arrow block name",
+      "example": "[\"NORTH-ARROW\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 15,
+    "title": "Title blocks",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.titleBlocks"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "titleBlocks"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's titleBlocks can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.titleBlocks",
+      "description": "Title block names",
+      "example": "[\"KSIA-A1-TB\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 16,
+    "title": "Block styles defined",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.blocks"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "blocks"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's blocks can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.blocks",
+      "description": "Other required blocks",
+      "example": "[\"CHAMBER-SYM\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 17,
+    "title": "Alignment styles",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.alignmentStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.alignment"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.alignment can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.alignmentStyles",
+      "description": "Alignment styles",
+      "example": "[\"KSIA Pipe Alignment\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 18,
+    "title": "Alignment label styles",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.alignmentLabelStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.alignmentLabel"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.alignmentLabel can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.alignmentLabelStyles",
+      "description": "Alignment label styles",
+      "example": "[\"KSIA Chainage 20m\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 19,
+    "title": "Profile styles",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.profileStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.profile"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.profile can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.profileStyles",
+      "description": "Profile styles",
+      "example": "[\"KSIA Existing Ground\", \"KSIA Design\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 20,
+    "title": "Profile view styles",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.profileViewStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.profileView"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.profileView can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.profileViewStyles",
+      "description": "Profile view styles",
+      "example": "[\"KSIA Profile View 1-1000H\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 21,
+    "title": "Profile view band set",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.bandSets"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.profileViewBandSet"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.profileViewBandSet can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.bandSets",
+      "description": "Profile view band sets",
+      "example": "[\"KSIA Storm Bands\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 22,
+    "title": "Section styles",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.sectionStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.section"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.section can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.sectionStyles",
+      "description": "Section styles",
+      "example": "[\"KSIA Section\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 23,
+    "title": "Section view styles",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.sectionViewStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.sectionView"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.sectionView can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.sectionViewStyles",
+      "description": "Section view styles",
+      "example": "[\"KSIA Section View\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 24,
+    "title": "Parts list",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.partsLists"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "partsLists"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's partsLists can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.partsLists",
+      "description": "potable parts list names",
+      "example": "[\"KSIA Storm\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 25,
+    "title": "Network layers and colours",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "layer_mapping",
+     "target": {
+      "kind": "Layer",
+      "category": null,
+      "where": [
+       {
+        "key": "Name",
+        "value": "*PW*"
+       }
+      ]
+     },
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "Color",
+     "value": null,
+     "instruction": "Correct colour/linetype from the standard layer table.",
+     "snapshot": false
+    },
+    "rationale": "Network layer properties are compared with the standard layer table (NCS when the client has none).",
+    "profileKeys": [
+     {
+      "key": "layers",
+      "description": "Standard layer table",
+      "example": "{\"C-STRM-PIPE\": {\"color\": 5}}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 26,
+    "title": "Network table styles",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.tableStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.table"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.table can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.tableStyles",
+      "description": "Network table styles",
+      "example": "[\"KSIA Pipe Table\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 27,
+    "title": "Property sets defined (incl. COBie)",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.propertySets"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "propertySets"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's propertySets can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.propertySets",
+      "description": "Property set definitions (incl. COBie)",
+      "example": "[\"KSIA_Asset\", \"COBie_Component\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 28,
+    "title": "Pay items loaded",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.payItemFile"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "payItems"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The pay item file linked to the template is readable.",
+    "profileKeys": [
+     {
+      "key": "template.potable.payItemFile",
+      "description": "Pay item file / categorisation",
+      "example": "[\"KSIA_PayItems.csv\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 29,
+    "title": "Pipe styles, layers and colours",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.pipeStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.pipe"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.pipe can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.pipeStyles",
+      "description": "Pipe styles",
+      "example": "[\"KSIA Storm Pipe\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 30,
+    "title": "Pipe label styles (incl. crossings)",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.pipeLabelStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.pipeLabel"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.pipeLabel can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.pipeLabelStyles",
+      "description": "Pipe label styles incl. crossings",
+      "example": "[\"KSIA Pipe Label\", \"KSIA Crossing\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 31,
+    "title": "Pipe table / schedule styles",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.pipeTableStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.table"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.table can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.pipeTableStyles",
+      "description": "Pipe table / schedule styles",
+      "example": "[\"KSIA Pipe Schedule\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 32,
+    "title": "Pipe rules",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.pipeRules"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "pipeRules"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's pipeRules can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.pipeRules",
+      "description": "Pipe rule sets",
+      "example": "[\"KSIA Storm Pipe Rules\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 33,
+    "title": "Chamber styles",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.chamberStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.structure"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.structure can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.chamberStyles",
+      "description": "Chamber (structure) styles",
+      "example": "[\"KSIA Manhole\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 34,
+    "title": "Chamber label styles",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.chamberLabelStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.structureLabel"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.structureLabel can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.chamberLabelStyles",
+      "description": "Chamber label styles",
+      "example": "[\"KSIA MH Label\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 35,
+    "title": "Chamber table / schedule styles",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.chamberTableStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.table"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.table can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.chamberTableStyles",
+      "description": "Chamber table / schedule styles",
+      "example": "[\"KSIA MH Schedule\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 36,
+    "title": "Chamber rules",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.chamberRules"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "structureRules"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's structureRules can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.chamberRules",
+      "description": "Chamber (structure) rule sets",
+      "example": "[\"KSIA MH Rules\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 37,
+    "title": "Fitting styles",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.fittingStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.fitting"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.fitting can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.fittingStyles",
+      "description": "Pressure fitting styles",
+      "example": "[\"KSIA Fitting\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 38,
+    "title": "Appurtenance styles",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.template.potable.appurtenanceStyles"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "styles.appurtenance"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+     "snapshot": false
+    },
+    "rationale": "The template's styles.appurtenance can be listed and compared with the required names.",
+    "profileKeys": [
+     {
+      "key": "template.potable.appurtenanceStyles",
+      "description": "Appurtenance styles",
+      "example": "[\"KSIA Valve\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 39,
+    "title": "Parts list names follow convention",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "PartsList",
+      "category": null,
+      "where": []
+     },
+     "property": "Name",
+     "properties": [],
+     "pattern": "$profile.naming.partsList",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "rename",
+     "template": "$profile.naming.partsListTemplate",
+     "property": null,
+     "value": null,
+     "instruction": "Rename the parts list.",
+     "snapshot": false
+    },
+    "rationale": "Parts list names are listed.",
+    "profileKeys": [
+     {
+      "key": "naming.partsList",
+      "description": "Regex for parts list names",
+      "example": "^KSIA [A-Za-z ]+$"
+     },
+     {
+      "key": "naming.partsListTemplate",
+      "description": "Parts list name template",
+      "example": "KSIA {Network}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 40,
+    "title": "Network names follow convention",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "PressureNetwork",
+      "category": null,
+      "where": []
+     },
+     "property": "Name",
+     "properties": [],
+     "pattern": "$profile.naming.pipeNetwork",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "rename",
+     "template": "$profile.naming.pipeNetworkTemplate",
+     "property": null,
+     "value": null,
+     "instruction": "Rename the network.",
+     "snapshot": false
+    },
+    "rationale": "Network names are listed.",
+    "profileKeys": [
+     {
+      "key": "naming.pipeNetwork",
+      "description": "Regex for network names",
+      "example": "^PW-NET-\\d{2}$"
+     },
+     {
+      "key": "naming.pipeNetworkTemplate",
+      "description": "Network name template",
+      "example": "PW-NET-{Seq:00}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 41,
+    "title": "Schedule / table names follow convention",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "Style",
+      "category": null,
+      "where": [
+       {
+        "key": "StyleType",
+        "value": "Table"
+       }
+      ]
+     },
+     "property": "Name",
+     "properties": [],
+     "pattern": "$profile.naming.table",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "rename",
+     "template": "$profile.naming.tableTemplate",
+     "property": null,
+     "value": null,
+     "instruction": "Rename the table style.",
+     "snapshot": false
+    },
+    "rationale": "Table style names are listed.",
+    "profileKeys": [
+     {
+      "key": "naming.table",
+      "description": "Regex for table/schedule names",
+      "example": "^KSIA .+ (Table|Schedule)$"
+     },
+     {
+      "key": "naming.tableTemplate",
+      "description": "Table name template",
+      "example": "KSIA {Object} Schedule"
+     }
+    ]
+   },
+   {
+    "itemIndex": 42,
+    "title": "Object (part) names follow convention",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "PressurePipe",
+      "category": null,
+      "where": []
+     },
+     "property": "Name",
+     "properties": [],
+     "pattern": "$profile.naming.pipe",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "rename",
+     "template": "$profile.naming.pipeTemplate",
+     "property": null,
+     "value": null,
+     "instruction": "Set the network's pipe/structure naming template.",
+     "snapshot": false
+    },
+    "rationale": "Part names and the network's naming templates are readable.",
+    "profileKeys": [
+     {
+      "key": "naming.pipe",
+      "description": "Regex for pipe names",
+      "example": "^PW-P-\\d{3}$"
+     },
+     {
+      "key": "naming.pipeTemplate",
+      "description": "Pipe name template",
+      "example": "PW-P-{Seq:000}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 43,
+    "title": "Alignment names follow convention",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "Alignment",
+      "category": null,
+      "where": []
+     },
+     "property": "Name",
+     "properties": [],
+     "pattern": "$profile.naming.alignment",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "rename",
+     "template": "$profile.naming.alignmentTemplate",
+     "property": null,
+     "value": null,
+     "instruction": "Rename the alignment.",
+     "snapshot": false
+    },
+    "rationale": "Alignment names are listed.",
+    "profileKeys": [
+     {
+      "key": "naming.alignment",
+      "description": "Regex for alignment names",
+      "example": "^PW-AL-\\d{3}$"
+     },
+     {
+      "key": "naming.alignmentTemplate",
+      "description": "Alignment name template",
+      "example": "PW-AL-{Seq:000}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 44,
+    "title": "Profile names follow convention",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "Profile",
+      "category": null,
+      "where": []
+     },
+     "property": "Name",
+     "properties": [],
+     "pattern": "$profile.naming.profile",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "rename",
+     "template": "$profile.naming.profileTemplate",
+     "property": null,
+     "value": null,
+     "instruction": "Rename the profile.",
+     "snapshot": false
+    },
+    "rationale": "Profile names are listed.",
+    "profileKeys": [
+     {
+      "key": "naming.profile",
+      "description": "Regex for profile names",
+      "example": "^PW-AL-\\d{3}-(EG|FG|INV)$"
+     },
+     {
+      "key": "naming.profileTemplate",
+      "description": "Profile name template",
+      "example": "{Alignment}-{Type}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 45,
+    "title": "Material names follow convention",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "Material",
+      "category": null,
+      "where": []
+     },
+     "property": "Name",
+     "properties": [],
+     "pattern": "$profile.naming.material",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "rename",
+     "template": "$profile.naming.materialTemplate",
+     "property": null,
+     "value": null,
+     "instruction": "Rename the material in the parts list / material list.",
+     "snapshot": false
+    },
+    "rationale": "Part material names are readable.",
+    "profileKeys": [
+     {
+      "key": "naming.material",
+      "description": "Regex for material names",
+      "example": "^(PVC|HDPE|DI|RCP)( .+)?$"
+     },
+     {
+      "key": "naming.materialTemplate",
+      "description": "Material name template",
+      "example": "{Code} {Description}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 46,
+    "title": "NWC export settings",
+    "platform": "civil3d",
+    "automation": "manual",
+    "severity": "medium",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Check NWC export options against the standard.",
+     "snapshot": false
+    },
+    "rationale": "NWC options are stored per user, not in the DWT.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 47,
+    "title": "Revizto export settings",
+    "platform": "civil3d",
+    "automation": "manual",
+    "severity": "low",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Check Revizto export settings.",
+     "snapshot": false
+    },
+    "rationale": "Revizto settings are outside the DWT.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 48,
+    "title": "IFC export settings",
+    "platform": "civil3d",
+    "automation": "manual",
+    "severity": "medium",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Check IFC export settings / property set mapping.",
+     "snapshot": false
+    },
+    "rationale": "IFC export options are outside the DWT; property sets are covered above.",
+    "profileKeys": []
+   }
+  ]
+ }
+}

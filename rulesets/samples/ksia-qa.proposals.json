@@ -1,0 +1,3511 @@
+{
+ "KSIADC_REVIT QA Checklist": {
+  "rules": [
+   {
+    "itemIndex": 0,
+    "title": "Software version as per EIR/BEP",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "document_value",
+     "target": null,
+     "property": "SoftwareVersion",
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": "$profile.software.revit",
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Upgrade the model to the required Revit version before submission.",
+     "snapshot": false
+    },
+    "rationale": "Revit version is stored in the file, so it can be compared with the BEP directly.",
+    "profileKeys": [
+     {
+      "key": "software.revit",
+      "description": "Revit version required by the EIR/BEP",
+      "example": "2025"
+     }
+    ]
+   },
+   {
+    "itemIndex": 1,
+    "title": "Project Information parameters filled",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "property_required",
+     "target": {
+      "kind": "ProjectInformation",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [
+      "$profile.required.projectInformation"
+     ],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "(each empty parameter)",
+     "value": "$profile.project",
+     "instruction": "Fill the empty Project Information parameters with the BEP values.",
+     "snapshot": false
+    },
+    "rationale": "Checks every Project Information parameter the BEP lists is present and filled; correctness of values beyond name/number/code needs a person.",
+    "profileKeys": [
+     {
+      "key": "required.projectInformation",
+      "description": "Project Information parameters the BEP requires",
+      "example": "[\"Project Name\", \"Project Number\", \"Client Name\", \"Project Address\"]"
+     },
+     {
+      "key": "project",
+      "description": "Project name / number / code",
+      "example": "{\"name\": \"King Salman International Airport\", \"number\": \"...\", \"code\": \"KSIA\"}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 2,
+    "title": "Survey point and base point as per BEP",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "document_value",
+     "target": null,
+     "property": "SurveyPoint",
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": "$profile.coordinates.surveyPoint",
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Re-acquire or set shared coordinates from the project's coordinate model; never move the model to fix this.",
+     "snapshot": true
+    },
+    "rationale": "Survey point coordinates are readable from the model. Project base point is compared by a second value in the same rule set if the BEP fixes it.",
+    "profileKeys": [
+     {
+      "key": "coordinates.surveyPoint",
+      "description": "Survey point E,N,Elevation required by the BEP (m)",
+      "example": "684512.000,2734210.000,0.000"
+     }
+    ]
+   },
+   {
+    "itemIndex": 3,
+    "title": "Geolocation / GIS location correct",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "document_value",
+     "target": null,
+     "property": "CoordinateSystem",
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": "$profile.coordinates.system",
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Set the site location / coordinate system to the BEP's GIS system.",
+     "snapshot": false
+    },
+    "rationale": "The model's site location and coordinate system can be compared with the BEP value.",
+    "profileKeys": [
+     {
+      "key": "coordinates.system",
+      "description": "Coordinate system / EPSG code required",
+      "example": "EPSG:32638 (WGS 84 / UTM 38N)"
+     }
+    ]
+   },
+   {
+    "itemIndex": 4,
+    "title": "Model at 1:1 scale",
+    "platform": "revit",
+    "automation": "manual",
+    "severity": "high",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Revit models are always 1:1; check only linked or imported content that may have been scaled.",
+     "snapshot": false
+    },
+    "rationale": "Revit models are inherently 1:1; scaled content comes from imported CAD, covered by 2.7.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 5,
+    "title": "Project units as per BEP",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "document_value",
+     "target": null,
+     "property": "LengthUnit",
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": "$profile.units.length",
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Change Project Units (Manage > Project Units) to the BEP unit.",
+     "snapshot": false
+    },
+    "rationale": "Length unit is the main BEP requirement; add more document_value rules if the BEP fixes area/volume units.",
+    "profileKeys": [
+     {
+      "key": "units.length",
+      "description": "Length unit required by the BEP",
+      "example": "Millimeters"
+     }
+    ]
+   },
+   {
+    "itemIndex": 6,
+    "title": "Model is discipline specific",
+    "platform": "revit",
+    "automation": "assisted",
+    "severity": "medium",
+    "check": {
+     "type": "property_not_in_list",
+     "target": null,
+     "property": "Category",
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.disciplines.foreignCategories"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Review the listed elements; move them to the owning discipline's model or delete.",
+     "snapshot": true
+    },
+    "rationale": "The tool lists elements in categories that do not belong to this discipline; a person decides if they are legitimate.",
+    "profileKeys": [
+     {
+      "key": "disciplines.foreignCategories",
+      "description": "Revit categories that must NOT appear in this discipline's model",
+      "example": "[\"Pipes\", \"Ducts\", \"Structural Framing\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 7,
+    "title": "Model split per federation strategy",
+    "platform": "revit",
+    "automation": "manual",
+    "severity": "medium",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Confirm the model's scope matches the federation strategy in the BEP.",
+     "snapshot": false
+    },
+    "rationale": "Federation is about how files are split, which a single model cannot show.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 8,
+    "title": "Splash screen has project information",
+    "platform": "revit",
+    "automation": "assisted",
+    "severity": "low",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.views.splashScreen"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "views"
+    },
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Open the starting view and confirm the project information is shown.",
+     "snapshot": true
+    },
+    "rationale": "The tool can confirm the starting view exists and snapshot it; its content needs a glance.",
+    "profileKeys": [
+     {
+      "key": "views.splashScreen",
+      "description": "Name of the starting / splash screen view",
+      "example": "00_START"
+     }
+    ]
+   },
+   {
+    "itemIndex": 9,
+    "title": "Starting view information updated",
+    "platform": "revit",
+    "automation": "assisted",
+    "severity": "low",
+    "check": null,
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Check name, revision, date and file name on the starting view.",
+     "snapshot": true
+    },
+    "rationale": "Text on a drafting view is free-form; the tool snapshots the starting view for review.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 10,
+    "title": "Formats submitted as per BEP",
+    "platform": "any",
+    "automation": "manual",
+    "severity": "high",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Confirm RVT, NWC/NWD, IFC and PDF deliverables are in the submission.",
+     "snapshot": false
+    },
+    "rationale": "Submission contents are outside the model.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 11,
+    "title": "Model listed in the MIDP",
+    "platform": "any",
+    "automation": "manual",
+    "severity": "medium",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Check the file name appears in the approved MIDP.",
+     "snapshot": false
+    },
+    "rationale": "The MIDP is an external register; can become automated later if the MIDP is provided as Excel.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 12,
+    "title": "Sheet models submitted per discipline",
+    "platform": "any",
+    "automation": "manual",
+    "severity": "high",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Confirm sheet models (CMD files) are submitted and split per discipline.",
+     "snapshot": false
+    },
+    "rationale": "Submission contents are outside the model.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 13,
+    "title": "Levels and grids as per BEP",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.required.levels"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "levels"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Copy/monitor levels and grids from the coordination model; rename to the BEP names.",
+     "snapshot": false
+    },
+    "rationale": "Checks the BEP's levels exist by name; elevation and grid consistency across models is checked visually.",
+    "profileKeys": [
+     {
+      "key": "required.levels",
+      "description": "Level names (and elevations) required by the BEP",
+      "example": "[\"B01\", \"L00\", \"L01\", \"RF\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 14,
+    "title": "Links on their named worksets",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "LinkInstance",
+      "category": null,
+      "where": []
+     },
+     "property": "Workset",
+     "properties": [],
+     "pattern": "$profile.naming.linkWorkset",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": "$profile.naming.linkWorksetTemplate",
+     "property": "Workset",
+     "value": null,
+     "instruction": "Move each link to its own workset named per the BEP.",
+     "snapshot": false
+    },
+    "rationale": "Each link instance's workset name can be tested against the BEP's naming pattern.",
+    "profileKeys": [
+     {
+      "key": "naming.linkWorkset",
+      "description": "Regex for link worksets",
+      "example": "^Z-Link-.+$"
+     },
+     {
+      "key": "naming.linkWorksetTemplate",
+      "description": "How to name a link's workset",
+      "example": "Z-Link-{LinkName}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 15,
+    "title": "All linked files removed (for submission)",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_max_count",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": 0,
+     "collection": "linkedFiles"
+    },
+    "fix": {
+     "type": "remove",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Unload and remove the listed links before submission.",
+     "snapshot": false
+    },
+    "rationale": "Linked files are listed by the model. Note this conflicts with 2.5 for sheet models; approve only for the submission type that requires it.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 16,
+    "title": "No 2D CAD links or imports",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_max_count",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": 0,
+     "collection": "importedCad"
+    },
+    "fix": {
+     "type": "remove",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Remove the listed CAD links/imports.",
+     "snapshot": false
+    },
+    "rationale": "Imported and linked CAD instances are listed directly.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 17,
+    "title": "File size within BEP limit",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "document_value",
+     "target": null,
+     "property": "FileSizeMb",
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": "<= $profile.limits.fileSizeMb",
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Purge unused, compact the central model, and remove unused imports.",
+     "snapshot": false
+    },
+    "rationale": "File size is known when the check runs.",
+    "profileKeys": [
+     {
+      "key": "limits.fileSizeMb",
+      "description": "Maximum model file size in MB from the BEP",
+      "example": "300"
+     }
+    ]
+   },
+   {
+    "itemIndex": 18,
+    "title": "NWD/IFC exported at correct coordinates",
+    "platform": "any",
+    "automation": "manual",
+    "severity": "high",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Open the NWD/IFC in Navisworks with the coordination model and confirm alignment.",
+     "snapshot": false
+    },
+    "rationale": "Exports are separate files; automating this belongs with the Navisworks agent later.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 19,
+    "title": "File name follows KSIA codification",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "document_value",
+     "target": null,
+     "property": "FileName",
+     "properties": [],
+     "pattern": "$profile.naming.file",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "rename",
+     "template": "$profile.naming.fileTemplate",
+     "property": null,
+     "value": null,
+     "instruction": "Save As with the corrected file name.",
+     "snapshot": false
+    },
+    "rationale": "The file name can be tested against the codification regex.",
+    "profileKeys": [
+     {
+      "key": "naming.file",
+      "description": "Regex of the KSIA document codification for model file names",
+      "example": "^[A-Z0-9]{13}-S\\d{5}-KSI-[A-Z]{2}-M3-[A-Z]{2}-\\d{6}$"
+     },
+     {
+      "key": "naming.fileTemplate",
+      "description": "How to build a correct file name",
+      "example": "{Project}-{Originator}-{Zone}-{Type}-{Discipline}-{Number}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 20,
+    "title": "View names follow convention",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "View",
+      "category": null,
+      "where": []
+     },
+     "property": "Name",
+     "properties": [],
+     "pattern": "$profile.naming.view",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "rename",
+     "template": "$profile.naming.viewTemplate",
+     "property": null,
+     "value": null,
+     "instruction": "Rename views to the convention.",
+     "snapshot": false
+    },
+    "rationale": "View names are readable; templates and schedules are excluded by kind.",
+    "profileKeys": [
+     {
+      "key": "naming.view",
+      "description": "Regex for view names",
+      "example": "^[A-Z]{2}_[A-Z0-9]+_.+$"
+     },
+     {
+      "key": "naming.viewTemplate",
+      "description": "How to build a view name",
+      "example": "{Discipline}_{Level}_{Purpose}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 21,
+    "title": "Sheet names and numbers follow convention",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "Sheet",
+      "category": null,
+      "where": []
+     },
+     "property": "SheetNumber",
+     "properties": [],
+     "pattern": "$profile.naming.sheet",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "rename",
+     "template": "$profile.naming.sheetTemplate",
+     "property": "SheetNumber",
+     "value": null,
+     "instruction": "Renumber the sheet.",
+     "snapshot": false
+    },
+    "rationale": "Sheet numbers are tested by regex; sheet titles need a person.",
+    "profileKeys": [
+     {
+      "key": "naming.sheet",
+      "description": "Regex for sheet numbers",
+      "example": "^[A-Z]{2}-\\d{4}$"
+     },
+     {
+      "key": "naming.sheetTemplate",
+      "description": "How to build a sheet number",
+      "example": "{Discipline}-{Number}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 22,
+    "title": "View templates applied to views",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "property_required",
+     "target": {
+      "kind": "View",
+      "category": null,
+      "where": [
+       {
+        "key": "IsTemplate",
+        "value": "false"
+       },
+       {
+        "key": "IsOnSheet",
+        "value": "true"
+       }
+      ]
+     },
+     "property": null,
+     "properties": [
+      "ViewTemplate"
+     ],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "ViewTemplate",
+     "value": null,
+     "instruction": "Assign the matching view template.",
+     "snapshot": false
+    },
+    "rationale": "Placed views without a view template are found directly; which template is 'right' is left to the reviewer.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 23,
+    "title": "Family and type names follow BEP",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "Family",
+      "category": null,
+      "where": []
+     },
+     "property": "Name",
+     "properties": [],
+     "pattern": "$profile.naming.family",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "rename",
+     "template": "$profile.naming.familyTemplate",
+     "property": null,
+     "value": null,
+     "instruction": "Rename the family to the convention.",
+     "snapshot": false
+    },
+    "rationale": "Loaded family names are tested by regex; system families are excluded.",
+    "profileKeys": [
+     {
+      "key": "naming.family",
+      "description": "Regex for family names",
+      "example": "^[A-Z]{2,3}_[A-Za-z0-9]+_.+$"
+     },
+     {
+      "key": "naming.familyTemplate",
+      "description": "How to build a family name",
+      "example": "{Originator}_{Category}_{Description}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 24,
+    "title": "Room / space naming protocol",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "Room",
+      "category": null,
+      "where": []
+     },
+     "property": "Number",
+     "properties": [],
+     "pattern": "$profile.naming.room",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "rename",
+     "template": "$profile.naming.roomTemplate",
+     "property": "Number",
+     "value": null,
+     "instruction": "Renumber rooms to the protocol.",
+     "snapshot": false
+    },
+    "rationale": "Room numbers follow a codable pattern; room names are checked against an allowed list if the BEP provides one.",
+    "profileKeys": [
+     {
+      "key": "naming.room",
+      "description": "Regex for room numbers",
+      "example": "^L\\d{2}-\\d{3}$"
+     },
+     {
+      "key": "naming.roomTemplate",
+      "description": "How to build a room number",
+      "example": "{Level}-{Sequence}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 25,
+    "title": "Revision code as per document control",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "document_value",
+     "target": null,
+     "property": "Revision",
+     "properties": [],
+     "pattern": "$profile.naming.revision",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "Revision",
+     "value": null,
+     "instruction": "Update the current revision on sheets / project information.",
+     "snapshot": false
+    },
+    "rationale": "The current revision is readable and testable by regex; whether it was bumped for this issue needs a person.",
+    "profileKeys": [
+     {
+      "key": "naming.revision",
+      "description": "Regex for allowed revision codes (letters in design, numbers in construction)",
+      "example": "^([A-Z]|\\d{2})$"
+     }
+    ]
+   },
+   {
+    "itemIndex": 26,
+    "title": "No obvious missing geometry",
+    "platform": "revit",
+    "automation": "assisted",
+    "severity": "medium",
+    "check": null,
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Review the 3D overview snapshots per level and discipline.",
+     "snapshot": true
+    },
+    "rationale": "Only a person can judge 'missing'; the tool produces standard 3D snapshots to speed up the review.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 27,
+    "title": "No duplicate / overlapping elements",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "no_duplicates",
+     "target": {
+      "kind": "FamilyInstance",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Delete one of each highlighted pair after checking which carries the correct data.",
+     "snapshot": true
+    },
+    "rationale": "Revit's own 'identical instances in the same place' warnings plus a bounding-box test catch duplicates; partial overlaps are flagged for review.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 28,
+    "title": "No 2D editing; drawings are true extracts",
+    "platform": "revit",
+    "automation": "assisted",
+    "severity": "high",
+    "check": {
+     "type": "collection_max_count",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": 0,
+     "collection": "detailLinesInModelViews"
+    },
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Replace 2D detail lines / filled regions drawn over model views with model geometry.",
+     "snapshot": true
+    },
+    "rationale": "Counts detail lines and filled regions placed in plan/section views; some 2D annotation is legitimate so a person decides.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 29,
+    "title": "No floating objects",
+    "platform": "revit",
+    "automation": "assisted",
+    "severity": "low",
+    "check": {
+     "type": "property_required",
+     "target": {
+      "kind": "FamilyInstance",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [
+      "Host",
+      "Level"
+     ],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Re-host or correct the offset of the highlighted elements.",
+     "snapshot": true
+    },
+    "rationale": "Elements with no host or level, or a large offset from it, are flagged; some are intentionally unhosted.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 30,
+    "title": "Elements correctly joined",
+    "platform": "revit",
+    "automation": "assisted",
+    "severity": "high",
+    "check": {
+     "type": "no_duplicates",
+     "target": {
+      "kind": "StructuralElement",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Fix join order for the highlighted elements (Modify > Join/Switch Join Order).",
+     "snapshot": true
+    },
+    "rationale": "Intersecting but un-joined structural elements are detected; the correct join order needs engineering judgement.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 31,
+    "title": "Rooms placed, not overlapping, no gaps",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_max_count",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": 0,
+     "collection": "roomWarnings"
+    },
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Fix unplaced, redundant or not-enclosed rooms and room separation lines.",
+     "snapshot": true
+    },
+    "rationale": "Revit raises warnings for unplaced, overlapping and not-enclosed rooms; the tool reads them.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 32,
+    "title": "Families in correct categories",
+    "platform": "revit",
+    "automation": "assisted",
+    "severity": "medium",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "Family",
+      "category": null,
+      "where": []
+     },
+     "property": "Category",
+     "properties": [],
+     "pattern": "$profile.families.categoryByPrefix",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Change the family category in the Family Editor and reload.",
+     "snapshot": false
+    },
+    "rationale": "Family name vs category mismatches are flagged (e.g. a door family in Generic Models); final call is the reviewer's.",
+    "profileKeys": [
+     {
+      "key": "families.categoryByPrefix",
+      "description": "Regex or mapping from family name codes to allowed categories",
+      "example": "DR_ -> Doors, WN_ -> Windows"
+     }
+    ]
+   },
+   {
+    "itemIndex": 33,
+    "title": "Geometry matches approved material submittals",
+    "platform": "revit",
+    "automation": "manual",
+    "severity": "medium",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Compare equipment with approved submittals.",
+     "snapshot": false
+    },
+    "rationale": "Needs the submittal documents.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 34,
+    "title": "Elements use the right families",
+    "platform": "revit",
+    "automation": "assisted",
+    "severity": "medium",
+    "check": {
+     "type": "property_not_in_list",
+     "target": {
+      "kind": "FamilyInstance",
+      "category": null,
+      "where": []
+     },
+     "property": "Category",
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "Generic Models"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Re-model the highlighted elements with the correct category (wall, floor, etc.).",
+     "snapshot": true
+    },
+    "rationale": "Generic Models and in-place elements are the common sign of wrong families; the tool lists them for review.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 35,
+    "title": "Views not on sheets removed",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_max_count",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": 0,
+     "collection": "viewsNotOnSheets"
+    },
+    "fix": {
+     "type": "remove",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Delete unplaced views, or move working views to the agreed 'Working' browser folder if the BEP allows.",
+     "snapshot": false
+    },
+    "rationale": "Unplaced views are listed directly. Deletion is only suggested; nothing is deleted without approval.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 36,
+    "title": "Design options removed except primary",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_max_count",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": 0,
+     "collection": "designOptions.secondary"
+    },
+    "fix": {
+     "type": "remove",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Accept primary and delete the secondary options.",
+     "snapshot": false
+    },
+    "rationale": "Secondary design options are listed directly.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 37,
+    "title": "Graphic styles as per BEP",
+    "platform": "revit",
+    "automation": "assisted",
+    "severity": "low",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "LineStyle",
+      "category": null,
+      "where": []
+     },
+     "property": "Name",
+     "properties": [],
+     "pattern": "$profile.naming.lineStyle",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "rename",
+     "template": "$profile.naming.lineStyleTemplate",
+     "property": null,
+     "value": null,
+     "instruction": "Rename or purge non-standard line styles, patterns and fill regions.",
+     "snapshot": false
+    },
+    "rationale": "Non-standard style names are flagged; colour/weight correctness needs a look.",
+    "profileKeys": [
+     {
+      "key": "naming.lineStyle",
+      "description": "Regex for line style / pattern names",
+      "example": "^KSIA_.+$"
+     },
+     {
+      "key": "naming.lineStyleTemplate",
+      "description": "How to name a line style",
+      "example": "KSIA_{Description}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 38,
+    "title": "No in-place families",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "property_in_list",
+     "target": {
+      "kind": "Family",
+      "category": null,
+      "where": []
+     },
+     "property": "IsInPlace",
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "false"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Replace in-place families with loadable families.",
+     "snapshot": true
+    },
+    "rationale": "In-place families are flagged directly by the Revit API.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 39,
+    "title": "Fewer than 50 warnings",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_max_count",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": 50,
+     "collection": "warnings"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Resolve warnings starting with duplicates and overlapping elements.",
+     "snapshot": false
+    },
+    "rationale": "Warning count is read from the model; the threshold of 50 comes from this checklist line.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 40,
+    "title": "Model purged",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_max_count",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": 0,
+     "collection": "purgeable"
+    },
+    "fix": {
+     "type": "remove",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Run Purge Unused (three times) after approval.",
+     "snapshot": false
+    },
+    "rationale": "Purgeable elements can be counted through the API.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 41,
+    "title": "No Generic Models",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "property_not_in_list",
+     "target": {
+      "kind": "FamilyInstance",
+      "category": null,
+      "where": []
+     },
+     "property": "Category",
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "Generic Models"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Replace with the correct category family.",
+     "snapshot": true
+    },
+    "rationale": "Category is read directly.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 42,
+    "title": "No redundant or not-enclosed rooms",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_max_count",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": 0,
+     "collection": "roomWarnings"
+    },
+    "fix": {
+     "type": "remove",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Delete unplaced rooms; fix boundaries for not-enclosed ones.",
+     "snapshot": false
+    },
+    "rationale": "Revit warnings identify redundant and not-enclosed rooms.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 43,
+    "title": "Elements on correct worksets",
+    "platform": "revit",
+    "automation": "assisted",
+    "severity": "low",
+    "check": {
+     "type": "layer_mapping",
+     "target": {
+      "kind": "FamilyInstance",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "Workset",
+     "value": null,
+     "instruction": "Move elements to their mapped workset.",
+     "snapshot": false
+    },
+    "rationale": "Uses the profile mapping category -> workset; elements without a mapping are listed for review.",
+    "profileKeys": [
+     {
+      "key": "layers",
+      "description": "Mapping of element category to workset (Revit) or layer (Civil 3D)",
+      "example": "{\"Walls\": \"AR-Walls\", \"Doors\": \"AR-Doors\"}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 44,
+    "title": "No model groups",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_max_count",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": 0,
+     "collection": "modelGroups"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Ungroup the listed model groups.",
+     "snapshot": false
+    },
+    "rationale": "Model group instances are listed directly.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 45,
+    "title": "No 2D model lines",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_max_count",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": 0,
+     "collection": "modelLines"
+    },
+    "fix": {
+     "type": "remove",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Delete model lines or convert to model elements.",
+     "snapshot": false
+    },
+    "rationale": "Model lines are listed directly.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 46,
+    "title": "Shared parameters as per BEP",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.required.sharedParameters"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "sharedParameters"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Load the missing shared parameters from the project's shared parameter file.",
+     "snapshot": false
+    },
+    "rationale": "Checks every BEP shared parameter exists in the project; GUID matching is checked when the profile gives the shared parameter file.",
+    "profileKeys": [
+     {
+      "key": "required.sharedParameters",
+      "description": "Shared parameter names required by the BEP",
+      "example": "[\"Asset_Tag\", \"BoQ_Code\", \"Uniclass_Ss\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 47,
+    "title": "Tags used correctly",
+    "platform": "revit",
+    "automation": "assisted",
+    "severity": "medium",
+    "check": null,
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Review tagged views; empty tags ('?') are listed.",
+     "snapshot": true
+    },
+    "rationale": "Empty tags can be detected; whether a view is 'correctly' tagged needs a person.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 48,
+    "title": "BoQ reference codes added",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "property_required",
+     "target": {
+      "kind": "FamilyInstance",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [
+      "$profile.boq.parameters"
+     ],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "BoQ_Code",
+     "value": null,
+     "instruction": "Fill the BoQ code from the BoQ register.",
+     "snapshot": false
+    },
+    "rationale": "Empty BoQ code parameters are found directly.",
+    "profileKeys": [
+     {
+      "key": "boq.parameters",
+      "description": "Parameter / property names holding BoQ pay item codes",
+      "example": "[\"BoQ_Code\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 49,
+    "title": "BoQ codes match the BoQ",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "property_in_list",
+     "target": {
+      "kind": "FamilyInstance",
+      "category": null,
+      "where": []
+     },
+     "property": "BoQ_Code",
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.boq.codes"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "BoQ_Code",
+     "value": null,
+     "instruction": "Correct the code to one that exists in the BoQ.",
+     "snapshot": false
+    },
+    "rationale": "Codes are compared with the BoQ list loaded into the profile.",
+    "profileKeys": [
+     {
+      "key": "boq.codes",
+      "description": "List of valid BoQ codes (can be loaded from the BoQ Excel)",
+      "example": "[\"01.02.003\", \"01.02.004\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 50,
+    "title": "Classification codes added",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "property_required",
+     "target": {
+      "kind": "FamilyInstance",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [
+      "$profile.classification.parameters"
+     ],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "Classification",
+     "value": null,
+     "instruction": "Add the classification code (Uniclass) for the element type.",
+     "snapshot": false
+    },
+    "rationale": "Empty classification parameters are found directly.",
+    "profileKeys": [
+     {
+      "key": "classification.parameters",
+      "description": "Parameter names holding the classification code and description",
+      "example": "[\"Classification.Uniclass.Ss.Number\", \"Classification.Uniclass.Ss.Description\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 51,
+    "title": "Classification codes as per MDP",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "FamilyInstance",
+      "category": null,
+      "where": []
+     },
+     "property": "Classification.Uniclass.Ss.Number",
+     "properties": [],
+     "pattern": "$profile.classification.pattern",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "Classification.Uniclass.Ss.Number",
+     "value": null,
+     "instruction": "Correct the code format; suggested code from the category mapping.",
+     "snapshot": false
+    },
+    "rationale": "Format is tested by regex; whether the code fits the element needs a person.",
+    "profileKeys": [
+     {
+      "key": "classification.pattern",
+      "description": "Regex for a valid classification code (e.g. Uniclass)",
+      "example": "^(Ss|Pr|EF)_\\d{2}(_\\d{2}){1,3}$"
+     }
+    ]
+   },
+   {
+    "itemIndex": 52,
+    "title": "Classification descriptions per NBS/CSI",
+    "platform": "revit",
+    "automation": "assisted",
+    "severity": "medium",
+    "check": {
+     "type": "property_required",
+     "target": {
+      "kind": "FamilyInstance",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [
+      "Classification.Uniclass.Ss.Description"
+     ],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "Classification.Uniclass.Ss.Description",
+     "value": null,
+     "instruction": "Fill the description from the Uniclass table for the code.",
+     "snapshot": false
+    },
+    "rationale": "Missing descriptions are found; matching wording to NBS/CSI needs the classification table.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 53,
+    "title": "4D phasing and schedule data added",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "property_required",
+     "target": {
+      "kind": "FamilyInstance",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [
+      "$profile.schedule4d.parameters"
+     ],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "Activity_ID",
+     "value": null,
+     "instruction": "Fill the activity ID from the programme.",
+     "snapshot": false
+    },
+    "rationale": "Empty 4D parameters are found directly.",
+    "profileKeys": [
+     {
+      "key": "schedule4d.parameters",
+      "description": "Parameters holding 4D phasing / activity IDs",
+      "example": "[\"Activity_ID\", \"Phase\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 54,
+    "title": "4D data matches planning schedule",
+    "platform": "revit",
+    "automation": "manual",
+    "severity": "medium",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Compare activity IDs with the P6 programme.",
+     "snapshot": false
+    },
+    "rationale": "Needs the programme file; can be automated later with a P6 export.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 55,
+    "title": "LoIN as per MDP",
+    "platform": "revit",
+    "automation": "assisted",
+    "severity": "medium",
+    "check": {
+     "type": "property_required",
+     "target": {
+      "kind": "FamilyInstance",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [
+      "$profile.loin.requiredParameters"
+     ],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "(missing parameters)",
+     "value": null,
+     "instruction": "Fill the missing LoIN parameters.",
+     "snapshot": false
+    },
+    "rationale": "LoIN information requirements become required parameters; geometry LoD needs a person.",
+    "profileKeys": [
+     {
+      "key": "loin.requiredParameters",
+      "description": "Parameters required by the LoIN for this stage",
+      "example": "[\"Manufacturer\", \"Model\", \"Fire_Rating\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 56,
+    "title": "Maintainable assets have asset tags",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "property_required",
+     "target": {
+      "kind": "FamilyInstance",
+      "category": null,
+      "where": [
+       {
+        "key": "Category",
+        "value": "$profile.asset.categories"
+       }
+      ]
+     },
+     "property": null,
+     "properties": [
+      "$profile.asset.parameters"
+     ],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "Asset_Tag",
+     "value": null,
+     "instruction": "Add the asset tag from the Asset Register.",
+     "snapshot": false
+    },
+    "rationale": "Empty asset tags on maintainable categories are found; matching the Asset Register needs the register file.",
+    "profileKeys": [
+     {
+      "key": "asset.parameters",
+      "description": "Parameters holding the asset tag",
+      "example": "[\"Asset_Tag\"]"
+     },
+     {
+      "key": "asset.categories",
+      "description": "Categories that are maintainable assets",
+      "example": "[\"Mechanical Equipment\", \"Electrical Equipment\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 57,
+    "title": "Internal clashes resolved",
+    "platform": "revit",
+    "automation": "manual",
+    "severity": "high",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Run the internal clash test (Navisworks agent in a later phase).",
+     "snapshot": false
+    },
+    "rationale": "Clash detection is planned for the Navisworks clash agent.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 58,
+    "title": "Clashes with other disciplines resolved",
+    "platform": "any",
+    "automation": "manual",
+    "severity": "medium",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Confirm federated clash tests are closed.",
+     "snapshot": false
+    },
+    "rationale": "Needs the federated model.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 59,
+    "title": "Model issues resolved",
+    "platform": "any",
+    "automation": "manual",
+    "severity": "medium",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Confirm issues in the issue tracker (Revizto/ACC) are closed.",
+     "snapshot": false
+    },
+    "rationale": "Issue trackers are outside the model.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 60,
+    "title": "Coordinated with other asset models",
+    "platform": "any",
+    "automation": "manual",
+    "severity": "high",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Confirm interface coordination with neighbouring assets.",
+     "snapshot": false
+    },
+    "rationale": "Needs other assets' models.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 61,
+    "title": "DWG export settings as per standard",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.exports.dwgSetup"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "exportSetups.dwg"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Load the project's DWG export setup.",
+     "snapshot": false
+    },
+    "rationale": "The tool confirms the standard export setup exists in the model; the exported files are out of scope.",
+    "profileKeys": [
+     {
+      "key": "exports.dwgSetup",
+      "description": "Name of the project's DWG export setup",
+      "example": "KSIA_DWG_Export"
+     }
+    ]
+   },
+   {
+    "itemIndex": 62,
+    "title": "Navisworks export settings as per standard",
+    "platform": "revit",
+    "automation": "manual",
+    "severity": "medium",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Check NWC export options match the standard.",
+     "snapshot": false
+    },
+    "rationale": "NWC export options are stored per user, not in the model.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 63,
+    "title": "IFC export settings as per standard",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.exports.ifcSetup"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "exportSetups.ifc"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Load the project's IFC export configuration.",
+     "snapshot": false
+    },
+    "rationale": "IFC configurations saved in the model can be checked by name.",
+    "profileKeys": [
+     {
+      "key": "exports.ifcSetup",
+      "description": "Name of the IFC export configuration",
+      "example": "KSIA_IFC4"
+     }
+    ]
+   },
+   {
+    "itemIndex": 64,
+    "title": "Dedicated Revizto export view",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.views.revizto"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "views"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Create the Revizto export 3D view with the standard name.",
+     "snapshot": false
+    },
+    "rationale": "View names are listed directly.",
+    "profileKeys": [
+     {
+      "key": "views.revizto",
+      "description": "Name of the Revizto export view",
+      "example": "3D_REVIZTO"
+     }
+    ]
+   },
+   {
+    "itemIndex": 65,
+    "title": "Dedicated Navisworks export view",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.views.navisworks"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "views"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Create a 3D view named 'Navisworks' (or the BEP name).",
+     "snapshot": false
+    },
+    "rationale": "View names are listed directly.",
+    "profileKeys": [
+     {
+      "key": "views.navisworks",
+      "description": "Name of the Navisworks export view",
+      "example": "Navisworks"
+     }
+    ]
+   },
+   {
+    "itemIndex": 66,
+    "title": "Dedicated IFC export view",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.views.ifc"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "views"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Create the IFC export 3D view.",
+     "snapshot": false
+    },
+    "rationale": "View names are listed directly.",
+    "profileKeys": [
+     {
+      "key": "views.ifc",
+      "description": "Name of the IFC export view",
+      "example": "3D_IFC"
+     }
+    ]
+   },
+   {
+    "itemIndex": 67,
+    "title": "Required schedules available",
+    "platform": "revit",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.required.schedules"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "schedules"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Create the missing schedules from the project template.",
+     "snapshot": false
+    },
+    "rationale": "Schedule names are listed; whether values are 'accurate' follows from the parameter rules above.",
+    "profileKeys": [
+     {
+      "key": "required.schedules",
+      "description": "Schedules the BEP requires",
+      "example": "[\"Door Schedule\", \"Room Schedule\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 68,
+    "title": "Schedule formats as per standard",
+    "platform": "revit",
+    "automation": "assisted",
+    "severity": "medium",
+    "check": null,
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Review schedule appearance against the standard.",
+     "snapshot": true
+    },
+    "rationale": "Formatting is visual; the tool snapshots each schedule.",
+    "profileKeys": []
+   }
+  ]
+ },
+ "KSIADC_Civil3D QA Checklist": {
+  "rules": [
+   {
+    "itemIndex": 0,
+    "title": "Software version as per EIR/BEP",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "document_value",
+     "target": null,
+     "property": "SoftwareVersion",
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": "$profile.software.civil3d",
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Save the drawing in the required Civil 3D version.",
+     "snapshot": false
+    },
+    "rationale": "The drawing records the Civil 3D release that last saved it.",
+    "profileKeys": [
+     {
+      "key": "software.civil3d",
+      "description": "Civil 3D version required by the EIR/BEP",
+      "example": "2025"
+     }
+    ]
+   },
+   {
+    "itemIndex": 1,
+    "title": "Project name, number and code correct",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "property_required",
+     "target": {
+      "kind": "DrawingProperties",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [
+      "ProjectName",
+      "ProjectNumber",
+      "ProjectCode"
+     ],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "(empty field)",
+     "value": "$profile.project",
+     "instruction": "Fill the drawing properties / title block attributes from the profile.",
+     "snapshot": false
+    },
+    "rationale": "Reads drawing custom properties; values are compared with the profile.",
+    "profileKeys": [
+     {
+      "key": "project",
+      "description": "Project name / number / code",
+      "example": "{\"name\": \"King Salman International Airport\", \"number\": \"...\", \"code\": \"KSIA\"}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 2,
+    "title": "Coordinate system and points as per BEP",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "document_value",
+     "target": null,
+     "property": "CoordinateSystem",
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": "$profile.coordinates.system",
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Set the drawing coordinate system (Drawing Settings > Units and Zone) to the BEP system.",
+     "snapshot": true
+    },
+    "rationale": "The assigned coordinate system code is stored in the drawing.",
+    "profileKeys": [
+     {
+      "key": "coordinates.system",
+      "description": "Coordinate system / EPSG code required",
+      "example": "UTM84-38N"
+     }
+    ]
+   },
+   {
+    "itemIndex": 3,
+    "title": "Units as per BEP",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "document_value",
+     "target": null,
+     "property": "LengthUnit",
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": "$profile.units.length",
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Change drawing units (Drawing Settings > Units and Zone).",
+     "snapshot": false
+    },
+    "rationale": "Drawing units are stored in the drawing.",
+    "profileKeys": [
+     {
+      "key": "units.length",
+      "description": "Length unit required by the BEP",
+      "example": "Meters"
+     }
+    ]
+   },
+   {
+    "itemIndex": 4,
+    "title": "Model at 1:1 scale",
+    "platform": "civil3d",
+    "automation": "assisted",
+    "severity": "high",
+    "check": {
+     "type": "collection_max_count",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": 0,
+     "collection": "scaledBlockReferences"
+    },
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Check the listed scaled blocks / xrefs are not scaled model content.",
+     "snapshot": true
+    },
+    "rationale": "Model space is 1:1 by design; scaled xrefs or blocks are flagged for review.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 5,
+    "title": "Model is discipline specific",
+    "platform": "civil3d",
+    "automation": "assisted",
+    "severity": "medium",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "Layer",
+      "category": null,
+      "where": []
+     },
+     "property": "Name",
+     "properties": [],
+     "pattern": "$profile.disciplines.ownLayerPattern",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Review objects on other disciplines' layers.",
+     "snapshot": true
+    },
+    "rationale": "Layers of other disciplines are a strong sign of foreign content; a person confirms.",
+    "profileKeys": [
+     {
+      "key": "disciplines.ownLayerPattern",
+      "description": "Regex for this discipline's layer names",
+      "example": "^C-(STRM|SANI|WATR)-.+$"
+     }
+    ]
+   },
+   {
+    "itemIndex": 6,
+    "title": "Model split per federation strategy",
+    "platform": "any",
+    "automation": "manual",
+    "severity": "medium",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Confirm the drawing's scope matches the federation strategy.",
+     "snapshot": false
+    },
+    "rationale": "Federation is about how files are split.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 7,
+    "title": "Landing page as per KSIA standard",
+    "platform": "civil3d",
+    "automation": "assisted",
+    "severity": "medium",
+    "check": {
+     "type": "collection_contains",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.layouts.landingPage"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": "layouts"
+    },
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Open the landing page layout and confirm project information.",
+     "snapshot": true
+    },
+    "rationale": "The tool confirms the layout exists and snapshots it.",
+    "profileKeys": [
+     {
+      "key": "layouts.landingPage",
+      "description": "Name of the landing page layout",
+      "example": "00-LANDING"
+     }
+    ]
+   },
+   {
+    "itemIndex": 8,
+    "title": "No objects on layer 0 or Defpoints",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "property_not_in_list",
+     "target": null,
+     "property": "Layer",
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "0",
+      "Defpoints"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "move_to_layer",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Move each object to its mapped layer; suggestion from the layer mapping.",
+     "snapshot": false
+    },
+    "rationale": "Every entity's layer is readable; this is a clean automatic check and fix.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 9,
+    "title": "Model version as per BEP",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "document_value",
+     "target": null,
+     "property": "SoftwareVersion",
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": "$profile.software.civil3d",
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Save in the required version.",
+     "snapshot": false
+    },
+    "rationale": "Same data as 1.1; kept separate because the client lists it separately.",
+    "profileKeys": [
+     {
+      "key": "software.civil3d",
+      "description": "Civil 3D version required by the EIR/BEP",
+      "example": "2025"
+     }
+    ]
+   },
+   {
+    "itemIndex": 10,
+    "title": "Model in the model register / TOC",
+    "platform": "any",
+    "automation": "manual",
+    "severity": "medium",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Check the file appears in the model register.",
+     "snapshot": false
+    },
+    "rationale": "External register.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 11,
+    "title": "Sheet models submitted per discipline",
+    "platform": "any",
+    "automation": "manual",
+    "severity": "high",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Confirm sheet models are submitted per discipline.",
+     "snapshot": false
+    },
+    "rationale": "Submission contents.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 12,
+    "title": "Xrefs submitted as zip",
+    "platform": "any",
+    "automation": "manual",
+    "severity": "medium",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Confirm the xref zip is in the submission (eTransmit).",
+     "snapshot": false
+    },
+    "rationale": "Submission contents. The tool can list required xrefs to help.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 13,
+    "title": "File size within BEP limit",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "document_value",
+     "target": null,
+     "property": "FileSizeMb",
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": "<= $profile.limits.fileSizeMb",
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Purge, audit and remove unused surfaces/data shortcuts.",
+     "snapshot": false
+    },
+    "rationale": "File size is known at check time.",
+    "profileKeys": [
+     {
+      "key": "limits.fileSizeMb",
+      "description": "Maximum model file size in MB from the BEP",
+      "example": "300"
+     }
+    ]
+   },
+   {
+    "itemIndex": 14,
+    "title": "No objects on layer 0 or Defpoints (repeat)",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "property_not_in_list",
+     "target": null,
+     "property": "Layer",
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "0",
+      "Defpoints"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "move_to_layer",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Move to the mapped layer.",
+     "snapshot": false
+    },
+    "rationale": "Same check as 1.9; the client lists it twice so both lines are reported.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 15,
+    "title": "File name follows KSIA codification",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "document_value",
+     "target": null,
+     "property": "FileName",
+     "properties": [],
+     "pattern": "$profile.naming.file",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "rename",
+     "template": "$profile.naming.fileTemplate",
+     "property": null,
+     "value": null,
+     "instruction": "Save As with the corrected name.",
+     "snapshot": false
+    },
+    "rationale": "File name tested against the codification regex.",
+    "profileKeys": [
+     {
+      "key": "naming.file",
+      "description": "Regex of the KSIA document codification for model file names",
+      "example": "^[A-Z0-9]{13}-S\\d{5}-KSI-[A-Z]{2}-M3-[A-Z]{2}-\\d{6}$"
+     },
+     {
+      "key": "naming.fileTemplate",
+      "description": "How to build a correct file name",
+      "example": "{Project}-{Originator}-{Zone}-{Type}-{Discipline}-{Number}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 16,
+    "title": "C3D object names as per BEP",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "Pipe",
+      "category": null,
+      "where": []
+     },
+     "property": "Name",
+     "properties": [],
+     "pattern": "$profile.naming.pipe",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "rename",
+     "template": "$profile.naming.pipeTemplate",
+     "property": null,
+     "value": null,
+     "instruction": "Rename to the convention (network-pipe-sequence).",
+     "snapshot": false
+    },
+    "rationale": "Pipe names shown here; the same rule is copied for structures, alignments, profiles and networks once the BEP patterns are in the profile.",
+    "profileKeys": [
+     {
+      "key": "naming.pipe",
+      "description": "Regex for pipe names",
+      "example": "^(ST|SA|PW)-P-\\d{3}$"
+     },
+     {
+      "key": "naming.pipeTemplate",
+      "description": "How to build a pipe name",
+      "example": "{NetworkCode}-P-{Seq:000}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 17,
+    "title": "Revision code as per document control",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "document_value",
+     "target": null,
+     "property": "Revision",
+     "properties": [],
+     "pattern": "$profile.naming.revision",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "Revision",
+     "value": null,
+     "instruction": "Update the revision in the title block / drawing properties.",
+     "snapshot": false
+    },
+    "rationale": "Revision is read from drawing properties or the title block attribute.",
+    "profileKeys": [
+     {
+      "key": "naming.revision",
+      "description": "Regex for allowed revision codes (letters in design, numbers in construction)",
+      "example": "^([A-Z]|\\d{2})$"
+     }
+    ]
+   },
+   {
+    "itemIndex": 18,
+    "title": "NWD/IFC exported at correct coordinates",
+    "platform": "any",
+    "automation": "manual",
+    "severity": "high",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Check exports align in Navisworks.",
+     "snapshot": false
+    },
+    "rationale": "Exports are separate files.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 19,
+    "title": "No obvious missing geometry",
+    "platform": "civil3d",
+    "automation": "assisted",
+    "severity": "medium",
+    "check": null,
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Review standard 3D snapshots of each network and corridor.",
+     "snapshot": true
+    },
+    "rationale": "Needs a person; the tool provides the snapshots.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 20,
+    "title": "No duplicate / overlapping objects",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "no_duplicates",
+     "target": {
+      "kind": "Pipe",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Delete duplicates after checking which carries the right data.",
+     "snapshot": true
+    },
+    "rationale": "Same-position duplicates (like OVERKILL) are found for pipes, structures and fittings.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 21,
+    "title": "No 2D editing; drawings are true extracts",
+    "platform": "civil3d",
+    "automation": "assisted",
+    "severity": "high",
+    "check": {
+     "type": "collection_max_count",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": 0,
+     "collection": "explodedOrStaticLinework"
+    },
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Replace static linework in profile/section views with dynamic Civil 3D objects.",
+     "snapshot": true
+    },
+    "rationale": "Lines and text drawn inside profile/plan views are flagged; some annotation is legitimate.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 22,
+    "title": "No floating objects",
+    "platform": "civil3d",
+    "automation": "assisted",
+    "severity": "low",
+    "check": {
+     "type": "property_required",
+     "target": {
+      "kind": "Structure",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [
+      "ReferenceSurface"
+     ],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Set the reference surface and re-apply rules for the highlighted parts.",
+     "snapshot": true
+    },
+    "rationale": "Structures with no surface reference or far from the surface are flagged.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 23,
+    "title": "Native and sheet models in correct format",
+    "platform": "any",
+    "automation": "manual",
+    "severity": "high",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Confirm formats in the submission.",
+     "snapshot": false
+    },
+    "rationale": "Submission contents.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 24,
+    "title": "Warnings and errors resolved",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "low",
+    "check": {
+     "type": "collection_max_count",
+     "target": null,
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": 0,
+     "collection": "auditErrors"
+    },
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Run AUDIT with fix and resolve Civil 3D event viewer errors.",
+     "snapshot": false
+    },
+    "rationale": "AUDIT error count and out-of-date objects can be read.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 25,
+    "title": "Objects follow LOIN per EIR",
+    "platform": "civil3d",
+    "automation": "assisted",
+    "severity": "low",
+    "check": {
+     "type": "property_required",
+     "target": {
+      "kind": "Pipe",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [
+      "$profile.loin.requiredProperties"
+     ],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "(missing properties)",
+     "value": null,
+     "instruction": "Fill the missing LOIN property-set values.",
+     "snapshot": false
+    },
+    "rationale": "LOIN properties become required property-set values; geometry detail needs a person.",
+    "profileKeys": [
+     {
+      "key": "loin.requiredProperties",
+      "description": "Property-set fields required by the LOIN",
+      "example": "[\"Material\", \"Install_Year\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 26,
+    "title": "Pipes connected to manholes",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "connectivity",
+     "target": {
+      "kind": "Pipe",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Connect the pipe ends to the highlighted structures (Pipe Network > Connect to Part).",
+     "snapshot": true
+    },
+    "rationale": "Pipe start/end structure references are read directly; any open end is a finding with a snapshot.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 27,
+    "title": "Objects on correct layers (Uniclass)",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "layer_mapping",
+     "target": {
+      "kind": "Pipe",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "move_to_layer",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Move to the mapped layer.",
+     "snapshot": false
+    },
+    "rationale": "Uses the profile's object -> layer mapping per network.",
+    "profileKeys": [
+     {
+      "key": "layers",
+      "description": "Mapping of object kind and network to layer",
+      "example": "{\"Pipe:Storm\": \"C-STRM-PIPE\", \"Structure:Storm\": \"C-STRM-STRC\"}"
+     }
+    ]
+   },
+   {
+    "itemIndex": 28,
+    "title": "Manholes as per detail drawings",
+    "platform": "civil3d",
+    "automation": "manual",
+    "severity": "high",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Compare structure sizes and types with the detail drawings.",
+     "snapshot": false
+    },
+    "rationale": "Needs the detail drawings.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 29,
+    "title": "Pipes and structures reference FGL surface",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "property_in_list",
+     "target": {
+      "kind": "Structure",
+      "category": null,
+      "where": []
+     },
+     "property": "ReferenceSurface",
+     "properties": [],
+     "pattern": null,
+     "values": [
+      "$profile.surfaces.fgl"
+     ],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "ReferenceSurface",
+     "value": "$profile.surfaces.fgl",
+     "instruction": "Set the reference surface to the FGL surface.",
+     "snapshot": false
+    },
+    "rationale": "The reference surface name is a part property; the same rule applies to pipes.",
+    "profileKeys": [
+     {
+      "key": "surfaces.fgl",
+      "description": "Name of the finished ground level surface",
+      "example": "FGL"
+     }
+    ]
+   },
+   {
+    "itemIndex": 30,
+    "title": "BoQ pay item codes added",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "property_required",
+     "target": {
+      "kind": "Pipe",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [
+      "PayItems"
+     ],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "PayItems",
+     "value": null,
+     "instruction": "Assign pay items from the project's pay item file.",
+     "snapshot": false
+    },
+    "rationale": "Pay items on parts are readable; structures and fittings get the same rule.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 31,
+    "title": "Classification codes added",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "property_required",
+     "target": {
+      "kind": "Pipe",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [
+      "$profile.classification.parameters"
+     ],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "Classification",
+     "value": null,
+     "instruction": "Add the Uniclass code in the property set.",
+     "snapshot": false
+    },
+    "rationale": "Property-set values are readable.",
+    "profileKeys": [
+     {
+      "key": "classification.parameters",
+      "description": "Parameter names holding the classification code and description",
+      "example": "[\"Classification.Uniclass.Ss.Number\", \"Classification.Uniclass.Ss.Description\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 32,
+    "title": "Classification codes per LOD matrix",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "property_pattern",
+     "target": {
+      "kind": "Pipe",
+      "category": null,
+      "where": []
+     },
+     "property": "Classification.Uniclass.Ss.Number",
+     "properties": [],
+     "pattern": "$profile.classification.pattern",
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "Classification.Uniclass.Ss.Number",
+     "value": null,
+     "instruction": "Correct the code.",
+     "snapshot": false
+    },
+    "rationale": "Format is tested by regex; fit to the LOD matrix needs a person.",
+    "profileKeys": [
+     {
+      "key": "classification.pattern",
+      "description": "Regex for a valid classification code (e.g. Uniclass)",
+      "example": "^(Ss|Pr|EF)_\\d{2}(_\\d{2}){1,3}$"
+     }
+    ]
+   },
+   {
+    "itemIndex": 33,
+    "title": "Classification descriptions per NBS/CSI",
+    "platform": "civil3d",
+    "automation": "assisted",
+    "severity": "medium",
+    "check": {
+     "type": "property_required",
+     "target": {
+      "kind": "Pipe",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [
+      "Classification.Uniclass.Ss.Description"
+     ],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "Classification.Uniclass.Ss.Description",
+     "value": null,
+     "instruction": "Fill the description from the Uniclass table.",
+     "snapshot": false
+    },
+    "rationale": "Missing descriptions are found; wording match needs the classification table.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 34,
+    "title": "4D phasing and schedule data added",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "medium",
+    "check": {
+     "type": "property_required",
+     "target": {
+      "kind": "Pipe",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [
+      "$profile.schedule4d.parameters"
+     ],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "Activity_ID",
+     "value": null,
+     "instruction": "Fill activity IDs.",
+     "snapshot": false
+    },
+    "rationale": "Property-set values are readable.",
+    "profileKeys": [
+     {
+      "key": "schedule4d.parameters",
+      "description": "Parameters holding 4D phasing / activity IDs",
+      "example": "[\"Activity_ID\", \"Phase\"]"
+     }
+    ]
+   },
+   {
+    "itemIndex": 35,
+    "title": "4D data matches planning schedule",
+    "platform": "any",
+    "automation": "manual",
+    "severity": "medium",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Compare with the programme.",
+     "snapshot": false
+    },
+    "rationale": "Needs the programme file.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 36,
+    "title": "LoIN as per MDP",
+    "platform": "civil3d",
+    "automation": "assisted",
+    "severity": "medium",
+    "check": {
+     "type": "property_required",
+     "target": {
+      "kind": "Structure",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [
+      "$profile.loin.requiredProperties"
+     ],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "(missing properties)",
+     "value": null,
+     "instruction": "Fill missing LoIN values.",
+     "snapshot": false
+    },
+    "rationale": "Same approach as 5.3 for structures.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 37,
+    "title": "Pressure fittings correctly connected",
+    "platform": "civil3d",
+    "automation": "automated",
+    "severity": "high",
+    "check": {
+     "type": "connectivity",
+     "target": {
+      "kind": "PressureFitting",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Reconnect the highlighted fittings; check bends/tees have pipes on every connector.",
+     "snapshot": true
+    },
+    "rationale": "Each fitting's connectors are checked for an attached pipe; open caps that are intentional can be marked accepted.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 38,
+    "title": "Signage hosted to finished ground",
+    "platform": "civil3d",
+    "automation": "assisted",
+    "severity": "high",
+    "check": null,
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Review signage elevations against the FG surface.",
+     "snapshot": true
+    },
+    "rationale": "Signage modelling varies (blocks, 3D solids); the tool flags objects far from the FG surface.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 39,
+    "title": "Subassembly layers have material and depth",
+    "platform": "civil3d",
+    "automation": "assisted",
+    "severity": "high",
+    "check": {
+     "type": "property_required",
+     "target": {
+      "kind": "Subassembly",
+      "category": null,
+      "where": []
+     },
+     "property": null,
+     "properties": [
+      "Material",
+      "Depth"
+     ],
+     "pattern": null,
+     "values": [],
+     "expected": null,
+     "max": null,
+     "collection": null
+    },
+    "fix": {
+     "type": "set_property",
+     "template": null,
+     "property": "Material",
+     "value": null,
+     "instruction": "Set the material name / depth in the subassembly parameters.",
+     "snapshot": false
+    },
+    "rationale": "Subassembly parameters are readable for standard subassemblies; custom PKT subassemblies may need a person.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 40,
+    "title": "Corridor intersections connected",
+    "platform": "civil3d",
+    "automation": "assisted",
+    "severity": "high",
+    "check": null,
+    "fix": {
+     "type": "highlight",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Review corridor intersections; snapshots of each intersection.",
+     "snapshot": true
+    },
+    "rationale": "Intersection quality is geometric judgement; the tool finds intersections and snapshots them.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 41,
+    "title": "C3D library naming and folder",
+    "platform": "any",
+    "automation": "manual",
+    "severity": "high",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Check the parts catalogue / library folder naming for submission.",
+     "snapshot": false
+    },
+    "rationale": "Library folders are outside the drawing.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 42,
+    "title": "Internal clashes resolved",
+    "platform": "civil3d",
+    "automation": "manual",
+    "severity": "high",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Run the internal clash test (Navisworks agent later).",
+     "snapshot": false
+    },
+    "rationale": "Planned for the clash agent.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 43,
+    "title": "Clashes with other disciplines resolved",
+    "platform": "any",
+    "automation": "manual",
+    "severity": "medium",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Confirm federated clash tests are closed.",
+     "snapshot": false
+    },
+    "rationale": "Needs the federated model.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 44,
+    "title": "Model issues resolved",
+    "platform": "any",
+    "automation": "manual",
+    "severity": "medium",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Confirm issue tracker items are closed.",
+     "snapshot": false
+    },
+    "rationale": "Outside the model.",
+    "profileKeys": []
+   },
+   {
+    "itemIndex": 45,
+    "title": "Coordinated with other asset models",
+    "platform": "any",
+    "automation": "manual",
+    "severity": "high",
+    "check": null,
+    "fix": {
+     "type": "instruction",
+     "template": null,
+     "property": null,
+     "value": null,
+     "instruction": "Confirm interface coordination.",
+     "snapshot": false
+    },
+    "rationale": "Needs other models.",
+    "profileKeys": []
+   }
+  ]
+ }
+}

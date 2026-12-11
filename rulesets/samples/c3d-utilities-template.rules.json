@@ -1,0 +1,2671 @@
+{
+  "schemaVersion": "1.0",
+  "name": "C3D Utilities Template Checklist",
+  "description": "Imported from the C3D Utilities Template Checklist checklist. All rules start as Proposed until reviewed.",
+  "rules": [
+    {
+      "id": "C3DT-STORM-R4",
+      "title": "Template checked against Design Styles Book and BEP",
+      "platform": "civil3D",
+      "category": "General",
+      "severity": "high",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 4",
+        "text": "Template Checked against Design Styles Book and BEP"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Sign off after the automated style checks below pass.",
+        "snapshot": false
+      },
+      "rationale": "This line is the sign-off for the whole sheet."
+    },
+    {
+      "id": "C3DT-STORM-R5",
+      "title": "Units metric (m / mm)",
+      "platform": "civil3D",
+      "category": "General",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 5",
+        "text": "Units set up in Metric (Metres / Millimetres)"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "LengthUnit",
+        "expected": "Meters"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Drawing Settings > Units and Zone: Meters.",
+        "snapshot": false
+      },
+      "rationale": "Drawing units are stored in the DWT."
+    },
+    {
+      "id": "C3DT-STORM-R6",
+      "title": "Coordinate system set",
+      "platform": "civil3D",
+      "category": "General",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 6",
+        "text": "Model Coordinate System"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "CoordinateSystem",
+        "expected": "$profile.coordinates.system"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Assign the project coordinate system in Drawing Settings.",
+        "snapshot": false
+      },
+      "rationale": "The zone code is stored in the DWT."
+    },
+    {
+      "id": "C3DT-STORM-R7",
+      "title": "Reference links set up",
+      "platform": "civil3D",
+      "category": "General",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 7",
+        "text": "Reference Links Setup"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.xrefs"
+        ],
+        "collection": "xrefs"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Attach the standard reference files / data shortcut project.",
+        "snapshot": false
+      },
+      "rationale": "Lists xrefs and data shortcut folder; correctness of paths needs a person."
+    },
+    {
+      "id": "C3DT-STORM-R9",
+      "title": "Splash screen layout present",
+      "platform": "civil3D",
+      "category": "Sheet Settings",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 9",
+        "text": "Splash Screen"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.splashLayout"
+        ],
+        "collection": "layouts"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's layouts can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R10",
+      "title": "View frame template set up",
+      "platform": "civil3D",
+      "category": "Sheet Settings",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 10",
+        "text": "View Frame Template Setup"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.viewFrameStyles"
+        ],
+        "collection": "styles.viewFrame"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.viewFrame can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R11",
+      "title": "Page setups (with title block and attributes)",
+      "platform": "civil3D",
+      "category": "Sheet Settings",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 11",
+        "text": "Page Setup Manager Tab (Including Titleblock and Attributes)"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.pageSetups"
+        ],
+        "collection": "pageSetups"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "Page setups and the title block block definition are listed by name; attribute content needs a glance."
+    },
+    {
+      "id": "C3DT-STORM-R12",
+      "title": "Pen settings defined",
+      "platform": "civil3D",
+      "category": "Sheet Settings",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 12",
+        "text": "Pensettings Defined"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.plotStyles"
+        ],
+        "collection": "plotStyles"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's plotStyles can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R14",
+      "title": "Line weights as per standard",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (2D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 14",
+        "text": "Lines - Weights"
+      },
+      "check": {
+        "type": "layer_mapping",
+        "target": {
+          "kind": "Layer"
+        }
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "LineWeight",
+        "instruction": "Set layer lineweights from the standard layer table.",
+        "snapshot": false
+      },
+      "rationale": "Each layer's lineweight is compared with the standard layer table in the profile."
+    },
+    {
+      "id": "C3DT-STORM-R15",
+      "title": "Line styles and patterns loaded",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (2D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 15",
+        "text": "Lines - Styles & Patterns"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.lineTypes"
+        ],
+        "collection": "lineTypes"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's lineTypes can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R16",
+      "title": "Dimension styles (linear, angular, radial)",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (2D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 16",
+        "text": "Dimensions Styles - Linear, Angular, Radial"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.dimensionStyles"
+        ],
+        "collection": "dimensionStyles"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's dimensionStyles can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R17",
+      "title": "Hatching and filled regions",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (2D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 17",
+        "text": "Hatching And Filled Regions"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.hatchPatterns"
+        ],
+        "collection": "hatchPatterns"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's hatchPatterns can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R18",
+      "title": "Symbols, legends, abbreviations (general)",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (2D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 18",
+        "text": "Symbols, Legends, And Abbreviations (General)"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.legendBlocks"
+        ],
+        "collection": "blocks"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's blocks can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R19",
+      "title": "Symbols, legends, abbreviations (discipline)",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (2D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 19",
+        "text": "Symbols, Legends, And Abbreviations (For Each Discipline)"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.disciplineLegendBlocks"
+        ],
+        "collection": "blocks"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's blocks can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R20",
+      "title": "North arrow",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (2D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 20",
+        "text": "North Arrow"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.northArrow"
+        ],
+        "collection": "blocks"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's blocks can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R21",
+      "title": "Title blocks",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (2D)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 21",
+        "text": "Title Blocks"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.titleBlocks"
+        ],
+        "collection": "titleBlocks"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's titleBlocks can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R22",
+      "title": "Block styles defined",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (2D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 22",
+        "text": "Block Styles Defined"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.blocks"
+        ],
+        "collection": "blocks"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's blocks can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R24",
+      "title": "Alignment styles",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 24",
+        "text": "Alignments Styles"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.alignmentStyles"
+        ],
+        "collection": "styles.alignment"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.alignment can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R25",
+      "title": "Alignment label styles",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 25",
+        "text": "Alignment Labels Styles"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.alignmentLabelStyles"
+        ],
+        "collection": "styles.alignmentLabel"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.alignmentLabel can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R26",
+      "title": "Profile styles",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 26",
+        "text": "Profile Styles"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.profileStyles"
+        ],
+        "collection": "styles.profile"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.profile can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R27",
+      "title": "Profile view styles",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 27",
+        "text": "Profile Views Styles"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.profileViewStyles"
+        ],
+        "collection": "styles.profileView"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.profileView can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R28",
+      "title": "Profile view band set",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 28",
+        "text": "Profile Views Band Set"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.bandSets"
+        ],
+        "collection": "styles.profileViewBandSet"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.profileViewBandSet can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R29",
+      "title": "Section styles",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 29",
+        "text": "Section Styles"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.sectionStyles"
+        ],
+        "collection": "styles.section"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.section can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R30",
+      "title": "Section view styles",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 30",
+        "text": "Section View Styles"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.sectionViewStyles"
+        ],
+        "collection": "styles.sectionView"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.sectionView can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R31",
+      "title": "Parts list",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 31",
+        "text": "Parts List"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.partsLists"
+        ],
+        "collection": "partsLists"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's partsLists can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R32",
+      "title": "Network layers and colours",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 32",
+        "text": "Network Layers & Colours"
+      },
+      "check": {
+        "type": "layer_mapping",
+        "target": {
+          "kind": "Layer",
+          "where": {
+            "Name": "*ST*"
+          }
+        }
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "Color",
+        "instruction": "Correct colour/linetype from the standard layer table.",
+        "snapshot": false
+      },
+      "rationale": "Network layer properties are compared with the standard layer table (NCS when the client has none)."
+    },
+    {
+      "id": "C3DT-STORM-R33",
+      "title": "Network table styles",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 33",
+        "text": "Networks Table Styles"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.tableStyles"
+        ],
+        "collection": "styles.table"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.table can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R34",
+      "title": "Property sets defined (incl. COBie)",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 34",
+        "text": "Property Sets Defined (including for COBie if applicable)"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.propertySets"
+        ],
+        "collection": "propertySets"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's propertySets can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R35",
+      "title": "Pay items loaded",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 35",
+        "text": "Pay Items"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.payItemFile"
+        ],
+        "collection": "payItems"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The pay item file linked to the template is readable."
+    },
+    {
+      "id": "C3DT-STORM-R36",
+      "title": "Pipe styles, layers and colours",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 36",
+        "text": "Pipe Styles & Layers & Colours"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.pipeStyles"
+        ],
+        "collection": "styles.pipe"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.pipe can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R37",
+      "title": "Pipe label styles (incl. crossings)",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 37",
+        "text": "Pipe Label Styles (Including Crossings)"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.pipeLabelStyles"
+        ],
+        "collection": "styles.pipeLabel"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.pipeLabel can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R38",
+      "title": "Pipe table / schedule styles",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 38",
+        "text": "Pipe Table/Schedule Styles"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.pipeTableStyles"
+        ],
+        "collection": "styles.table"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.table can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R39",
+      "title": "Pipe rules",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 39",
+        "text": "Pipe Rules"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.pipeRules"
+        ],
+        "collection": "pipeRules"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's pipeRules can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R40",
+      "title": "Chamber styles",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 40",
+        "text": "Chamber Styles"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.chamberStyles"
+        ],
+        "collection": "styles.structure"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.structure can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R41",
+      "title": "Chamber label styles",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 41",
+        "text": "Chamber Label Styles"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.chamberLabelStyles"
+        ],
+        "collection": "styles.structureLabel"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.structureLabel can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R42",
+      "title": "Chamber table / schedule styles",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 42",
+        "text": "Chamber Table/Schedule Styles"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.chamberTableStyles"
+        ],
+        "collection": "styles.table"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.table can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R43",
+      "title": "Chamber rules",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 43",
+        "text": "Chamber Rules"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.storm.chamberRules"
+        ],
+        "collection": "structureRules"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's structureRules can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-STORM-R45",
+      "title": "Parts list names follow convention",
+      "platform": "civil3D",
+      "category": "Naming System Convention (To Follow Doc Xxxxx)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 45",
+        "text": "Parts List"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "PartsList"
+        },
+        "property": "Name",
+        "pattern": "$profile.naming.partsList"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.partsListTemplate",
+        "instruction": "Rename the parts list.",
+        "snapshot": false
+      },
+      "rationale": "Parts list names are listed."
+    },
+    {
+      "id": "C3DT-STORM-R46",
+      "title": "Network names follow convention",
+      "platform": "civil3D",
+      "category": "Naming System Convention (To Follow Doc Xxxxx)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 46",
+        "text": "Networks"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "PipeNetwork"
+        },
+        "property": "Name",
+        "pattern": "$profile.naming.pipeNetwork"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.pipeNetworkTemplate",
+        "instruction": "Rename the network.",
+        "snapshot": false
+      },
+      "rationale": "Network names are listed."
+    },
+    {
+      "id": "C3DT-STORM-R47",
+      "title": "Schedule / table names follow convention",
+      "platform": "civil3D",
+      "category": "Naming System Convention (To Follow Doc Xxxxx)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 47",
+        "text": "Schedules"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "Style",
+          "where": {
+            "StyleType": "Table"
+          }
+        },
+        "property": "Name",
+        "pattern": "$profile.naming.table"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.tableTemplate",
+        "instruction": "Rename the table style.",
+        "snapshot": false
+      },
+      "rationale": "Table style names are listed."
+    },
+    {
+      "id": "C3DT-STORM-R48",
+      "title": "Object (part) names follow convention",
+      "platform": "civil3D",
+      "category": "Naming System Convention (To Follow Doc Xxxxx)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 48",
+        "text": "Objects"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "Pipe"
+        },
+        "property": "Name",
+        "pattern": "$profile.naming.pipe"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.pipeTemplate",
+        "instruction": "Set the network's pipe/structure naming template.",
+        "snapshot": false
+      },
+      "rationale": "Part names and the network's naming templates are readable."
+    },
+    {
+      "id": "C3DT-STORM-R49",
+      "title": "Alignment names follow convention",
+      "platform": "civil3D",
+      "category": "Naming System Convention (To Follow Doc Xxxxx)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 49",
+        "text": "Alignments"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "Alignment"
+        },
+        "property": "Name",
+        "pattern": "$profile.naming.alignment"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.alignmentTemplate",
+        "instruction": "Rename the alignment.",
+        "snapshot": false
+      },
+      "rationale": "Alignment names are listed."
+    },
+    {
+      "id": "C3DT-STORM-R50",
+      "title": "Profile names follow convention",
+      "platform": "civil3D",
+      "category": "Naming System Convention (To Follow Doc Xxxxx)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 50",
+        "text": "Profiles"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "Profile"
+        },
+        "property": "Name",
+        "pattern": "$profile.naming.profile"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.profileTemplate",
+        "instruction": "Rename the profile.",
+        "snapshot": false
+      },
+      "rationale": "Profile names are listed."
+    },
+    {
+      "id": "C3DT-STORM-R51",
+      "title": "Material names follow convention",
+      "platform": "civil3D",
+      "category": "Naming System Convention (To Follow Doc Xxxxx)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 51",
+        "text": "Material"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "Material"
+        },
+        "property": "Name",
+        "pattern": "$profile.naming.material"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.materialTemplate",
+        "instruction": "Rename the material in the parts list / material list.",
+        "snapshot": false
+      },
+      "rationale": "Part material names are readable."
+    },
+    {
+      "id": "C3DT-STORM-R53",
+      "title": "NWC export settings",
+      "platform": "civil3D",
+      "category": "Interoperability (Export Settings)",
+      "severity": "medium",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 53",
+        "text": "NWC"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Check NWC export options against the standard.",
+        "snapshot": false
+      },
+      "rationale": "NWC options are stored per user, not in the DWT."
+    },
+    {
+      "id": "C3DT-STORM-R54",
+      "title": "Revizto export settings",
+      "platform": "civil3D",
+      "category": "Interoperability (Export Settings)",
+      "severity": "low",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 54",
+        "text": "REVIZITO"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Check Revizto export settings.",
+        "snapshot": false
+      },
+      "rationale": "Revizto settings are outside the DWT."
+    },
+    {
+      "id": "C3DT-STORM-R55",
+      "title": "IFC export settings",
+      "platform": "civil3D",
+      "category": "Interoperability (Export Settings)",
+      "severity": "medium",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Storm",
+        "ref": "row 55",
+        "text": "IFC"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Check IFC export settings / property set mapping.",
+        "snapshot": false
+      },
+      "rationale": "IFC export options are outside the DWT; property sets are covered above."
+    },
+    {
+      "id": "C3DT-POTABLE-R4",
+      "title": "Template checked against Design Styles Book and BEP",
+      "platform": "civil3D",
+      "category": "General",
+      "severity": "high",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 4",
+        "text": "Template Checked against Design Styles Book and BEP"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Sign off after the automated style checks below pass.",
+        "snapshot": false
+      },
+      "rationale": "This line is the sign-off for the whole sheet."
+    },
+    {
+      "id": "C3DT-POTABLE-R5",
+      "title": "Units metric (m / mm)",
+      "platform": "civil3D",
+      "category": "General",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 5",
+        "text": "Units set up in Metric (Metres / Millimetres)"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "LengthUnit",
+        "expected": "Meters"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Drawing Settings > Units and Zone: Meters.",
+        "snapshot": false
+      },
+      "rationale": "Drawing units are stored in the DWT."
+    },
+    {
+      "id": "C3DT-POTABLE-R6",
+      "title": "Coordinate system set",
+      "platform": "civil3D",
+      "category": "General",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 6",
+        "text": "Model Coordinate System"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "CoordinateSystem",
+        "expected": "$profile.coordinates.system"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Assign the project coordinate system in Drawing Settings.",
+        "snapshot": false
+      },
+      "rationale": "The zone code is stored in the DWT."
+    },
+    {
+      "id": "C3DT-POTABLE-R7",
+      "title": "Reference links set up",
+      "platform": "civil3D",
+      "category": "General",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 7",
+        "text": "Reference Links Setup"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.xrefs"
+        ],
+        "collection": "xrefs"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Attach the standard reference files / data shortcut project.",
+        "snapshot": false
+      },
+      "rationale": "Lists xrefs and data shortcut folder; correctness of paths needs a person."
+    },
+    {
+      "id": "C3DT-POTABLE-R9",
+      "title": "Splash screen layout present",
+      "platform": "civil3D",
+      "category": "Sheet Settings",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 9",
+        "text": "Splash Screen"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.splashLayout"
+        ],
+        "collection": "layouts"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's layouts can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R10",
+      "title": "View frame template set up",
+      "platform": "civil3D",
+      "category": "Sheet Settings",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 10",
+        "text": "View Frame Template Setup"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.viewFrameStyles"
+        ],
+        "collection": "styles.viewFrame"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.viewFrame can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R11",
+      "title": "Page setups (with title block and attributes)",
+      "platform": "civil3D",
+      "category": "Sheet Settings",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 11",
+        "text": "Page Setup Manager Tab (Including Titleblock and Attributes)"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.pageSetups"
+        ],
+        "collection": "pageSetups"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "Page setups and the title block block definition are listed by name; attribute content needs a glance."
+    },
+    {
+      "id": "C3DT-POTABLE-R12",
+      "title": "Pen settings defined",
+      "platform": "civil3D",
+      "category": "Sheet Settings",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 12",
+        "text": "Pensettings Defined"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.plotStyles"
+        ],
+        "collection": "plotStyles"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's plotStyles can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R14",
+      "title": "Line weights as per standard",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (2D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 14",
+        "text": "Lines - Weights"
+      },
+      "check": {
+        "type": "layer_mapping",
+        "target": {
+          "kind": "Layer"
+        }
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "LineWeight",
+        "instruction": "Set layer lineweights from the standard layer table.",
+        "snapshot": false
+      },
+      "rationale": "Each layer's lineweight is compared with the standard layer table in the profile."
+    },
+    {
+      "id": "C3DT-POTABLE-R15",
+      "title": "Line styles and patterns loaded",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (2D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 15",
+        "text": "Lines - Styles & Patterns"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.lineTypes"
+        ],
+        "collection": "lineTypes"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's lineTypes can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R16",
+      "title": "Dimension styles (linear, angular, radial)",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (2D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 16",
+        "text": "Dimensions Styles - Linear, Angular, Radial"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.dimensionStyles"
+        ],
+        "collection": "dimensionStyles"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's dimensionStyles can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R17",
+      "title": "Hatching and filled regions",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (2D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 17",
+        "text": "Hatching And Filled Regions"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.hatchPatterns"
+        ],
+        "collection": "hatchPatterns"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's hatchPatterns can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R18",
+      "title": "Symbols, legends, abbreviations (general)",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (2D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 18",
+        "text": "Symbols, Legends, And Abbreviations (General)"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.legendBlocks"
+        ],
+        "collection": "blocks"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's blocks can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R19",
+      "title": "Symbols, legends, abbreviations (discipline)",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (2D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 19",
+        "text": "Symbols, Legends, And Abbreviations (For Each Discipline)"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.disciplineLegendBlocks"
+        ],
+        "collection": "blocks"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's blocks can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R20",
+      "title": "North arrow",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (2D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 20",
+        "text": "North Arrow"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.northArrow"
+        ],
+        "collection": "blocks"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's blocks can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R21",
+      "title": "Title blocks",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (2D)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 21",
+        "text": "Title Blocks"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.titleBlocks"
+        ],
+        "collection": "titleBlocks"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's titleBlocks can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R22",
+      "title": "Block styles defined",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (2D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 22",
+        "text": "Block Styles Defined"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.blocks"
+        ],
+        "collection": "blocks"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's blocks can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R24",
+      "title": "Alignment styles",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 24",
+        "text": "Alignments Styles"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.alignmentStyles"
+        ],
+        "collection": "styles.alignment"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.alignment can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R25",
+      "title": "Alignment label styles",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 25",
+        "text": "Alignment Labels Styles"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.alignmentLabelStyles"
+        ],
+        "collection": "styles.alignmentLabel"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.alignmentLabel can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R26",
+      "title": "Profile styles",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 26",
+        "text": "Profile Styles"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.profileStyles"
+        ],
+        "collection": "styles.profile"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.profile can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R27",
+      "title": "Profile view styles",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 27",
+        "text": "Profile Views Styles"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.profileViewStyles"
+        ],
+        "collection": "styles.profileView"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.profileView can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R28",
+      "title": "Profile view band set",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 28",
+        "text": "Profile Views Band Set"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.bandSets"
+        ],
+        "collection": "styles.profileViewBandSet"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.profileViewBandSet can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R29",
+      "title": "Section styles",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 29",
+        "text": "Section Styles"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.sectionStyles"
+        ],
+        "collection": "styles.section"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.section can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R30",
+      "title": "Section view styles",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 30",
+        "text": "Section View Styles"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.sectionViewStyles"
+        ],
+        "collection": "styles.sectionView"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.sectionView can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R31",
+      "title": "Parts list",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 31",
+        "text": "Parts List"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.partsLists"
+        ],
+        "collection": "partsLists"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's partsLists can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R32",
+      "title": "Network layers and colours",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 32",
+        "text": "Network Layers & Colours"
+      },
+      "check": {
+        "type": "layer_mapping",
+        "target": {
+          "kind": "Layer",
+          "where": {
+            "Name": "*PW*"
+          }
+        }
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "Color",
+        "instruction": "Correct colour/linetype from the standard layer table.",
+        "snapshot": false
+      },
+      "rationale": "Network layer properties are compared with the standard layer table (NCS when the client has none)."
+    },
+    {
+      "id": "C3DT-POTABLE-R33",
+      "title": "Network table styles",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 33",
+        "text": "Networks Table Styles"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.tableStyles"
+        ],
+        "collection": "styles.table"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.table can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R34",
+      "title": "Property sets defined (incl. COBie)",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 34",
+        "text": "Property Sets Defined (including for COBie if applicable)"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.propertySets"
+        ],
+        "collection": "propertySets"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's propertySets can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R35",
+      "title": "Pay items loaded",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 35",
+        "text": "Pay Items"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.payItemFile"
+        ],
+        "collection": "payItems"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The pay item file linked to the template is readable."
+    },
+    {
+      "id": "C3DT-POTABLE-R36",
+      "title": "Pipe styles, layers and colours",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 36",
+        "text": "Pipe Styles & Layers & Colours"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.pipeStyles"
+        ],
+        "collection": "styles.pipe"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.pipe can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R37",
+      "title": "Pipe label styles (incl. crossings)",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 37",
+        "text": "Pipe Label Styles (Including Crossings)"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.pipeLabelStyles"
+        ],
+        "collection": "styles.pipeLabel"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.pipeLabel can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R38",
+      "title": "Pipe table / schedule styles",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 38",
+        "text": "Pipe Table/Schedule Styles"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.pipeTableStyles"
+        ],
+        "collection": "styles.table"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.table can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R39",
+      "title": "Pipe rules",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 39",
+        "text": "Pipe Rules"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.pipeRules"
+        ],
+        "collection": "pipeRules"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's pipeRules can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R40",
+      "title": "Chamber styles",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 40",
+        "text": "Chamber Styles"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.chamberStyles"
+        ],
+        "collection": "styles.structure"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.structure can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R41",
+      "title": "Chamber label styles",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 41",
+        "text": "Chamber Label Styles"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.chamberLabelStyles"
+        ],
+        "collection": "styles.structureLabel"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.structureLabel can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R42",
+      "title": "Chamber table / schedule styles",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 42",
+        "text": "Chamber Table/Schedule Styles"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.chamberTableStyles"
+        ],
+        "collection": "styles.table"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.table can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R43",
+      "title": "Chamber rules",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 43",
+        "text": "Chamber Rules"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.chamberRules"
+        ],
+        "collection": "structureRules"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's structureRules can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R44",
+      "title": "Fitting styles",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 44",
+        "text": "Fitting Styles"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.fittingStyles"
+        ],
+        "collection": "styles.fitting"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.fitting can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R45",
+      "title": "Appurtenance styles",
+      "platform": "civil3D",
+      "category": "Annotation & Graphical Settings (3D)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 45",
+        "text": "Appurtenance Styles"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.template.potable.appurtenanceStyles"
+        ],
+        "collection": "styles.appurtenance"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Import the missing items from the Design Styles Book / standard DWT.",
+        "snapshot": false
+      },
+      "rationale": "The template's styles.appurtenance can be listed and compared with the required names."
+    },
+    {
+      "id": "C3DT-POTABLE-R47",
+      "title": "Parts list names follow convention",
+      "platform": "civil3D",
+      "category": "Naming System Convention (To Follow Doc Xxxxx)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 47",
+        "text": "Parts List"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "PartsList"
+        },
+        "property": "Name",
+        "pattern": "$profile.naming.partsList"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.partsListTemplate",
+        "instruction": "Rename the parts list.",
+        "snapshot": false
+      },
+      "rationale": "Parts list names are listed."
+    },
+    {
+      "id": "C3DT-POTABLE-R48",
+      "title": "Network names follow convention",
+      "platform": "civil3D",
+      "category": "Naming System Convention (To Follow Doc Xxxxx)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 48",
+        "text": "Networks"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "PressureNetwork"
+        },
+        "property": "Name",
+        "pattern": "$profile.naming.pipeNetwork"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.pipeNetworkTemplate",
+        "instruction": "Rename the network.",
+        "snapshot": false
+      },
+      "rationale": "Network names are listed."
+    },
+    {
+      "id": "C3DT-POTABLE-R49",
+      "title": "Schedule / table names follow convention",
+      "platform": "civil3D",
+      "category": "Naming System Convention (To Follow Doc Xxxxx)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 49",
+        "text": "Schedules"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "Style",
+          "where": {
+            "StyleType": "Table"
+          }
+        },
+        "property": "Name",
+        "pattern": "$profile.naming.table"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.tableTemplate",
+        "instruction": "Rename the table style.",
+        "snapshot": false
+      },
+      "rationale": "Table style names are listed."
+    },
+    {
+      "id": "C3DT-POTABLE-R50",
+      "title": "Object (part) names follow convention",
+      "platform": "civil3D",
+      "category": "Naming System Convention (To Follow Doc Xxxxx)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 50",
+        "text": "Objects"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "PressurePipe"
+        },
+        "property": "Name",
+        "pattern": "$profile.naming.pipe"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.pipeTemplate",
+        "instruction": "Set the network's pipe/structure naming template.",
+        "snapshot": false
+      },
+      "rationale": "Part names and the network's naming templates are readable."
+    },
+    {
+      "id": "C3DT-POTABLE-R51",
+      "title": "Alignment names follow convention",
+      "platform": "civil3D",
+      "category": "Naming System Convention (To Follow Doc Xxxxx)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 51",
+        "text": "Alignments"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "Alignment"
+        },
+        "property": "Name",
+        "pattern": "$profile.naming.alignment"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.alignmentTemplate",
+        "instruction": "Rename the alignment.",
+        "snapshot": false
+      },
+      "rationale": "Alignment names are listed."
+    },
+    {
+      "id": "C3DT-POTABLE-R52",
+      "title": "Profile names follow convention",
+      "platform": "civil3D",
+      "category": "Naming System Convention (To Follow Doc Xxxxx)",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 52",
+        "text": "Profiles"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "Profile"
+        },
+        "property": "Name",
+        "pattern": "$profile.naming.profile"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.profileTemplate",
+        "instruction": "Rename the profile.",
+        "snapshot": false
+      },
+      "rationale": "Profile names are listed."
+    },
+    {
+      "id": "C3DT-POTABLE-R53",
+      "title": "Material names follow convention",
+      "platform": "civil3D",
+      "category": "Naming System Convention (To Follow Doc Xxxxx)",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 53",
+        "text": "Material"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "Material"
+        },
+        "property": "Name",
+        "pattern": "$profile.naming.material"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.materialTemplate",
+        "instruction": "Rename the material in the parts list / material list.",
+        "snapshot": false
+      },
+      "rationale": "Part material names are readable."
+    },
+    {
+      "id": "C3DT-POTABLE-R55",
+      "title": "NWC export settings",
+      "platform": "civil3D",
+      "category": "Interoperability (Export Settings)",
+      "severity": "medium",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 55",
+        "text": "NWC"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Check NWC export options against the standard.",
+        "snapshot": false
+      },
+      "rationale": "NWC options are stored per user, not in the DWT."
+    },
+    {
+      "id": "C3DT-POTABLE-R56",
+      "title": "Revizto export settings",
+      "platform": "civil3D",
+      "category": "Interoperability (Export Settings)",
+      "severity": "low",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 56",
+        "text": "REVIZITO"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Check Revizto export settings.",
+        "snapshot": false
+      },
+      "rationale": "Revizto settings are outside the DWT."
+    },
+    {
+      "id": "C3DT-POTABLE-R57",
+      "title": "IFC export settings",
+      "platform": "civil3D",
+      "category": "Interoperability (Export Settings)",
+      "severity": "medium",
+      "automation": "manual",
+      "status": "proposed",
+      "source": {
+        "checklist": "C3D Utilities Template Checklist",
+        "sheet": "Potable",
+        "ref": "row 57",
+        "text": "IFC"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Check IFC export settings / property set mapping.",
+        "snapshot": false
+      },
+      "rationale": "IFC export options are outside the DWT; property sets are covered above."
+    }
+  ]
+}

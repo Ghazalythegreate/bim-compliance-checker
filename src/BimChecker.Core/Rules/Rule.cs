@@ -1,0 +1,133 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace BimChecker.Core.Rules;
+
+/// <summary>Which authoring tool a rule applies to.</summary>
+public enum Platform { Any, Revit, Civil3D }
+
+public enum Severity { Low, Medium, High }
+
+/// <summary>How much of the checkpoint the tool can verify by itself.</summary>
+public enum Automation
+{
+    /// <summary>The tool decides pass/fail on its own.</summary>
+    Automated,
+    /// <summary>The tool gathers evidence (lists, snapshots); a person decides.</summary>
+    Assisted,
+    /// <summary>Only a person can judge it; it appears in the report as a manual tick box.</summary>
+    Manual,
+}
+
+/// <summary>Human-in-the-loop state of a rule. Only Approved rules are run.</summary>
+public enum RuleStatus { Proposed, Approved, Rejected }
+
+/// <summary>
+/// One checkable requirement, traced back to the line of the client checklist it came from.
+/// </summary>
+public sealed record Rule
+{
+    public required string Id { get; init; }
+    public required string Title { get; init; }
+    public string? Description { get; init; }
+    public Platform Platform { get; init; } = Platform.Any;
+    public string? Category { get; init; }
+    public Severity Severity { get; init; } = Severity.Medium;
+    public Automation Automation { get; init; } = Automation.Manual;
+    public RuleStatus Status { get; init; } = RuleStatus.Proposed;
+
+    /// <summary>Where the rule came from in the client's checklist.</summary>
+    public required RuleSource Source { get; init; }
+
+    /// <summary>What to check. Null for manual rules.</summary>
+    public CheckSpec? Check { get; init; }
+
+    /// <summary>What to suggest when the check fails.</summary>
+    public FixSpec? Fix { get; init; }
+
+    /// <summary>Why the proposer chose this mapping; shown to the reviewer.</summary>
+    public string? Rationale { get; init; }
+
+    public string? ReviewerNote { get; init; }
+}
+
+public sealed record RuleSource
+{
+    public required string Checklist { get; init; }
+    public string? Sheet { get; init; }
+    public string? Ref { get; init; }
+    public required string Text { get; init; }
+}
+
+/// <summary>
+/// Which elements a check looks at. All given fields must match (AND).
+/// </summary>
+public sealed record Selector
+{
+    /// <summary>Element kind, e.g. "Pipe", "Structure", "PressureFitting", "FamilyInstance", "View", "Sheet", "Layer", "Alignment".</summary>
+    public string? Kind { get; init; }
+    /// <summary>Revit category or Civil 3D object class filter, e.g. "Walls", "Pipe Networks".</summary>
+    public string? Category { get; init; }
+    /// <summary>Extra property equality filters, e.g. { "NetworkName": "Storm*" }. Values support * wildcards.</summary>
+    public Dictionary<string, string>? Where { get; init; }
+}
+
+/// <summary>
+/// A check the engine knows how to run. <see cref="Type"/> must be one of <see cref="CheckTypes.All"/>.
+/// String values that start with "$profile." are read from the project profile at run time.
+/// </summary>
+public sealed record CheckSpec
+{
+    public required string Type { get; init; }
+    public Selector? Target { get; init; }
+    /// <summary>Property or field to test: "Name", "Layer", "TypeName", or a parameter / property-set name.</summary>
+    public string? Property { get; init; }
+    public List<string>? Properties { get; init; }
+    /// <summary>Regex, or "$profile.naming.xxx".</summary>
+    public string? Pattern { get; init; }
+    /// <summary>Allowed or forbidden values, or a single "$profile.xxx" reference.</summary>
+    public List<string>? Values { get; init; }
+    /// <summary>
+    /// Expected value for document_value checks. May start with a comparison (&lt;=, &gt;=, &lt;, &gt;),
+    /// e.g. "&lt;= $profile.limits.fileSizeMb".
+    /// </summary>
+    public string? Expected { get; init; }
+    public double? Max { get; init; }
+    /// <summary>Named collection for collection checks, e.g. "styles.pipe", "views.notOnSheets", "warnings".</summary>
+    public string? Collection { get; init; }
+}
+
+/// <summary>A suggested correction. Never applied without the user's approval.</summary>
+public sealed record FixSpec
+{
+    public required string Type { get; init; }
+    /// <summary>For rename: a template such as "{Discipline}-{Kind}-{Size}" or "$profile.naming.xxxTemplate".</summary>
+    public string? Template { get; init; }
+    public string? Property { get; init; }
+    public string? Value { get; init; }
+    /// <summary>Plain-language instruction shown to the reviewer.</summary>
+    public string? Instruction { get; init; }
+    /// <summary>Capture a highlighted snapshot of failing elements as evidence.</summary>
+    public bool Snapshot { get; init; }
+}
+
+public sealed record RuleSet
+{
+    public string SchemaVersion { get; init; } = "1.0";
+    public required string Name { get; init; }
+    public string? Client { get; init; }
+    public string? Description { get; init; }
+    public List<RuleSource>? Checklists { get; init; }
+    public required List<Rule> Rules { get; init; }
+
+    public static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        WriteIndented = true,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+    };
+}

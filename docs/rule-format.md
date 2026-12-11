@@ -1,0 +1,63 @@
+# Rule format (schema 1.0)
+
+A rule set is a JSON file:
+
+```json
+{
+  "schemaVersion": "1.0",
+  "name": "KSIA Model QA Checklist (Appendix F)",
+  "client": "KSIADC",
+  "rules": [ { ...rule... } ]
+}
+```
+
+## Rule
+
+| Field | Meaning |
+|---|---|
+| `id` | Stable id: `PREFIX-SHEET-REF`, e.g. `KSIA-CIVIL3D-1.9` |
+| `title` | Short name shown in reports |
+| `platform` | `any`, `revit`, `civil3D` |
+| `severity` | `low`, `medium`, `high` (from the client's importance when given) |
+| `automation` | `automated` (tool decides), `assisted` (tool gathers evidence, you decide), `manual` (tick box in the report) |
+| `status` | `proposed`, `approved`, `rejected`. Only approved rules run. |
+| `source` | `checklist`, `sheet`, `ref`, `text`: where the rule came from |
+| `check` | What to test (below). Null for manual rules and evidence-only assisted rules. |
+| `fix` | What to suggest when it fails (below) |
+| `rationale` | Why this mapping was chosen and what it cannot catch |
+| `reviewerNote` | Your note from the review sheet |
+
+## Checks
+
+| `type` | Fields | Example |
+|---|---|---|
+| `property_required` | `target`, `properties` | Classification and BoQ codes filled |
+| `property_pattern` | `target`, `property`, `pattern` | View names match `$profile.naming.view` |
+| `property_in_list` | `target`, `property`, `values` | Reference surface is the FGL surface |
+| `property_not_in_list` | `target`, `property`, `values` | Layer is not `0` or `Defpoints` |
+| `layer_mapping` | `target.kind` | Each object on the layer mapped in `$profile.layers` |
+| `connectivity` | `target.kind` | Pipes connected to structures, fittings fully connected |
+| `no_duplicates` | `target.kind` | No duplicated / overlapping elements |
+| `document_value` | `property`, `expected` or `pattern` | Units, coordinate system, file name, `FileSizeMb` `<= $profile.limits.fileSizeMb` |
+| `collection_contains` | `collection`, `values` | Template has the required pipe styles |
+| `collection_max_count` | `collection`, `max` | Fewer than 50 warnings, no views off sheets |
+
+`target` is `{ "kind": "Pipe", "category": null, "where": { "NetworkName": "*Storm*" } }`.
+
+## Fixes
+
+| `type` | Applied after approval? |
+|---|---|
+| `rename` (`template`) | Yes |
+| `set_property` (`property`, `value`) | Yes |
+| `move_to_layer` | Yes |
+| `remove` | Yes, always one by one or as an approved batch |
+| `highlight` | No. Geometry is never moved automatically; you get a highlighted view and a snapshot. |
+| `instruction` | No. Written guidance only. |
+
+`snapshot: true` saves a highlighted image of the failing elements as evidence in the report.
+
+## Profile references
+
+Any string can refer to the project profile: `"$profile.naming.view"`, `"<= $profile.limits.fileSizeMb"`.
+`bimcheck validate --profile` lists references the profile does not have, and values still marked `TODO`.

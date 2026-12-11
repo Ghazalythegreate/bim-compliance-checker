@@ -1,0 +1,11 @@
+bin/
+obj/
+*.user
+.vs/
+.vscode/
+TestResults/
+# client checklists and models stay out of the repo
+checklists/
+models/
+*.rvt
+*.dwg

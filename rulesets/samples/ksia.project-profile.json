@@ -1,0 +1,85 @@
+{
+  "asset": {
+    "categories": "TODO: Categories that are maintainable assets (e.g. [\"Mechanical Equipment\", \"Electrical Equipment\"])",
+    "parameters": "TODO: Parameters holding the asset tag (e.g. [\"Asset_Tag\"])"
+  },
+  "boq": {
+    "codes": "TODO: List of valid BoQ codes (can be loaded from the BoQ Excel) (e.g. [\"01.02.003\", \"01.02.004\"])",
+    "parameters": "TODO: Parameter / property names holding BoQ pay item codes (e.g. [\"BoQ_Code\"])"
+  },
+  "classification": {
+    "parameters": "TODO: Parameter names holding the classification code and description (e.g. [\"Classification.Uniclass.Ss.Number\", \"Classification.Uniclass.Ss.Description\"])",
+    "pattern": "TODO: Regex for a valid classification code (e.g. Uniclass) (e.g. ^(Ss|Pr|EF)_\\d{2}(_\\d{2}){1,3}$)"
+  },
+  "coordinates": {
+    "surveyPoint": "TODO: Survey point E,N,Elevation required by the BEP (m) (e.g. 684512.000,2734210.000,0.000)",
+    "system": "TODO: Coordinate system / EPSG code required (e.g. EPSG:32638 (WGS 84 / UTM 38N))"
+  },
+  "disciplines": {
+    "foreignCategories": "TODO: Revit categories that must NOT appear in this discipline's model (e.g. [\"Pipes\", \"Ducts\", \"Structural Framing\"])",
+    "ownLayerPattern": "TODO: Regex for this discipline's layer names (e.g. ^C-(STRM|SANI|WATR)-.+$)"
+  },
+  "exports": {
+    "dwgSetup": "TODO: Name of the project's DWG export setup (e.g. KSIA_DWG_Export)",
+    "ifcSetup": "TODO: Name of the IFC export configuration (e.g. KSIA_IFC4)"
+  },
+  "families": {
+    "categoryByPrefix": "TODO: Regex or mapping from family name codes to allowed categories (e.g. DR_ -> Doors, WN_ -> Windows)"
+  },
+  "layers": "TODO: Mapping of element category to workset (Revit) or layer (Civil 3D) (e.g. {\"Walls\": \"AR-Walls\", \"Doors\": \"AR-Doors\"})",
+  "layouts": {
+    "landingPage": "TODO: Name of the landing page layout (e.g. 00-LANDING)"
+  },
+  "limits": {
+    "fileSizeMb": "TODO: Maximum model file size in MB from the BEP (e.g. 300)"
+  },
+  "loin": {
+    "requiredParameters": "TODO: Parameters required by the LoIN for this stage (e.g. [\"Manufacturer\", \"Model\", \"Fire_Rating\"])",
+    "requiredProperties": "TODO: Property-set fields required by the LOIN (e.g. [\"Material\", \"Install_Year\"])"
+  },
+  "naming": {
+    "family": "TODO: Regex for family names (e.g. ^[A-Z]{2,3}_[A-Za-z0-9]+_.+$)",
+    "familyTemplate": "TODO: How to build a family name (e.g. {Originator}_{Category}_{Description})",
+    "file": "TODO: Regex of the KSIA document codification for model file names (e.g. ^[A-Z0-9]{13}-S\\d{5}-KSI-[A-Z]{2}-M3-[A-Z]{2}-\\d{6}$)",
+    "fileTemplate": "TODO: How to build a correct file name (e.g. {Project}-{Originator}-{Zone}-{Type}-{Discipline}-{Number})",
+    "lineStyle": "TODO: Regex for line style / pattern names (e.g. ^KSIA_.+$)",
+    "lineStyleTemplate": "TODO: How to name a line style (e.g. KSIA_{Description})",
+    "linkWorkset": "TODO: Regex for link worksets (e.g. ^Z-Link-.+$)",
+    "linkWorksetTemplate": "TODO: How to name a link's workset (e.g. Z-Link-{LinkName})",
+    "pipe": "TODO: Regex for pipe names (e.g. ^(ST|SA|PW)-P-\\d{3}$)",
+    "pipeTemplate": "TODO: How to build a pipe name (e.g. {NetworkCode}-P-{Seq:000})",
+    "revision": "TODO: Regex for allowed revision codes (letters in design, numbers in construction) (e.g. ^([A-Z]|\\d{2})$)",
+    "room": "TODO: Regex for room numbers (e.g. ^L\\d{2}-\\d{3}$)",
+    "roomTemplate": "TODO: How to build a room number (e.g. {Level}-{Sequence})",
+    "sheet": "TODO: Regex for sheet numbers (e.g. ^[A-Z]{2}-\\d{4}$)",
+    "sheetTemplate": "TODO: How to build a sheet number (e.g. {Discipline}-{Number})",
+    "view": "TODO: Regex for view names (e.g. ^[A-Z]{2}_[A-Z0-9]+_.+$)",
+    "viewTemplate": "TODO: How to build a view name (e.g. {Discipline}_{Level}_{Purpose})"
+  },
+  "project": "TODO: Project name / number / code (e.g. {\"name\": \"King Salman International Airport\", \"number\": \"...\", \"code\": \"KSIA\"})",
+  "required": {
+    "levels": "TODO: Level names (and elevations) required by the BEP (e.g. [\"B01\", \"L00\", \"L01\", \"RF\"])",
+    "projectInformation": "TODO: Project Information parameters the BEP requires (e.g. [\"Project Name\", \"Project Number\", \"Client Name\", \"Project Address\"])",
+    "schedules": "TODO: Schedules the BEP requires (e.g. [\"Door Schedule\", \"Room Schedule\"])",
+    "sharedParameters": "TODO: Shared parameter names required by the BEP (e.g. [\"Asset_Tag\", \"BoQ_Code\", \"Uniclass_Ss\"])"
+  },
+  "schedule4d": {
+    "parameters": "TODO: Parameters holding 4D phasing / activity IDs (e.g. [\"Activity_ID\", \"Phase\"])"
+  },
+  "software": {
+    "civil3d": "TODO: Civil 3D version required by the EIR/BEP (e.g. 2025)",
+    "revit": "TODO: Revit version required by the EIR/BEP (e.g. 2025)"
+  },
+  "surfaces": {
+    "fgl": "TODO: Name of the finished ground level surface (e.g. FGL)"
+  },
+  "units": {
+    "length": "TODO: Length unit required by the BEP (e.g. Millimeters)"
+  },
+  "views": {
+    "ifc": "TODO: Name of the IFC export view (e.g. 3D_IFC)",
+    "navisworks": "TODO: Name of the Navisworks export view (e.g. Navisworks)",
+    "revizto": "TODO: Name of the Revizto export view (e.g. 3D_REVIZTO)",
+    "splashScreen": "TODO: Name of the starting / splash screen view (e.g. 00_START)"
+  }
+}
