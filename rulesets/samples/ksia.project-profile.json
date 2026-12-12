@@ -1,4 +1,13 @@
 {
+  "scope": {
+    "bimUses": [
+      "designAuthoring",
+      "3dCoordination",
+      "drawingProduction",
+      "openBimExchange"
+    ],
+    "rules": {}
+  },
   "asset": {
     "categories": "TODO: Categories that are maintainable assets (e.g. [\"Mechanical Equipment\", \"Electrical Equipment\"])",
     "parameters": "TODO: Parameters holding the asset tag (e.g. [\"Asset_Tag\"])"

@@ -149,10 +149,20 @@ c3d = [
  R("Coordinated with other asset models", "any", "manual", "high", None, fx("instruction", "Confirm interface coordination."), "Needs other models."),
 ]
 
+# BIM uses per item index (untagged = applies to every project)
+D, C3, B4, B5, AM, OB = "drawingProduction", "3dCoordination", "4d", "5d", "assetManagement", "openBimExchange"
+USES_REVIT = {12: [D], 18: [C3, OB], 20: [D], 21: [D], 22: [D], 28: [D], 35: [D], 47: [D], 48: [B5], 49: [B5],
+              53: [B4], 54: [B4], 56: [AM], 57: [C3], 58: [C3], 59: [C3], 60: [C3], 61: [D], 62: [C3], 63: [OB],
+              64: [C3], 65: [C3], 66: [OB], 67: [D], 68: [D]}
+USES_C3D = {11: [D], 12: [D], 18: [C3, OB], 21: [D], 30: [B5], 34: [B4], 35: [B4], 42: [C3], 43: [C3], 44: [C3], 45: [C3]}
+
+def tagged(rules, uses):
+    return [dict(itemIndex=i, **r, bimUses=uses.get(i, [])) for i, r in enumerate(rules)]
+
 if __name__ == "__main__":
     assert len(revit) == 69, len(revit)
     assert len(c3d) == 46, len(c3d)
-    out = {"KSIADC_REVIT QA Checklist": {"rules": [dict(itemIndex=i, **r) for i, r in enumerate(revit)]},
-           "KSIADC_Civil3D QA Checklist": {"rules": [dict(itemIndex=i, **r) for i, r in enumerate(c3d)]}}
+    out = {"KSIADC_REVIT QA Checklist": {"rules": tagged(revit, USES_REVIT)},
+           "KSIADC_Civil3D QA Checklist": {"rules": tagged(c3d, USES_C3D)}}
     json.dump(out, open(sys.argv[1], "w"), indent=1)
     print("ok")

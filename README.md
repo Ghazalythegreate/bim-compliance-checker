@@ -61,6 +61,19 @@ dotnet run --project src/BimChecker.Cli -- validate rules\client-qa.rules.json -
 The AI import uses `claude-opus-5-5` with adaptive thinking and structured outputs; refusals fall back to a
 recommended model on the server (`server-side-fallback` beta), and any batch that still fails becomes manual rules.
 
+## Project scope: tick what applies
+
+Each rule is tagged with the BIM uses it belongs to (3D coordination, 4D, 5D, asset management, drawings, IFC exchange).
+Per project, choose the BIM uses in scope and tick individual rules on or off in an Excel sheet:
+
+```powershell
+bimcheck scope rules\client-qa.rules.json --profile rules\project-profile.json      # writes the tick sheet
+bimcheck scope-apply rules\client-qa.rules.json client-qa.rules.scope.xlsx --profile rules\project-profile.json
+```
+
+Rules out of scope show as **Not applicable** with the reason and are left out of the pass/fail score.
+Example: the KSIA sample profile is set to a 3D-coordination job, so 107 rules apply and 8 (4D, 5D, asset tagging) do not.
+
 ## Two kinds of rule set
 
 | Purpose | What it is | Runs against |

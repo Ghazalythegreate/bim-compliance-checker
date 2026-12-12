@@ -17,7 +17,8 @@
      "snapshot": false
     },
     "rationale": "This line is the sign-off for the whole sheet.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 1,
@@ -45,7 +46,8 @@
      "snapshot": false
     },
     "rationale": "Drawing units are stored in the DWT.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 2,
@@ -79,7 +81,8 @@
       "description": "Coordinate system code",
       "example": "UTM84-38N"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 3,
@@ -115,7 +118,8 @@
       "description": "Reference files the template must link",
       "example": "[\"KSIA-Survey.dwg\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 4,
@@ -151,6 +155,9 @@
       "description": "Splash screen layout name",
       "example": "[\"00-SPLASH\"]"
      }
+    ],
+    "bimUses": [
+     "drawingProduction"
     ]
    },
    {
@@ -187,6 +194,9 @@
       "description": "Required view frame / match line styles",
       "example": "[\"KSIA View Frame\"]"
      }
+    ],
+    "bimUses": [
+     "drawingProduction"
     ]
    },
    {
@@ -223,6 +233,9 @@
       "description": "Required page setups",
       "example": "[\"KSIA-A1-PDF\"]"
      }
+    ],
+    "bimUses": [
+     "drawingProduction"
     ]
    },
    {
@@ -259,6 +272,9 @@
       "description": "Required pen settings / plot style tables",
       "example": "[\"KSIA.ctb\"]"
      }
+    ],
+    "bimUses": [
+     "drawingProduction"
     ]
    },
    {
@@ -297,7 +313,8 @@
       "description": "Standard layer table: name -> colour, linetype, lineweight",
       "example": "{\"C-STRM-PIPE\": {\"color\": 5, \"lineweight\": 0.35}}"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 9,
@@ -333,7 +350,8 @@
       "description": "Required linetypes",
       "example": "[\"HIDDEN\", \"KSIA_STORM\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 10,
@@ -369,7 +387,8 @@
       "description": "Required dimension styles",
       "example": "[\"KSIA-1-500\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 11,
@@ -405,7 +424,8 @@
       "description": "Required hatch patterns",
       "example": "[\"ANSI31\", \"KSIA_CONC\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 12,
@@ -441,7 +461,8 @@
       "description": "Required symbol / legend blocks (general)",
       "example": "[\"LEG-GENERAL\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 13,
@@ -477,7 +498,8 @@
       "description": "Required storm symbol / legend blocks",
       "example": "[\"LEG-STORM\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 14,
@@ -513,7 +535,8 @@
       "description": "North arrow block name",
       "example": "[\"NORTH-ARROW\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 15,
@@ -549,6 +572,9 @@
       "description": "Title block names",
       "example": "[\"KSIA-A1-TB\"]"
      }
+    ],
+    "bimUses": [
+     "drawingProduction"
     ]
    },
    {
@@ -585,7 +611,8 @@
       "description": "Other required blocks",
       "example": "[\"CHAMBER-SYM\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 17,
@@ -621,7 +648,8 @@
       "description": "Alignment styles",
       "example": "[\"KSIA Pipe Alignment\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 18,
@@ -657,7 +685,8 @@
       "description": "Alignment label styles",
       "example": "[\"KSIA Chainage 20m\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 19,
@@ -693,7 +722,8 @@
       "description": "Profile styles",
       "example": "[\"KSIA Existing Ground\", \"KSIA Design\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 20,
@@ -729,7 +759,8 @@
       "description": "Profile view styles",
       "example": "[\"KSIA Profile View 1-1000H\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 21,
@@ -765,7 +796,8 @@
       "description": "Profile view band sets",
       "example": "[\"KSIA Storm Bands\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 22,
@@ -801,7 +833,8 @@
       "description": "Section styles",
       "example": "[\"KSIA Section\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 23,
@@ -837,7 +870,8 @@
       "description": "Section view styles",
       "example": "[\"KSIA Section View\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 24,
@@ -873,7 +907,8 @@
       "description": "storm parts list names",
       "example": "[\"KSIA Storm\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 25,
@@ -916,7 +951,8 @@
       "description": "Standard layer table",
       "example": "{\"C-STRM-PIPE\": {\"color\": 5}}"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 26,
@@ -952,7 +988,8 @@
       "description": "Network table styles",
       "example": "[\"KSIA Pipe Table\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 27,
@@ -988,7 +1025,8 @@
       "description": "Property set definitions (incl. COBie)",
       "example": "[\"KSIA_Asset\", \"COBie_Component\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 28,
@@ -1024,6 +1062,9 @@
       "description": "Pay item file / categorisation",
       "example": "[\"KSIA_PayItems.csv\"]"
      }
+    ],
+    "bimUses": [
+     "5d"
     ]
    },
    {
@@ -1060,7 +1101,8 @@
       "description": "Pipe styles",
       "example": "[\"KSIA Storm Pipe\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 30,
@@ -1096,7 +1138,8 @@
       "description": "Pipe label styles incl. crossings",
       "example": "[\"KSIA Pipe Label\", \"KSIA Crossing\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 31,
@@ -1132,7 +1175,8 @@
       "description": "Pipe table / schedule styles",
       "example": "[\"KSIA Pipe Schedule\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 32,
@@ -1168,7 +1212,8 @@
       "description": "Pipe rule sets",
       "example": "[\"KSIA Storm Pipe Rules\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 33,
@@ -1204,7 +1249,8 @@
       "description": "Chamber (structure) styles",
       "example": "[\"KSIA Manhole\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 34,
@@ -1240,7 +1286,8 @@
       "description": "Chamber label styles",
       "example": "[\"KSIA MH Label\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 35,
@@ -1276,7 +1323,8 @@
       "description": "Chamber table / schedule styles",
       "example": "[\"KSIA MH Schedule\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 36,
@@ -1312,7 +1360,8 @@
       "description": "Chamber (structure) rule sets",
       "example": "[\"KSIA MH Rules\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 37,
@@ -1355,7 +1404,8 @@
       "description": "Parts list name template",
       "example": "KSIA {Network}"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 38,
@@ -1403,7 +1453,8 @@
       "description": "Network name template to set",
       "example": "ST-NET-<[Next Counter(CP)]>"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 39,
@@ -1451,7 +1502,8 @@
       "description": "Table name template",
       "example": "KSIA {Object} Schedule"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 40,
@@ -1499,7 +1551,8 @@
       "description": "Pipe name template to set",
       "example": "ST-P-<[Next Counter(CP)]>"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 41,
@@ -1547,7 +1600,8 @@
       "description": "Alignment name template to set",
       "example": "ST-AL-<[Next Counter(CP)]>"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 42,
@@ -1595,7 +1649,8 @@
       "description": "Profile name template to set",
       "example": "<[Alignment Name(CP)]>-<[Profile Type(CP)]>"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 43,
@@ -1638,7 +1693,8 @@
       "description": "Material name template",
       "example": "{Code} {Description}"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 44,
@@ -1656,7 +1712,10 @@
      "snapshot": false
     },
     "rationale": "NWC options are stored per user, not in the DWT.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "3dCoordination"
+    ]
    },
    {
     "itemIndex": 45,
@@ -1674,7 +1733,10 @@
      "snapshot": false
     },
     "rationale": "Revizto settings are outside the DWT.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "3dCoordination"
+    ]
    },
    {
     "itemIndex": 46,
@@ -1692,7 +1754,10 @@
      "snapshot": false
     },
     "rationale": "IFC export options are outside the DWT; property sets are covered above.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "openBimExchange"
+    ]
    }
   ]
  },
@@ -1714,7 +1779,8 @@
      "snapshot": false
     },
     "rationale": "This line is the sign-off for the whole sheet.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 1,
@@ -1742,7 +1808,8 @@
      "snapshot": false
     },
     "rationale": "Drawing units are stored in the DWT.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 2,
@@ -1776,7 +1843,8 @@
       "description": "Coordinate system code",
       "example": "UTM84-38N"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 3,
@@ -1812,7 +1880,8 @@
       "description": "Reference files the template must link",
       "example": "[\"KSIA-Survey.dwg\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 4,
@@ -1848,6 +1917,9 @@
       "description": "Splash screen layout name",
       "example": "[\"00-SPLASH\"]"
      }
+    ],
+    "bimUses": [
+     "drawingProduction"
     ]
    },
    {
@@ -1884,6 +1956,9 @@
       "description": "Required view frame / match line styles",
       "example": "[\"KSIA View Frame\"]"
      }
+    ],
+    "bimUses": [
+     "drawingProduction"
     ]
    },
    {
@@ -1920,6 +1995,9 @@
       "description": "Required page setups",
       "example": "[\"KSIA-A1-PDF\"]"
      }
+    ],
+    "bimUses": [
+     "drawingProduction"
     ]
    },
    {
@@ -1956,6 +2034,9 @@
       "description": "Required pen settings / plot style tables",
       "example": "[\"KSIA.ctb\"]"
      }
+    ],
+    "bimUses": [
+     "drawingProduction"
     ]
    },
    {
@@ -1994,7 +2075,8 @@
       "description": "Standard layer table: name -> colour, linetype, lineweight",
       "example": "{\"C-STRM-PIPE\": {\"color\": 5, \"lineweight\": 0.35}}"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 9,
@@ -2030,7 +2112,8 @@
       "description": "Required linetypes",
       "example": "[\"HIDDEN\", \"KSIA_STORM\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 10,
@@ -2066,7 +2149,8 @@
       "description": "Required dimension styles",
       "example": "[\"KSIA-1-500\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 11,
@@ -2102,7 +2186,8 @@
       "description": "Required hatch patterns",
       "example": "[\"ANSI31\", \"KSIA_CONC\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 12,
@@ -2138,7 +2223,8 @@
       "description": "Required symbol / legend blocks (general)",
       "example": "[\"LEG-GENERAL\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 13,
@@ -2174,7 +2260,8 @@
       "description": "Required potable symbol / legend blocks",
       "example": "[\"LEG-STORM\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 14,
@@ -2210,7 +2297,8 @@
       "description": "North arrow block name",
       "example": "[\"NORTH-ARROW\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 15,
@@ -2246,6 +2334,9 @@
       "description": "Title block names",
       "example": "[\"KSIA-A1-TB\"]"
      }
+    ],
+    "bimUses": [
+     "drawingProduction"
     ]
    },
    {
@@ -2282,7 +2373,8 @@
       "description": "Other required blocks",
       "example": "[\"CHAMBER-SYM\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 17,
@@ -2318,7 +2410,8 @@
       "description": "Alignment styles",
       "example": "[\"KSIA Pipe Alignment\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 18,
@@ -2354,7 +2447,8 @@
       "description": "Alignment label styles",
       "example": "[\"KSIA Chainage 20m\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 19,
@@ -2390,7 +2484,8 @@
       "description": "Profile styles",
       "example": "[\"KSIA Existing Ground\", \"KSIA Design\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 20,
@@ -2426,7 +2521,8 @@
       "description": "Profile view styles",
       "example": "[\"KSIA Profile View 1-1000H\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 21,
@@ -2462,7 +2558,8 @@
       "description": "Profile view band sets",
       "example": "[\"KSIA Storm Bands\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 22,
@@ -2498,7 +2595,8 @@
       "description": "Section styles",
       "example": "[\"KSIA Section\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 23,
@@ -2534,7 +2632,8 @@
       "description": "Section view styles",
       "example": "[\"KSIA Section View\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 24,
@@ -2570,7 +2669,8 @@
       "description": "potable parts list names",
       "example": "[\"KSIA Storm\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 25,
@@ -2613,7 +2713,8 @@
       "description": "Standard layer table",
       "example": "{\"C-STRM-PIPE\": {\"color\": 5}}"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 26,
@@ -2649,7 +2750,8 @@
       "description": "Network table styles",
       "example": "[\"KSIA Pipe Table\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 27,
@@ -2685,7 +2787,8 @@
       "description": "Property set definitions (incl. COBie)",
       "example": "[\"KSIA_Asset\", \"COBie_Component\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 28,
@@ -2721,6 +2824,9 @@
       "description": "Pay item file / categorisation",
       "example": "[\"KSIA_PayItems.csv\"]"
      }
+    ],
+    "bimUses": [
+     "5d"
     ]
    },
    {
@@ -2757,7 +2863,8 @@
       "description": "Pipe styles",
       "example": "[\"KSIA Storm Pipe\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 30,
@@ -2793,7 +2900,8 @@
       "description": "Pipe label styles incl. crossings",
       "example": "[\"KSIA Pipe Label\", \"KSIA Crossing\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 31,
@@ -2829,7 +2937,8 @@
       "description": "Pipe table / schedule styles",
       "example": "[\"KSIA Pipe Schedule\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 32,
@@ -2865,7 +2974,8 @@
       "description": "Pipe rule sets",
       "example": "[\"KSIA Storm Pipe Rules\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 33,
@@ -2901,7 +3011,8 @@
       "description": "Chamber (structure) styles",
       "example": "[\"KSIA Manhole\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 34,
@@ -2937,7 +3048,8 @@
       "description": "Chamber label styles",
       "example": "[\"KSIA MH Label\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 35,
@@ -2973,7 +3085,8 @@
       "description": "Chamber table / schedule styles",
       "example": "[\"KSIA MH Schedule\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 36,
@@ -3009,7 +3122,8 @@
       "description": "Chamber (structure) rule sets",
       "example": "[\"KSIA MH Rules\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 37,
@@ -3045,7 +3159,8 @@
       "description": "Pressure fitting styles",
       "example": "[\"KSIA Fitting\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 38,
@@ -3081,7 +3196,8 @@
       "description": "Appurtenance styles",
       "example": "[\"KSIA Valve\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 39,
@@ -3124,7 +3240,8 @@
       "description": "Parts list name template",
       "example": "KSIA {Network}"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 40,
@@ -3172,7 +3289,8 @@
       "description": "Network name template to set",
       "example": "PW-NET-<[Next Counter(CP)]>"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 41,
@@ -3220,7 +3338,8 @@
       "description": "Table name template",
       "example": "KSIA {Object} Schedule"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 42,
@@ -3268,7 +3387,8 @@
       "description": "Pipe name template to set",
       "example": "PW-P-<[Next Counter(CP)]>"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 43,
@@ -3316,7 +3436,8 @@
       "description": "Alignment name template to set",
       "example": "PW-AL-<[Next Counter(CP)]>"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 44,
@@ -3364,7 +3485,8 @@
       "description": "Profile name template to set",
       "example": "<[Alignment Name(CP)]>-<[Profile Type(CP)]>"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 45,
@@ -3407,7 +3529,8 @@
       "description": "Material name template",
       "example": "{Code} {Description}"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 46,
@@ -3425,7 +3548,10 @@
      "snapshot": false
     },
     "rationale": "NWC options are stored per user, not in the DWT.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "3dCoordination"
+    ]
    },
    {
     "itemIndex": 47,
@@ -3443,7 +3569,10 @@
      "snapshot": false
     },
     "rationale": "Revizto settings are outside the DWT.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "3dCoordination"
+    ]
    },
    {
     "itemIndex": 48,
@@ -3461,7 +3590,10 @@
      "snapshot": false
     },
     "rationale": "IFC export options are outside the DWT; property sets are covered above.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "openBimExchange"
+    ]
    }
   ]
  }

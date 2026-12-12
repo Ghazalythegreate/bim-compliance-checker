@@ -216,3 +216,74 @@ public class ProposerAndReviewTests
         return dir?.FullName ?? throw new DirectoryNotFoundException("repo root");
     }
 }
+
+public class ScopeTests
+{
+    private static Rule R(string id, params string[] uses) => new()
+    {
+        Id = id, Title = id, BimUses = uses.Length > 0 ? uses.ToList() : null,
+        Source = new RuleSource { Checklist = "t", Text = id },
+    };
+
+    private static ProjectProfile P(string json) => new(JsonNode.Parse(json)!);
+
+    [Fact]
+    public void Without_a_scope_every_rule_applies()
+    {
+        Assert.True(Applicability.For(R("a.1", BimUses.Scheduling4D), null).Applies);
+        Assert.True(Applicability.For(R("a.1", BimUses.Scheduling4D), P("{}")).Applies);
+    }
+
+    [Fact]
+    public void Rules_for_bim_uses_outside_the_scope_are_not_applicable_and_untagged_rules_always_apply()
+    {
+        var p = P("""{ "scope": { "bimUses": ["3dCoordination"] } }""");
+        var fourD = Applicability.For(R("X-5.22", BimUses.Scheduling4D), p);
+        Assert.False(fourD.Applies);
+        Assert.Contains("4d", fourD.Reason);
+        Assert.True(Applicability.For(R("X-6.1", BimUses.Coordination3D), p).Applies);
+        Assert.True(Applicability.For(R("X-1.1"), p).Applies);
+    }
+
+    [Fact]
+    public void A_per_rule_tick_overrides_bim_uses_even_with_dots_in_the_id()
+    {
+        var p = P("""
+            { "scope": { "bimUses": ["3dCoordination"],
+                         "rules": { "X-5.22": { "applies": true, "reason": "Client wants phasing anyway" },
+                                    "X-1.1": { "applies": false, "reason": "No shared coordinates yet" } } } }
+            """);
+        var on = Applicability.For(R("X-5.22", BimUses.Scheduling4D), p);
+        Assert.True(on.Applies);
+        Assert.Equal("Client wants phasing anyway", on.Reason);
+        Assert.False(Applicability.For(R("X-1.1"), p).Applies);
+    }
+
+    [Fact]
+    public void Scope_sheet_ticks_are_saved_into_the_profile()
+    {
+        var dir = Fixtures.TempDir();
+        var rs = new RuleSet { Name = "t", Rules = [R("X-1.1"), R("X-5.17", BimUses.Cost5D), R("X-5.22", BimUses.Scheduling4D)] };
+        var scopePath = Path.Combine(dir, "scope.xlsx");
+        var profilePath = Path.Combine(dir, "profile.json");
+        File.WriteAllText(profilePath, """{ "units": { "length": "Meters" } }""");
+        ScopeWorkbook.Write(rs, ProjectProfile.Load(profilePath), scopePath);
+
+        using (var wb = new XLWorkbook(scopePath))
+        {
+            foreach (var row in wb.Worksheet("BIM uses").RowsUsed().Skip(1))
+                if (row.Cell(2).GetString() is "4d" or "5d") row.Cell(1).Value = "No";
+            var rules = wb.Worksheet("Rules in scope");
+            var r522 = rules.RowsUsed().First(r => r.Cell(3).GetString() == "X-5.22");
+            r522.Cell(1).Value = "Yes"; r522.Cell(2).Value = "Phasing required by client";
+            wb.Save();
+        }
+
+        var (applies, notApplicable, overrides) = ScopeWorkbook.ApplyToProfile(rs, scopePath, profilePath);
+        Assert.Equal((2, 1, 1), (applies, notApplicable, overrides));
+        var profile = ProjectProfile.Load(profilePath);
+        Assert.Equal("Meters", profile.ResolveString("$profile.units.length")); // other values kept
+        Assert.False(Applicability.For(rs.Rules[1], profile).Applies);           // 5D off
+        Assert.Equal("Phasing required by client", Applicability.For(rs.Rules[2], profile).Reason);
+    }
+}

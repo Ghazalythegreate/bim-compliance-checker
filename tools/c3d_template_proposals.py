@@ -72,11 +72,23 @@ def sheet(net, code, pressure):
     ]
     return rules
 
+def uses_for(rule):
+    t = rule["title"]
+    if t in ("Splash screen layout present", "View frame template set up", "Page setups (with title block and attributes)", "Pen settings defined", "Title blocks"):
+        return ["drawingProduction"]
+    if t in ("NWC export settings", "Revizto export settings"):
+        return ["3dCoordination"]
+    if t == "IFC export settings":
+        return ["openBimExchange"]
+    if t == "Pay items loaded":
+        return ["5d"]
+    return []
+
 storm = sheet("storm", "ST", False)
 potable = sheet("potable", "PW", True)
 assert len(storm) == 47, len(storm)
 assert len(potable) == 49, len(potable)
-out = {"Storm": {"rules": [dict(itemIndex=i, **r) for i, r in enumerate(storm)]},
-       "Potable": {"rules": [dict(itemIndex=i, **r) for i, r in enumerate(potable)]}}
+out = {"Storm": {"rules": [dict(itemIndex=i, **r, bimUses=uses_for(r)) for i, r in enumerate(storm)]},
+       "Potable": {"rules": [dict(itemIndex=i, **r, bimUses=uses_for(r)) for i, r in enumerate(potable)]}}
 json.dump(out, open(sys.argv[1], "w"), indent=1)
 print("ok")

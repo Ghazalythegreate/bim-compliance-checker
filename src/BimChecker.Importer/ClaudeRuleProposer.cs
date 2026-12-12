@@ -209,6 +209,7 @@ public abstract class StructuredRuleProposer(string prefix, int batchSize) : IRu
             Snapshot = p.Fix.Snapshot,
         },
         Rationale = p.Rationale,
+        BimUses = p.BimUses is { Count: > 0 } bu ? bu : null,
     };
 
     protected abstract Task<(string? Json, string? StopReason)> GetProposalJsonAsync(List<ChecklistItem> batch, CancellationToken ct);
@@ -217,7 +218,7 @@ public abstract class StructuredRuleProposer(string prefix, int batchSize) : IRu
     protected sealed record ProposedBatch(List<ProposedRule> Rules);
     protected sealed record ProposedRule(
         int ItemIndex, string Title, string Platform, string Automation, string Severity,
-        ProposedCheck? Check, ProposedFix? Fix, string Rationale, List<ProposedKey>? ProfileKeys);
+        ProposedCheck? Check, ProposedFix? Fix, string Rationale, List<ProposedKey>? ProfileKeys, List<string>? BimUses = null);
     protected sealed record ProposedCheck(
         string Type, ProposedTarget? Target, string? Property, List<string>? Properties, string? Pattern,
         List<string>? Values, string? Expected, double? Max, string? Collection);

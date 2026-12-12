@@ -12,7 +12,7 @@ public static class ReviewWorkbook
     private static readonly string[] Headers =
     [
         "Decision", "Reviewer note", "Rule ID", "Checklist ref", "Client requirement", "Platform", "Automation",
-        "Severity", "What the tool will check", "Suggested fix", "Why (AI rationale)", "Category", "Sheet",
+        "Severity", "What the tool will check", "Suggested fix", "Why (AI rationale)", "Category", "Sheet", "BIM uses",
     ];
 
     public static void Write(RuleSet ruleSet, string path, IEnumerable<ProfileKey>? profileKeys = null)
@@ -37,6 +37,7 @@ public static class ReviewWorkbook
             ws.Cell(r, 11).Value = rule.Rationale ?? "";
             ws.Cell(r, 12).Value = rule.Category ?? "";
             ws.Cell(r, 13).Value = rule.Source.Sheet ?? "";
+            ws.Cell(r, 14).Value = rule.BimUses is { Count: > 0 } u ? string.Join(", ", u) : "all projects";
             var fill = rule.Automation switch
             {
                 Automation.Automated => XLColor.FromHtml("#E2F0D9"),

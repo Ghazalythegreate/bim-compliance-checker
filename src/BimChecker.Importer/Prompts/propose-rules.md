@@ -41,6 +41,17 @@ Many lines say "as per the approved BEP / EIR". Never invent the BEP's value. Re
 - assisted: the checker gathers evidence (lists, highlighted snapshots) but a person makes the call, for example "no obvious missing geometry" or "model is discipline specific". An assisted rule may have check null if its fix has snapshot true (evidence only).
 - manual: nothing in the model can show it (submission formats, MIDP registration, exports done at the right coordinates, matching the planning schedule). Use check null and fix null or an instruction.
 
+## BIM uses
+
+Tag each rule with the BIM uses it belongs to, so a project can switch off what it does not deliver. Leave bimUses empty when the line applies to every project (units, coordinates, file naming, layers, model hygiene).
+- 3dCoordination: clash detection, federation, Navisworks / Revizto views and exports, issue resolution.
+- drawingProduction: sheets, view templates, title blocks, 2D/3D consistency, schedules shown on drawings.
+- 4d: phasing, programme activity IDs, schedule data.
+- 5d: BoQ codes, pay items, quantities.
+- assetManagement: asset tags, COBie, asset register.
+- openBimExchange: IFC export settings and IFC views.
+- designAuthoring: only when the line is about authoring itself and would not apply to a coordination-only model.
+
 ## Output
 
 Return one rule per checklist item, in the same order, with itemIndex set to the item's index. Keep the client's meaning; do not merge or drop items. Map severity from the client's importance when given (High/Medium/Low), otherwise judge it. Platform is revit, civil3d, or any. Keep title short (under 80 characters). Rationale is one sentence telling the reviewer why you chose this check and what it cannot catch.

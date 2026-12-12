@@ -17,6 +17,8 @@ try
         "review-apply" when args.Length >= 3 => ReviewApply(args[1], args[2]),
         "review-sheet" when args.Length >= 2 => ReviewSheet(args[1]),
         "validate" when args.Length >= 2 => Validate(args[1], Options(args[2..])),
+        "scope" when args.Length >= 2 => Scope(args[1], Options(args[2..])),
+        "scope-apply" when args.Length >= 3 => ScopeApply(args[1], args[2], Options(args[3..])),
         _ => Usage(),
     };
 }
@@ -117,9 +119,34 @@ static int Validate(string rulesPath, Dictionary<string, string> o)
     var issues = RuleSetLoader.Validate(ruleSet, profile);
     foreach (var i in issues) Console.WriteLine($"{(i.IsError ? "ERROR" : "warn ")} {i.RuleId}: {i.Message}");
     PrintSummary(ruleSet);
+    if (profile is not null)
+    {
+        var (a, n) = Applicability.Count(ruleSet, profile);
+        Console.WriteLine($"Project scope: {a} rules apply, {n} not applicable.");
+    }
     var errors = issues.Count(i => i.IsError);
     Console.WriteLine(errors == 0 ? "Valid." : $"{errors} error(s).");
     return errors == 0 ? 0 : 2;
+}
+
+static int Scope(string rulesPath, Dictionary<string, string> o)
+{
+    var ruleSet = RuleSetLoader.Load(rulesPath);
+    var profile = o.TryGetValue("profile", out var p) && File.Exists(p) ? ProjectProfile.Load(p) : null;
+    var outPath = o.GetValueOrDefault("out") ?? Path.ChangeExtension(rulesPath, null) + ".scope.xlsx";
+    ScopeWorkbook.Write(ruleSet, profile, outPath);
+    var (a, n) = Applicability.Count(ruleSet, profile);
+    Console.WriteLine($"Scope sheet written: {outPath}\n{a} rules apply, {n} not applicable with the current profile.");
+    Console.WriteLine("Tick BIM uses and rules, then run: bimcheck scope-apply <rules.json> <scope.xlsx> --profile <project-profile.json>");
+    return 0;
+}
+
+static int ScopeApply(string rulesPath, string scopePath, Dictionary<string, string> o)
+{
+    if (!o.TryGetValue("profile", out var profilePath)) { Console.Error.WriteLine("--profile is required."); return 1; }
+    var (a, n, overrides) = ScopeWorkbook.ApplyToProfile(RuleSetLoader.Load(rulesPath), scopePath, profilePath);
+    Console.WriteLine($"Saved scope to {profilePath}: {a} rules apply, {n} not applicable ({overrides} individual ticks).");
+    return 0;
 }
 
 static void PrintSummary(RuleSet rs)
@@ -162,6 +189,13 @@ static int Usage()
 
           bimcheck review-sheet <rules.json>
               Re-create the review sheet from a rule set.
+
+          bimcheck scope <rules.json> [--profile project-profile.json] [--out scope.xlsx]
+              Tick sheet: choose the project's BIM uses (3D coordination, 4D, 5D...) and tick rules on/off.
+
+          bimcheck scope-apply <rules.json> <scope.xlsx> --profile project-profile.json
+              Save the ticks into the project profile. Unticked rules show as "Not applicable" with the reason
+              and are left out of the pass/fail score.
 
           bimcheck validate <rules.json> [--profile project-profile.json]
               Check a rule set is well-formed and that the profile has every value it needs.

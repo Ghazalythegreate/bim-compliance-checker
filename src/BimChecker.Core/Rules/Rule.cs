@@ -36,6 +36,12 @@ public sealed record Rule
     public Automation Automation { get; init; } = Automation.Manual;
     public RuleStatus Status { get; init; } = RuleStatus.Proposed;
 
+    /// <summary>
+    /// BIM uses this rule belongs to (see <see cref="BimUses"/>). Empty = applies to every project.
+    /// A project whose scope has none of them marks the rule "Not applicable".
+    /// </summary>
+    public List<string>? BimUses { get; init; }
+
     /// <summary>Where the rule came from in the client's checklist.</summary>
     public required RuleSource Source { get; init; }
 

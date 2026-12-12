@@ -113,6 +113,9 @@
       "severity": "low",
       "automation": "automated",
       "status": "proposed",
+      "bimUses": [
+        "drawingProduction"
+      ],
       "source": {
         "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
@@ -141,6 +144,9 @@
       "severity": "medium",
       "automation": "automated",
       "status": "proposed",
+      "bimUses": [
+        "drawingProduction"
+      ],
       "source": {
         "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
@@ -169,6 +175,9 @@
       "severity": "medium",
       "automation": "automated",
       "status": "proposed",
+      "bimUses": [
+        "drawingProduction"
+      ],
       "source": {
         "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
@@ -197,6 +206,9 @@
       "severity": "medium",
       "automation": "automated",
       "status": "proposed",
+      "bimUses": [
+        "drawingProduction"
+      ],
       "source": {
         "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
@@ -421,6 +433,9 @@
       "severity": "medium",
       "automation": "automated",
       "status": "proposed",
+      "bimUses": [
+        "drawingProduction"
+      ],
       "source": {
         "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
@@ -788,6 +803,9 @@
       "severity": "high",
       "automation": "automated",
       "status": "proposed",
+      "bimUses": [
+        "5d"
+      ],
       "source": {
         "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
@@ -1269,6 +1287,9 @@
       "severity": "medium",
       "automation": "manual",
       "status": "proposed",
+      "bimUses": [
+        "3dCoordination"
+      ],
       "source": {
         "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
@@ -1290,6 +1311,9 @@
       "severity": "low",
       "automation": "manual",
       "status": "proposed",
+      "bimUses": [
+        "3dCoordination"
+      ],
       "source": {
         "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
@@ -1311,6 +1335,9 @@
       "severity": "medium",
       "automation": "manual",
       "status": "proposed",
+      "bimUses": [
+        "openBimExchange"
+      ],
       "source": {
         "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
@@ -1433,6 +1460,9 @@
       "severity": "low",
       "automation": "automated",
       "status": "proposed",
+      "bimUses": [
+        "drawingProduction"
+      ],
       "source": {
         "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
@@ -1461,6 +1491,9 @@
       "severity": "medium",
       "automation": "automated",
       "status": "proposed",
+      "bimUses": [
+        "drawingProduction"
+      ],
       "source": {
         "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
@@ -1489,6 +1522,9 @@
       "severity": "medium",
       "automation": "automated",
       "status": "proposed",
+      "bimUses": [
+        "drawingProduction"
+      ],
       "source": {
         "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
@@ -1517,6 +1553,9 @@
       "severity": "medium",
       "automation": "automated",
       "status": "proposed",
+      "bimUses": [
+        "drawingProduction"
+      ],
       "source": {
         "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
@@ -1741,6 +1780,9 @@
       "severity": "medium",
       "automation": "automated",
       "status": "proposed",
+      "bimUses": [
+        "drawingProduction"
+      ],
       "source": {
         "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
@@ -2108,6 +2150,9 @@
       "severity": "high",
       "automation": "automated",
       "status": "proposed",
+      "bimUses": [
+        "5d"
+      ],
       "source": {
         "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
@@ -2645,6 +2690,9 @@
       "severity": "medium",
       "automation": "manual",
       "status": "proposed",
+      "bimUses": [
+        "3dCoordination"
+      ],
       "source": {
         "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
@@ -2666,6 +2714,9 @@
       "severity": "low",
       "automation": "manual",
       "status": "proposed",
+      "bimUses": [
+        "3dCoordination"
+      ],
       "source": {
         "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
@@ -2687,6 +2738,9 @@
       "severity": "medium",
       "automation": "manual",
       "status": "proposed",
+      "bimUses": [
+        "openBimExchange"
+      ],
       "source": {
         "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",

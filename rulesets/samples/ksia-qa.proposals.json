@@ -33,7 +33,8 @@
       "description": "Revit version required by the EIR/BEP",
       "example": "2025"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 1,
@@ -78,7 +79,8 @@
       "description": "Project name / number / code",
       "example": "{\"name\": \"King Salman International Airport\", \"number\": \"...\", \"code\": \"KSIA\"}"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 2,
@@ -112,7 +114,8 @@
       "description": "Survey point E,N,Elevation required by the BEP (m)",
       "example": "684512.000,2734210.000,0.000"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 3,
@@ -146,7 +149,8 @@
       "description": "Coordinate system / EPSG code required",
       "example": "EPSG:32638 (WGS 84 / UTM 38N)"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 4,
@@ -164,7 +168,8 @@
      "snapshot": false
     },
     "rationale": "Revit models are inherently 1:1; scaled content comes from imported CAD, covered by 2.7.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 5,
@@ -198,7 +203,8 @@
       "description": "Length unit required by the BEP",
       "example": "Millimeters"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 6,
@@ -234,7 +240,8 @@
       "description": "Revit categories that must NOT appear in this discipline's model",
       "example": "[\"Pipes\", \"Ducts\", \"Structural Framing\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 7,
@@ -252,7 +259,8 @@
      "snapshot": false
     },
     "rationale": "Federation is about how files are split, which a single model cannot show.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 8,
@@ -288,7 +296,8 @@
       "description": "Name of the starting / splash screen view",
       "example": "00_START"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 9,
@@ -306,7 +315,8 @@
      "snapshot": true
     },
     "rationale": "Text on a drafting view is free-form; the tool snapshots the starting view for review.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 10,
@@ -324,7 +334,8 @@
      "snapshot": false
     },
     "rationale": "Submission contents are outside the model.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 11,
@@ -342,7 +353,8 @@
      "snapshot": false
     },
     "rationale": "The MIDP is an external register; can become automated later if the MIDP is provided as Excel.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 12,
@@ -360,7 +372,10 @@
      "snapshot": false
     },
     "rationale": "Submission contents are outside the model.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "drawingProduction"
+    ]
    },
    {
     "itemIndex": 13,
@@ -396,7 +411,8 @@
       "description": "Level names (and elevations) required by the BEP",
       "example": "[\"B01\", \"L00\", \"L01\", \"RF\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 14,
@@ -439,7 +455,8 @@
       "description": "How to name a link's workset",
       "example": "Z-Link-{LinkName}"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 15,
@@ -467,7 +484,8 @@
      "snapshot": false
     },
     "rationale": "Linked files are listed by the model. Note this conflicts with 2.5 for sheet models; approve only for the submission type that requires it.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 16,
@@ -495,7 +513,8 @@
      "snapshot": false
     },
     "rationale": "Imported and linked CAD instances are listed directly.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 17,
@@ -529,7 +548,8 @@
       "description": "Maximum model file size in MB from the BEP",
       "example": "300"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 18,
@@ -547,7 +567,11 @@
      "snapshot": false
     },
     "rationale": "Exports are separate files; automating this belongs with the Navisworks agent later.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "3dCoordination",
+     "openBimExchange"
+    ]
    },
    {
     "itemIndex": 19,
@@ -586,7 +610,8 @@
       "description": "How to build a correct file name",
       "example": "{Project}-{Originator}-{Zone}-{Type}-{Discipline}-{Number}"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 20,
@@ -629,6 +654,9 @@
       "description": "How to build a view name",
       "example": "{Discipline}_{Level}_{Purpose}"
      }
+    ],
+    "bimUses": [
+     "drawingProduction"
     ]
    },
    {
@@ -672,6 +700,9 @@
       "description": "How to build a sheet number",
       "example": "{Discipline}-{Number}"
      }
+    ],
+    "bimUses": [
+     "drawingProduction"
     ]
    },
    {
@@ -715,7 +746,10 @@
      "snapshot": false
     },
     "rationale": "Placed views without a view template are found directly; which template is 'right' is left to the reviewer.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "drawingProduction"
+    ]
    },
    {
     "itemIndex": 23,
@@ -758,7 +792,8 @@
       "description": "How to build a family name",
       "example": "{Originator}_{Category}_{Description}"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 24,
@@ -801,7 +836,8 @@
       "description": "How to build a room number",
       "example": "{Level}-{Sequence}"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 25,
@@ -835,7 +871,8 @@
       "description": "Regex for allowed revision codes (letters in design, numbers in construction)",
       "example": "^([A-Z]|\\d{2})$"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 26,
@@ -853,7 +890,8 @@
      "snapshot": true
     },
     "rationale": "Only a person can judge 'missing'; the tool produces standard 3D snapshots to speed up the review.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 27,
@@ -885,7 +923,8 @@
      "snapshot": true
     },
     "rationale": "Revit's own 'identical instances in the same place' warnings plus a bounding-box test catch duplicates; partial overlaps are flagged for review.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 28,
@@ -913,7 +952,10 @@
      "snapshot": true
     },
     "rationale": "Counts detail lines and filled regions placed in plan/section views; some 2D annotation is legitimate so a person decides.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "drawingProduction"
+    ]
    },
    {
     "itemIndex": 29,
@@ -948,7 +990,8 @@
      "snapshot": true
     },
     "rationale": "Elements with no host or level, or a large offset from it, are flagged; some are intentionally unhosted.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 30,
@@ -980,7 +1023,8 @@
      "snapshot": true
     },
     "rationale": "Intersecting but un-joined structural elements are detected; the correct join order needs engineering judgement.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 31,
@@ -1008,7 +1052,8 @@
      "snapshot": true
     },
     "rationale": "Revit raises warnings for unplaced, overlapping and not-enclosed rooms; the tool reads them.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 32,
@@ -1046,7 +1091,8 @@
       "description": "Regex or mapping from family name codes to allowed categories",
       "example": "DR_ -> Doors, WN_ -> Windows"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 33,
@@ -1064,7 +1110,8 @@
      "snapshot": false
     },
     "rationale": "Needs the submittal documents.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 34,
@@ -1098,7 +1145,8 @@
      "snapshot": true
     },
     "rationale": "Generic Models and in-place elements are the common sign of wrong families; the tool lists them for review.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 35,
@@ -1126,7 +1174,10 @@
      "snapshot": false
     },
     "rationale": "Unplaced views are listed directly. Deletion is only suggested; nothing is deleted without approval.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "drawingProduction"
+    ]
    },
    {
     "itemIndex": 36,
@@ -1154,7 +1205,8 @@
      "snapshot": false
     },
     "rationale": "Secondary design options are listed directly.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 37,
@@ -1197,7 +1249,8 @@
       "description": "How to name a line style",
       "example": "KSIA_{Description}"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 38,
@@ -1231,7 +1284,8 @@
      "snapshot": true
     },
     "rationale": "In-place families are flagged directly by the Revit API.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 39,
@@ -1259,7 +1313,8 @@
      "snapshot": false
     },
     "rationale": "Warning count is read from the model; the threshold of 50 comes from this checklist line.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 40,
@@ -1287,7 +1342,8 @@
      "snapshot": false
     },
     "rationale": "Purgeable elements can be counted through the API.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 41,
@@ -1321,7 +1377,8 @@
      "snapshot": true
     },
     "rationale": "Category is read directly.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 42,
@@ -1349,7 +1406,8 @@
      "snapshot": false
     },
     "rationale": "Revit warnings identify redundant and not-enclosed rooms.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 43,
@@ -1387,7 +1445,8 @@
       "description": "Mapping of element category to workset (Revit) or layer (Civil 3D)",
       "example": "{\"Walls\": \"AR-Walls\", \"Doors\": \"AR-Doors\"}"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 44,
@@ -1415,7 +1474,8 @@
      "snapshot": false
     },
     "rationale": "Model group instances are listed directly.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 45,
@@ -1443,7 +1503,8 @@
      "snapshot": false
     },
     "rationale": "Model lines are listed directly.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 46,
@@ -1479,7 +1540,8 @@
       "description": "Shared parameter names required by the BEP",
       "example": "[\"Asset_Tag\", \"BoQ_Code\", \"Uniclass_Ss\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 47,
@@ -1497,7 +1559,10 @@
      "snapshot": true
     },
     "rationale": "Empty tags can be detected; whether a view is 'correctly' tagged needs a person.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "drawingProduction"
+    ]
    },
    {
     "itemIndex": 48,
@@ -1537,6 +1602,9 @@
       "description": "Parameter / property names holding BoQ pay item codes",
       "example": "[\"BoQ_Code\"]"
      }
+    ],
+    "bimUses": [
+     "5d"
     ]
    },
    {
@@ -1577,6 +1645,9 @@
       "description": "List of valid BoQ codes (can be loaded from the BoQ Excel)",
       "example": "[\"01.02.003\", \"01.02.004\"]"
      }
+    ],
+    "bimUses": [
+     "5d"
     ]
    },
    {
@@ -1617,7 +1688,8 @@
       "description": "Parameter names holding the classification code and description",
       "example": "[\"Classification.Uniclass.Ss.Number\", \"Classification.Uniclass.Ss.Description\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 51,
@@ -1655,7 +1727,8 @@
       "description": "Regex for a valid classification code (e.g. Uniclass)",
       "example": "^(Ss|Pr|EF)_\\d{2}(_\\d{2}){1,3}$"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 52,
@@ -1689,7 +1762,8 @@
      "snapshot": false
     },
     "rationale": "Missing descriptions are found; matching wording to NBS/CSI needs the classification table.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 53,
@@ -1729,6 +1803,9 @@
       "description": "Parameters holding 4D phasing / activity IDs",
       "example": "[\"Activity_ID\", \"Phase\"]"
      }
+    ],
+    "bimUses": [
+     "4d"
     ]
    },
    {
@@ -1747,7 +1824,10 @@
      "snapshot": false
     },
     "rationale": "Needs the programme file; can be automated later with a P6 export.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "4d"
+    ]
    },
    {
     "itemIndex": 55,
@@ -1787,7 +1867,8 @@
       "description": "Parameters required by the LoIN for this stage",
       "example": "[\"Manufacturer\", \"Model\", \"Fire_Rating\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 56,
@@ -1837,6 +1918,9 @@
       "description": "Categories that are maintainable assets",
       "example": "[\"Mechanical Equipment\", \"Electrical Equipment\"]"
      }
+    ],
+    "bimUses": [
+     "assetManagement"
     ]
    },
    {
@@ -1855,7 +1939,10 @@
      "snapshot": false
     },
     "rationale": "Clash detection is planned for the Navisworks clash agent.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "3dCoordination"
+    ]
    },
    {
     "itemIndex": 58,
@@ -1873,7 +1960,10 @@
      "snapshot": false
     },
     "rationale": "Needs the federated model.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "3dCoordination"
+    ]
    },
    {
     "itemIndex": 59,
@@ -1891,7 +1981,10 @@
      "snapshot": false
     },
     "rationale": "Issue trackers are outside the model.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "3dCoordination"
+    ]
    },
    {
     "itemIndex": 60,
@@ -1909,7 +2002,10 @@
      "snapshot": false
     },
     "rationale": "Needs other assets' models.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "3dCoordination"
+    ]
    },
    {
     "itemIndex": 61,
@@ -1945,6 +2041,9 @@
       "description": "Name of the project's DWG export setup",
       "example": "KSIA_DWG_Export"
      }
+    ],
+    "bimUses": [
+     "drawingProduction"
     ]
    },
    {
@@ -1963,7 +2062,10 @@
      "snapshot": false
     },
     "rationale": "NWC export options are stored per user, not in the model.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "3dCoordination"
+    ]
    },
    {
     "itemIndex": 63,
@@ -1999,6 +2101,9 @@
       "description": "Name of the IFC export configuration",
       "example": "KSIA_IFC4"
      }
+    ],
+    "bimUses": [
+     "openBimExchange"
     ]
    },
    {
@@ -2035,6 +2140,9 @@
       "description": "Name of the Revizto export view",
       "example": "3D_REVIZTO"
      }
+    ],
+    "bimUses": [
+     "3dCoordination"
     ]
    },
    {
@@ -2071,6 +2179,9 @@
       "description": "Name of the Navisworks export view",
       "example": "Navisworks"
      }
+    ],
+    "bimUses": [
+     "3dCoordination"
     ]
    },
    {
@@ -2107,6 +2218,9 @@
       "description": "Name of the IFC export view",
       "example": "3D_IFC"
      }
+    ],
+    "bimUses": [
+     "openBimExchange"
     ]
    },
    {
@@ -2143,6 +2257,9 @@
       "description": "Schedules the BEP requires",
       "example": "[\"Door Schedule\", \"Room Schedule\"]"
      }
+    ],
+    "bimUses": [
+     "drawingProduction"
     ]
    },
    {
@@ -2161,7 +2278,10 @@
      "snapshot": true
     },
     "rationale": "Formatting is visual; the tool snapshots each schedule.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "drawingProduction"
+    ]
    }
   ]
  },
@@ -2199,7 +2319,8 @@
       "description": "Civil 3D version required by the EIR/BEP",
       "example": "2025"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 1,
@@ -2241,7 +2362,8 @@
       "description": "Project name / number / code",
       "example": "{\"name\": \"King Salman International Airport\", \"number\": \"...\", \"code\": \"KSIA\"}"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 2,
@@ -2275,7 +2397,8 @@
       "description": "Coordinate system / EPSG code required",
       "example": "UTM84-38N"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 3,
@@ -2309,7 +2432,8 @@
       "description": "Length unit required by the BEP",
       "example": "Meters"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 4,
@@ -2337,7 +2461,8 @@
      "snapshot": true
     },
     "rationale": "Model space is 1:1 by design; scaled xrefs or blocks are flagged for review.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 5,
@@ -2375,7 +2500,8 @@
       "description": "Regex for this discipline's layer names",
       "example": "^C-(STRM|SANI|WATR)-.+$"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 6,
@@ -2393,7 +2519,8 @@
      "snapshot": false
     },
     "rationale": "Federation is about how files are split.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 7,
@@ -2429,7 +2556,8 @@
       "description": "Name of the landing page layout",
       "example": "00-LANDING"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 8,
@@ -2460,7 +2588,8 @@
      "snapshot": false
     },
     "rationale": "Every entity's layer is readable; this is a clean automatic check and fix.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 9,
@@ -2494,7 +2623,8 @@
       "description": "Civil 3D version required by the EIR/BEP",
       "example": "2025"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 10,
@@ -2512,7 +2642,8 @@
      "snapshot": false
     },
     "rationale": "External register.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 11,
@@ -2530,7 +2661,10 @@
      "snapshot": false
     },
     "rationale": "Submission contents.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "drawingProduction"
+    ]
    },
    {
     "itemIndex": 12,
@@ -2548,7 +2682,10 @@
      "snapshot": false
     },
     "rationale": "Submission contents. The tool can list required xrefs to help.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "drawingProduction"
+    ]
    },
    {
     "itemIndex": 13,
@@ -2582,7 +2719,8 @@
       "description": "Maximum model file size in MB from the BEP",
       "example": "300"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 14,
@@ -2613,7 +2751,8 @@
      "snapshot": false
     },
     "rationale": "Same check as 1.9; the client lists it twice so both lines are reported.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 15,
@@ -2652,7 +2791,8 @@
       "description": "How to build a correct file name",
       "example": "{Project}-{Originator}-{Zone}-{Type}-{Discipline}-{Number}"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 16,
@@ -2695,7 +2835,8 @@
       "description": "How to build a pipe name",
       "example": "{NetworkCode}-P-{Seq:000}"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 17,
@@ -2729,7 +2870,8 @@
       "description": "Regex for allowed revision codes (letters in design, numbers in construction)",
       "example": "^([A-Z]|\\d{2})$"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 18,
@@ -2747,7 +2889,11 @@
      "snapshot": false
     },
     "rationale": "Exports are separate files.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "3dCoordination",
+     "openBimExchange"
+    ]
    },
    {
     "itemIndex": 19,
@@ -2765,7 +2911,8 @@
      "snapshot": true
     },
     "rationale": "Needs a person; the tool provides the snapshots.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 20,
@@ -2797,7 +2944,8 @@
      "snapshot": true
     },
     "rationale": "Same-position duplicates (like OVERKILL) are found for pipes, structures and fittings.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 21,
@@ -2825,7 +2973,10 @@
      "snapshot": true
     },
     "rationale": "Lines and text drawn inside profile/plan views are flagged; some annotation is legitimate.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "drawingProduction"
+    ]
    },
    {
     "itemIndex": 22,
@@ -2859,7 +3010,8 @@
      "snapshot": true
     },
     "rationale": "Structures with no surface reference or far from the surface are flagged.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 23,
@@ -2877,7 +3029,8 @@
      "snapshot": false
     },
     "rationale": "Submission contents.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 24,
@@ -2905,7 +3058,8 @@
      "snapshot": false
     },
     "rationale": "AUDIT error count and out-of-date objects can be read.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 25,
@@ -2945,7 +3099,8 @@
       "description": "Property-set fields required by the LOIN",
       "example": "[\"Material\", \"Install_Year\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 26,
@@ -2977,7 +3132,8 @@
      "snapshot": true
     },
     "rationale": "Pipe start/end structure references are read directly; any open end is a finding with a snapshot.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 27,
@@ -3015,7 +3171,8 @@
       "description": "Mapping of object kind and network to layer",
       "example": "{\"Pipe:Storm\": \"C-STRM-PIPE\", \"Structure:Storm\": \"C-STRM-STRC\"}"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 28,
@@ -3033,7 +3190,8 @@
      "snapshot": false
     },
     "rationale": "Needs the detail drawings.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 29,
@@ -3073,7 +3231,8 @@
       "description": "Name of the finished ground level surface",
       "example": "FGL"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 30,
@@ -3107,7 +3266,10 @@
      "snapshot": false
     },
     "rationale": "Pay items on parts are readable; structures and fittings get the same rule.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "5d"
+    ]
    },
    {
     "itemIndex": 31,
@@ -3147,7 +3309,8 @@
       "description": "Parameter names holding the classification code and description",
       "example": "[\"Classification.Uniclass.Ss.Number\", \"Classification.Uniclass.Ss.Description\"]"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 32,
@@ -3185,7 +3348,8 @@
       "description": "Regex for a valid classification code (e.g. Uniclass)",
       "example": "^(Ss|Pr|EF)_\\d{2}(_\\d{2}){1,3}$"
      }
-    ]
+    ],
+    "bimUses": []
    },
    {
     "itemIndex": 33,
@@ -3219,7 +3383,8 @@
      "snapshot": false
     },
     "rationale": "Missing descriptions are found; wording match needs the classification table.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 34,
@@ -3259,6 +3424,9 @@
       "description": "Parameters holding 4D phasing / activity IDs",
       "example": "[\"Activity_ID\", \"Phase\"]"
      }
+    ],
+    "bimUses": [
+     "4d"
     ]
    },
    {
@@ -3277,7 +3445,10 @@
      "snapshot": false
     },
     "rationale": "Needs the programme file.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "4d"
+    ]
    },
    {
     "itemIndex": 36,
@@ -3311,7 +3482,8 @@
      "snapshot": false
     },
     "rationale": "Same approach as 5.3 for structures.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 37,
@@ -3343,7 +3515,8 @@
      "snapshot": true
     },
     "rationale": "Each fitting's connectors are checked for an attached pipe; open caps that are intentional can be marked accepted.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 38,
@@ -3361,7 +3534,8 @@
      "snapshot": true
     },
     "rationale": "Signage modelling varies (blocks, 3D solids); the tool flags objects far from the FG surface.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 39,
@@ -3396,7 +3570,8 @@
      "snapshot": false
     },
     "rationale": "Subassembly parameters are readable for standard subassemblies; custom PKT subassemblies may need a person.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 40,
@@ -3414,7 +3589,8 @@
      "snapshot": true
     },
     "rationale": "Intersection quality is geometric judgement; the tool finds intersections and snapshots them.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 41,
@@ -3432,7 +3608,8 @@
      "snapshot": false
     },
     "rationale": "Library folders are outside the drawing.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": []
    },
    {
     "itemIndex": 42,
@@ -3450,7 +3627,10 @@
      "snapshot": false
     },
     "rationale": "Planned for the clash agent.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "3dCoordination"
+    ]
    },
    {
     "itemIndex": 43,
@@ -3468,7 +3648,10 @@
      "snapshot": false
     },
     "rationale": "Needs the federated model.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "3dCoordination"
+    ]
    },
    {
     "itemIndex": 44,
@@ -3486,7 +3669,10 @@
      "snapshot": false
     },
     "rationale": "Outside the model.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "3dCoordination"
+    ]
    },
    {
     "itemIndex": 45,
@@ -3504,7 +3690,10 @@
      "snapshot": false
     },
     "rationale": "Needs other models.",
-    "profileKeys": []
+    "profileKeys": [],
+    "bimUses": [
+     "3dCoordination"
+    ]
    }
   ]
  }

@@ -1,93 +1,286 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "required": ["rules"],
+  "required": [
+    "rules"
+  ],
   "properties": {
     "rules": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["itemIndex", "title", "platform", "automation", "severity", "check", "fix", "rationale", "profileKeys"],
+        "required": [
+          "itemIndex",
+          "title",
+          "platform",
+          "automation",
+          "severity",
+          "check",
+          "fix",
+          "rationale",
+          "profileKeys",
+          "bimUses"
+        ],
         "properties": {
-          "itemIndex": { "type": "integer" },
-          "title": { "type": "string" },
-          "platform": { "type": "string", "enum": ["any", "revit", "civil3d"] },
-          "automation": { "type": "string", "enum": ["automated", "assisted", "manual"] },
-          "severity": { "type": "string", "enum": ["low", "medium", "high"] },
+          "itemIndex": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "any",
+              "revit",
+              "civil3d"
+            ]
+          },
+          "automation": {
+            "type": "string",
+            "enum": [
+              "automated",
+              "assisted",
+              "manual"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
           "check": {
             "anyOf": [
-              { "type": "null" },
+              {
+                "type": "null"
+              },
               {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["type", "target", "property", "properties", "pattern", "values", "expected", "max", "collection"],
+                "required": [
+                  "type",
+                  "target",
+                  "property",
+                  "properties",
+                  "pattern",
+                  "values",
+                  "expected",
+                  "max",
+                  "collection"
+                ],
                 "properties": {
-                  "type": { "type": "string", "enum": ["property_required", "property_pattern", "property_in_list", "property_not_in_list", "layer_mapping", "connectivity", "no_duplicates", "document_value", "collection_contains", "collection_max_count"] },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "property_required",
+                      "property_pattern",
+                      "property_in_list",
+                      "property_not_in_list",
+                      "layer_mapping",
+                      "connectivity",
+                      "no_duplicates",
+                      "document_value",
+                      "collection_contains",
+                      "collection_max_count"
+                    ]
+                  },
                   "target": {
                     "anyOf": [
-                      { "type": "null" },
+                      {
+                        "type": "null"
+                      },
                       {
                         "type": "object",
                         "additionalProperties": false,
-                        "required": ["kind", "category", "where"],
+                        "required": [
+                          "kind",
+                          "category",
+                          "where"
+                        ],
                         "properties": {
-                          "kind": { "type": ["string", "null"] },
-                          "category": { "type": ["string", "null"] },
+                          "kind": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "category": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "where": {
                             "type": "array",
                             "items": {
                               "type": "object",
                               "additionalProperties": false,
-                              "required": ["key", "value"],
-                              "properties": { "key": { "type": "string" }, "value": { "type": "string" } }
+                              "required": [
+                                "key",
+                                "value"
+                              ],
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "string"
+                                }
+                              }
                             }
                           }
                         }
                       }
                     ]
                   },
-                  "property": { "type": ["string", "null"] },
-                  "properties": { "type": "array", "items": { "type": "string" } },
-                  "pattern": { "type": ["string", "null"] },
-                  "values": { "type": "array", "items": { "type": "string" } },
-                  "expected": { "type": ["string", "null"] },
-                  "max": { "type": ["number", "null"] },
-                  "collection": { "type": ["string", "null"] }
+                  "property": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "properties": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "pattern": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "values": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "expected": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "max": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "collection": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
                 }
               }
             ]
           },
           "fix": {
             "anyOf": [
-              { "type": "null" },
+              {
+                "type": "null"
+              },
               {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["type", "template", "property", "value", "instruction", "snapshot"],
+                "required": [
+                  "type",
+                  "template",
+                  "property",
+                  "value",
+                  "instruction",
+                  "snapshot"
+                ],
                 "properties": {
-                  "type": { "type": "string", "enum": ["rename", "set_property", "move_to_layer", "remove", "highlight", "instruction"] },
-                  "template": { "type": ["string", "null"] },
-                  "property": { "type": ["string", "null"] },
-                  "value": { "type": ["string", "null"] },
-                  "instruction": { "type": ["string", "null"] },
-                  "snapshot": { "type": "boolean" }
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "rename",
+                      "set_property",
+                      "move_to_layer",
+                      "remove",
+                      "highlight",
+                      "instruction"
+                    ]
+                  },
+                  "template": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "property": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "value": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "instruction": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "snapshot": {
+                    "type": "boolean"
+                  }
                 }
               }
             ]
           },
-          "rationale": { "type": "string" },
+          "rationale": {
+            "type": "string"
+          },
           "profileKeys": {
             "type": "array",
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["key", "description", "example"],
+              "required": [
+                "key",
+                "description",
+                "example"
+              ],
               "properties": {
-                "key": { "type": "string" },
-                "description": { "type": "string" },
-                "example": { "type": "string" }
+                "key": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "example": {
+                  "type": "string"
+                }
               }
+            }
+          },
+          "bimUses": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "designAuthoring",
+                "3dCoordination",
+                "drawingProduction",
+                "4d",
+                "5d",
+                "assetManagement",
+                "openBimExchange"
+              ]
             }
           }
         }

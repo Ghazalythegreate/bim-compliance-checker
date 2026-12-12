@@ -26,6 +26,7 @@ In template specs, naming items check the template's naming formats: `target.kin
 | `severity` | `low`, `medium`, `high` (from the client's importance when given) |
 | `automation` | `automated` (tool decides), `assisted` (tool gathers evidence, you decide), `manual` (tick box in the report) |
 | `status` | `proposed`, `approved`, `rejected`. Only approved rules run. |
+| `bimUses` | BIM uses the rule belongs to: `designAuthoring`, `3dCoordination`, `drawingProduction`, `4d`, `5d`, `assetManagement`, `openBimExchange`. Empty = applies to every project. |
 | `source` | `checklist`, `sheet`, `ref`, `text`: where the rule came from |
 | `check` | What to test (below). Null for manual rules and evidence-only assisted rules. |
 | `fix` | What to suggest when it fails (below) |
@@ -66,3 +67,22 @@ In template specs, naming items check the template's naming formats: `target.kin
 
 Any string can refer to the project profile: `"$profile.naming.view"`, `"<= $profile.limits.fileSizeMb"`.
 `bimcheck validate --profile` lists references the profile does not have, and values still marked `TODO`.
+
+## Project scope (which rules apply)
+
+A client checklist often covers more than a project delivers. The project profile says what is in scope:
+
+```json
+"scope": {
+  "bimUses": ["designAuthoring", "3dCoordination", "drawingProduction", "openBimExchange"],
+  "rules": { "KSIA-REVIT-5.22": { "applies": true, "reason": "Client wants phasing data anyway" } }
+}
+```
+
+- A rule tagged with BIM uses applies only when the project has at least one of them. Untagged rules always apply.
+- A per-rule tick in `scope.rules` always wins, with its reason.
+- No `scope.bimUses` at all = every rule applies.
+- Rules that do not apply are reported as **Not applicable** with the reason and left out of the pass/fail score.
+
+`bimcheck scope` writes an Excel tick sheet (BIM uses + every rule); `bimcheck scope-apply` saves it into the profile.
+Only ticks you change, or rows where you type a reason, become per-rule overrides.
