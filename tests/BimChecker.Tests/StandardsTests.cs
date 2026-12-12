@@ -234,6 +234,29 @@ public class NamingSchemeTests
         Assert.DoesNotContain(d.Problems, p => p.Contains("Lifecycle"));
         Assert.StartsWith("<WBS>D-", d.SuggestedName);
     }
+
+    [Fact]
+    public void Underscores_used_instead_of_the_scheme_separator_are_replaced_in_the_suggestion()
+    {
+        var scheme = new NamingScheme
+        {
+            Name = "Civil 3D object", AllowedCharacters = "[A-Z0-9-]",
+            Fields =
+            [
+                new() { Name = "Originator", Pattern = "[A-Z]{3}" },
+                new() { Name = "Discipline", Separator = "-", Values = ["TRN", "UTI"] },
+                new() { Name = "Type", Separator = "-", Values = ["SU", "N", "S-C"] },
+                new() { Name = "Function", Separator = "-", Values = ["FGL", "PW", "PW-TRAN"] },
+                new() { Name = "Sequence", Separator = "-", Pattern = "[0-9]{3}" },
+            ],
+        };
+        var codes = new DictionaryCodeLists(new());
+        Assert.True(scheme.Diagnose("JCB-UTI-N-PW-TRAN-001", codes).Ok);
+        var d = scheme.Diagnose("JCB_UTI_N_PW-TRAN_001", codes);
+        Assert.False(d.Ok);
+        Assert.Contains(d.Problems, p => p.Contains("'Discipline' should follow '-', found '_'"));
+        Assert.Equal("JCB-UTI-N-PW-TRAN-001", d.SuggestedName);
+    }
 }
 
 public class QcStageTests
@@ -375,6 +398,18 @@ public class ExtractionAndCoverageTests
         var replay = new ReplayStandardsExtractor(new ExtractionFile { Documents = [Bep()] });
         var result = replay.ExtractAsync(doc, []).Result;
         Assert.Equal(3, result.Values.Count);
+    }
+
+    [Fact]
+    public void Replay_prefers_the_file_name_over_a_shared_document_number()
+    {
+        // An appendix shares its parent's number: the main PDF must get its own entry, not the appendix's.
+        var appendix = new DocumentExtraction { Document = "P2426-AUH-GAM-PL-00003", File = "P2426-AUH-GAM-PL-00003_-_Appendix_A.xlsx", Notes = ["appendix"] };
+        var main = new DocumentExtraction { Document = "P2426-AUH-GAM-PL-00003", File = "P2426-AUH-GAM-PL-00003.pdf", Notes = ["main"] };
+        var replay = new ReplayStandardsExtractor(new ExtractionFile { Documents = [appendix, main] });
+        StandardsDocument Doc(string name) => new() { Path = name, Name = name, Number = "P2426-AUH-GAM-PL-00003" };
+        Assert.Equal("main", replay.ExtractAsync(Doc("P2426-AUH-GAM-PL-00003.pdf"), []).Result.Notes.Single());
+        Assert.Equal("appendix", replay.ExtractAsync(Doc("P2426-AUH-GAM-PL-00003_-_Appendix_A.xlsx"), []).Result.Notes.Single());
     }
 }
 

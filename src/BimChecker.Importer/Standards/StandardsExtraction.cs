@@ -116,14 +116,14 @@ public abstract class StandardsExtractor
     }
 }
 
-/// <summary>Replays a saved extraction (from an earlier AI run or written by hand), matched by document number or file name.</summary>
+/// <summary>Replays a saved extraction (from an earlier AI run or written by hand), matched by file name first, then by document number
+/// (an appendix often shares its parent document's number, e.g. PL-00003 and "PL-00003 - Appendix A").</summary>
 public sealed class ReplayStandardsExtractor(ExtractionFile saved) : StandardsExtractor
 {
     public override Task<DocumentExtraction> ExtractAsync(StandardsDocument doc, IReadOnlyList<NeededKey> needed, CancellationToken ct = default)
     {
-        var hit = saved.Documents.FirstOrDefault(d =>
-            (doc.Number is not null && d.Document.Contains(doc.Number, StringComparison.OrdinalIgnoreCase)) ||
-            (d.File is not null && doc.Name.EndsWith(d.File, StringComparison.OrdinalIgnoreCase)));
+        var hit = saved.Documents.FirstOrDefault(d => d.File is not null && doc.Name.EndsWith(d.File, StringComparison.OrdinalIgnoreCase))
+            ?? saved.Documents.FirstOrDefault(d => doc.Number is not null && d.Document.Contains(doc.Number, StringComparison.OrdinalIgnoreCase));
         return Task.FromResult(hit ?? new DocumentExtraction { Document = doc.Number ?? doc.Name, File = doc.Name, Notes = ["No saved extraction for this document."] });
     }
 }

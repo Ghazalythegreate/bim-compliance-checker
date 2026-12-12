@@ -167,7 +167,10 @@ public sealed record NamingScheme
                     ? Regex.Match(cleaned.Substring(pos), $"^(?:{f.Pattern})") : null;
                 if (codeHit is not null) value = codeHit;
                 else if (patternHit is { Success: true, Length: > 0 } ph &&
-                         (adjacent || nextSep is not null && NextSeparatorAt(cleaned, pos + ph.Length, nextSep)))
+                         (adjacent || nextSep is not null && NextSeparatorAt(cleaned, pos + ph.Length, nextSep) ||
+                          // A wrong separator (JCB_UTI_... for JCB-UTI-...) still ends the field; the next field reports it.
+                          nextSep is not null && pos + ph.Length < cleaned.Length && "-_./ ".IndexOf(cleaned[pos + ph.Length]) >= 0 &&
+                          cleaned.IndexOf(nextSep, pos, StringComparison.Ordinal) != pos + ph.Length))
                     value = ph.Value;
                 else if (adjacent && allowed.Count > 0 && allowed.Select(a => a.Length).Distinct().Count() == 1 &&
                          pos + allowed.First().Length < cleaned.Length)
