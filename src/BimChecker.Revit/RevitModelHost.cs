@@ -350,13 +350,23 @@ namespace BimChecker.Revit
             var worksets = Doc.IsWorkshared ? Doc.GetWorksetTable() : null;
             var typeCache = new Dictionary<long, Element?>();
 
+            int skipped = 0;
             foreach (var el in new FilteredElementCollector(Doc).WhereElementIsNotElementType().WhereElementIsViewIndependent())
             {
+                try { ReadElement(m, el, wanted, worksets, typeCache); }
+                catch (Exception) { skipped++; }
+            }
+            if (skipped > 0) m.ReadNotes.Add($"{skipped} element(s) could not be read and were left out.");
+        }
+
+        private void ReadElement(ModelSnapshot m, Element el, List<string> wanted, WorksetTable? worksets, Dictionary<long, Element?> typeCache)
+        {
+            {
                 var cat = el.Category;
-                if (cat is null || cat.CategoryType != CategoryType.Model) continue;
-                if (SkippedCategories.Contains(cat.Id.Value) || cat.Name.StartsWith("<")) continue;
-                if (el is ElementType || el is View || el.GetTypeId() == ElementId.InvalidElementId) continue;
-                if (el is FamilyInstance fiSub && fiSub.SuperComponent is not null) continue; // nested parts are checked through their parent
+                if (cat is null || cat.CategoryType != CategoryType.Model) return;
+                if (SkippedCategories.Contains(cat.Id.Value) || cat.Name.StartsWith("<")) return;
+                if (el is ElementType || el is View || el.GetTypeId() == ElementId.InvalidElementId) return;
+                if (el is FamilyInstance fiSub && fiSub.SuperComponent is not null) return; // nested parts are checked through their parent
 
                 var typeId = el.GetTypeId();
                 if (!typeCache.TryGetValue(typeId.Value, out var type)) typeCache[typeId.Value] = type = Doc.GetElement(typeId);
