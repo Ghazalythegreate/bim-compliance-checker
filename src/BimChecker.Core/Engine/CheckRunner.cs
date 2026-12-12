@@ -406,7 +406,7 @@ public sealed class CheckRunner
                 Suggested = i.Suggested, FixType = rule.Fix?.Type,
             });
         r.FailCount = items.Count;
-        Set(r, ResultStatus.Fail, $"{items.Count} {c.Collection}; the limit is {max}.");
+        Set(r, ResultStatus.Fail, max == 0 ? $"{items.Count} found." : $"{items.Count} found; the limit is {max}.");
     }
 
     // ---------------- helpers ----------------

@@ -88,7 +88,7 @@ public static class PipeNetworkChecks
             if (downInv - upInv > backfall)
                 slopeJumps.Add(Item(p, $"Backfall: {p.Name} rises {F(downInv - upInv)} along the flow (invert {F(upInv)} to {F(downInv)}).",
                     $"Lower the downstream invert of {p.Name} to below {F(upInv)}, or reverse the flow direction if it is drawn the wrong way"));
-            else if (slope < minSlope && p.FlowsStartToEnd is not null)
+            else if (slope < minSlope - 1e-9 && p.FlowsStartToEnd is not null)
                 slopeJumps.Add(Item(p, $"Flat pipe: {p.Name} slope is {P(slope * 100)}% (below {P(minSlope * 100)}%).",
                     $"Check the design slope of {p.Name}"));
         }
