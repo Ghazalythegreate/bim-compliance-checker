@@ -2160,7 +2160,7 @@
       "check": {
         "type": "document_value",
         "property": "LengthUnit",
-        "expected": "$profile.units.length"
+        "expected": "$profile.units.lengthInfrastructure"
       },
       "fix": {
         "type": "instruction",
