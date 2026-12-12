@@ -1,0 +1,288 @@
+{
+  "schemaVersion": "1.1",
+  "name": "Built-in geometry checks",
+  "purpose": "modelQa",
+  "description": "Geometry and connection checks that run with every rule set. Tolerances come from the project profile (geometry.*) or the defaults.",
+  "rules": [
+    {
+      "id": "GEO-RVT-1",
+      "title": "MEP connectors left open",
+      "description": "Ducts, pipes, cable trays, conduits and their fittings and accessories must not have unconnected ends, unless the open end is intended (capped or future connection).",
+      "platform": "revit",
+      "category": "Geometry",
+      "severity": "high",
+      "automation": "assisted",
+      "status": "approved",
+      "source": {
+        "checklist": "Built-in geometry checks",
+        "ref": "GEO-RVT-1",
+        "text": "Ducts, pipes, cable trays, conduits and their fittings and accessories must not have unconnected ends, unless the open end is intended (capped or future connection)."
+      },
+      "check": {
+        "type": "connectivity",
+        "target": {
+          "kind": "MepPart"
+        }
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Connect the open end to the next element, or add an end cap if it is intended to stay open.",
+        "snapshot": true
+      }
+    },
+    {
+      "id": "GEO-RVT-2",
+      "title": "MEP connectors touching but not connected",
+      "description": "Two connectors at the same point (within the connector gap tolerance) must be connected.",
+      "platform": "revit",
+      "category": "Geometry",
+      "severity": "high",
+      "automation": "automated",
+      "status": "approved",
+      "source": {
+        "checklist": "Built-in geometry checks",
+        "ref": "GEO-RVT-2",
+        "text": "Two connectors at the same point (within the connector gap tolerance) must be connected."
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "connectorsNearNotConnected",
+        "max": 0
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Reconnect the two elements (drag the end onto the other connector, or use Connect Into).",
+        "snapshot": true
+      }
+    },
+    {
+      "id": "GEO-RVT-3",
+      "title": "Connected parts with different size or system",
+      "description": "Connected MEP parts must share the same system and the same connector size (a size change needs a transition fitting).",
+      "platform": "revit",
+      "category": "Geometry",
+      "severity": "high",
+      "automation": "automated",
+      "status": "approved",
+      "source": {
+        "checklist": "Built-in geometry checks",
+        "ref": "GEO-RVT-3",
+        "text": "Connected MEP parts must share the same system and the same connector size (a size change needs a transition fitting)."
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "connectionMismatches",
+        "max": 0
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Change the size or system to match, or insert a transition / reducer fitting.",
+        "snapshot": true
+      }
+    },
+    {
+      "id": "GEO-RVT-4",
+      "title": "Duplicate or overlapping instances",
+      "description": "The same type must not be placed twice in the same place.",
+      "platform": "revit",
+      "category": "Geometry",
+      "severity": "high",
+      "automation": "automated",
+      "status": "approved",
+      "source": {
+        "checklist": "Built-in geometry checks",
+        "ref": "GEO-RVT-4",
+        "text": "The same type must not be placed twice in the same place."
+      },
+      "check": {
+        "type": "no_duplicates",
+        "target": {
+          "kind": "FamilyInstance"
+        }
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Delete the duplicate copy.",
+        "snapshot": true
+      }
+    },
+    {
+      "id": "GEO-C3D-1",
+      "title": "Pipes with no structure at the start or end",
+      "description": "Every gravity pipe must be connected to a structure at both ends.",
+      "platform": "civil3D",
+      "category": "Geometry",
+      "severity": "high",
+      "automation": "automated",
+      "status": "approved",
+      "source": {
+        "checklist": "Built-in geometry checks",
+        "ref": "GEO-C3D-1",
+        "text": "Every gravity pipe must be connected to a structure at both ends."
+      },
+      "check": {
+        "type": "connectivity",
+        "target": {
+          "kind": "Pipe"
+        }
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Connect the pipe end to its structure (Network Layout Tools > Connect to Part), or add the missing structure.",
+        "snapshot": true
+      }
+    },
+    {
+      "id": "GEO-C3D-2",
+      "title": "Pipes touching a structure without being attached",
+      "description": "A pipe end that lies at a structure must be attached to that structure.",
+      "platform": "civil3D",
+      "category": "Geometry",
+      "severity": "high",
+      "automation": "automated",
+      "status": "approved",
+      "source": {
+        "checklist": "Built-in geometry checks",
+        "ref": "GEO-C3D-2",
+        "text": "A pipe end that lies at a structure must be attached to that structure."
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "pipesTouchingUnattachedStructures",
+        "max": 0
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Attach the pipe to the structure (select pipe > Connect to Part).",
+        "snapshot": true
+      }
+    },
+    {
+      "id": "GEO-C3D-3",
+      "title": "Invert jumps at structures",
+      "description": "Connected pipes at a structure should not have an unexpected invert step: the outgoing pipe must not be higher than the incoming pipe.",
+      "platform": "civil3D",
+      "category": "Geometry",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "approved",
+      "source": {
+        "checklist": "Built-in geometry checks",
+        "ref": "GEO-C3D-3",
+        "text": "Connected pipes at a structure should not have an unexpected invert step: the outgoing pipe must not be higher than the incoming pipe."
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "invertJumps",
+        "max": 0
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Check the pipe inverts at this structure and set the outgoing invert at or below the incoming invert.",
+        "snapshot": true
+      }
+    },
+    {
+      "id": "GEO-C3D-4",
+      "title": "Slope jumps and backfalls",
+      "description": "Consecutive pipes in a run should not change slope sharply, and no pipe should fall against the flow.",
+      "platform": "civil3D",
+      "category": "Geometry",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "approved",
+      "source": {
+        "checklist": "Built-in geometry checks",
+        "ref": "GEO-C3D-4",
+        "text": "Consecutive pipes in a run should not change slope sharply, and no pipe should fall against the flow."
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "slopeJumps",
+        "max": 0
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Check the pipe slopes in this run; fix backfalls and smooth sudden slope changes.",
+        "snapshot": true
+      }
+    },
+    {
+      "id": "GEO-C3D-5",
+      "title": "Pressure pipes and fittings not joined",
+      "description": "Pressure pipes, fittings and appurtenances must be joined at every end.",
+      "platform": "civil3D",
+      "category": "Geometry",
+      "severity": "high",
+      "automation": "automated",
+      "status": "approved",
+      "source": {
+        "checklist": "Built-in geometry checks",
+        "ref": "GEO-C3D-5",
+        "text": "Pressure pipes, fittings and appurtenances must be joined at every end."
+      },
+      "check": {
+        "type": "connectivity",
+        "target": {
+          "kind": "PressurePart"
+        }
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Join the open end to the next pressure part (Connect), or add the end fitting.",
+        "snapshot": true
+      }
+    },
+    {
+      "id": "GEO-C3D-6",
+      "title": "Duplicate pipes and structures",
+      "description": "The same pipe or structure must not be drawn twice in the same place.",
+      "platform": "civil3D",
+      "category": "Geometry",
+      "severity": "high",
+      "automation": "automated",
+      "status": "approved",
+      "source": {
+        "checklist": "Built-in geometry checks",
+        "ref": "GEO-C3D-6",
+        "text": "The same pipe or structure must not be drawn twice in the same place."
+      },
+      "check": {
+        "type": "no_duplicates",
+        "target": {
+          "kind": "NetworkPart"
+        }
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Delete the duplicate copy.",
+        "snapshot": true
+      }
+    },
+    {
+      "id": "GEO-C3D-7",
+      "title": "Duplicate linework",
+      "description": "Lines, arcs and polylines must not be drawn twice on top of each other.",
+      "platform": "civil3D",
+      "category": "Geometry",
+      "severity": "low",
+      "automation": "automated",
+      "status": "approved",
+      "source": {
+        "checklist": "Built-in geometry checks",
+        "ref": "GEO-C3D-7",
+        "text": "Lines, arcs and polylines must not be drawn twice on top of each other."
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "duplicateLinework",
+        "max": 0
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Delete the duplicate (OVERKILL can do it for you, after review).",
+        "snapshot": true
+      }
+    }
+  ]
+}

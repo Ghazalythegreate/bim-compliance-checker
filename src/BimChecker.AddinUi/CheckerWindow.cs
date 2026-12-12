@@ -1,0 +1,506 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Text.Json.Nodes;
+using System.Windows.Forms;
+using BimChecker.Core.Engine;
+using BimChecker.Core.Profiles;
+using BimChecker.Core.Rules;
+
+namespace BimChecker.AddinUi
+{
+    /// <summary>
+    /// The checker window: pick a rule set and project profile, run, review results and findings,
+    /// save the report, or pick findings to show in the model. Read-only: it never changes the model.
+    /// </summary>
+    public sealed class CheckerWindow : Form
+    {
+        private readonly IModelHost _host;
+        private readonly CheckSession _session;
+        private readonly AddinSettings _settings;
+
+        private readonly ComboBox _rules = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 420 };
+        private readonly ComboBox _profile = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 420 };
+        private readonly CheckBox _proposed = new CheckBox { Text = "Include rules not yet approved", AutoSize = true };
+        private readonly CheckBox _geometry = new CheckBox { Text = "Include geometry and connection checks", AutoSize = true, Checked = true };
+        private readonly CheckBox _hidePassed = new CheckBox { Text = "Hide passed and not applicable", AutoSize = true };
+        private readonly Button _run = new Button { Text = "Run check", Width = 110, Height = 30 };
+        private readonly Label _summary = new Label { AutoSize = true, Font = new Font(SystemFonts.MessageBoxFont?.FontFamily ?? FontFamily.GenericSansSerif, 10f, FontStyle.Bold) };
+        private readonly Label _status = new Label { AutoSize = true, ForeColor = Color.DimGray };
+        private readonly DataGridView _results = NewGrid();
+        private readonly DataGridView _findings = NewGrid();
+        private readonly TextBox _detail = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, BackColor = SystemColors.Window };
+        private readonly Button _show = new Button { Text = "Show in model", Width = 120, Height = 28 };
+        private readonly Button _saveReport = new Button { Text = "Save report...", Width = 120, Height = 28 };
+        private readonly Button _saveData = new Button { Text = "Save model data...", Width = 130, Height = 28 };
+        private readonly Button _close = new Button { Text = "Close", Width = 90, Height = 28, DialogResult = DialogResult.Cancel };
+
+        private CheckReport? _report;
+
+        /// <summary>Element ids the user asked to see; the add-in selects and zooms to them after the window closes.</summary>
+        public List<string> ShowRequest { get; } = new List<string>();
+
+        public CheckerWindow(IModelHost host, CheckSession session)
+        {
+            _host = host;
+            _session = session;
+            _settings = AddinSettings.Load();
+
+            Text = $"BIM compliance checker - {host.ModelName} ({host.ProductName})";
+            StartPosition = FormStartPosition.CenterScreen;
+            Size = new Size(1250, 800);
+            MinimumSize = new Size(900, 560);
+            Font = SystemFonts.MessageBoxFont ?? Font;
+            CancelButton = _close;
+            ShowIcon = false;
+
+            BuildLayout();
+            FillPickers();
+
+            _proposed.Checked = _settings.IncludeProposed;
+            _geometry.Checked = _settings.IncludeGeometry;
+            _hidePassed.Checked = _settings.HidePassed;
+            _run.Click += (s, e) => RunCheck();
+            _hidePassed.CheckedChanged += (s, e) => FillResults();
+            _results.SelectionChanged += (s, e) => FillFindings();
+            _show.Click += (s, e) => ShowSelected();
+            _saveReport.Click += (s, e) => SaveReport();
+            _saveData.Click += (s, e) => SaveModelData();
+            _findings.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) ShowSelected(); };
+            FormClosing += (s, e) => RememberChoices();
+
+            // Reopening the window on the same model shows the last check again.
+            if (session.Report is not null && string.Equals(session.ModelPath, host.ModelPath, StringComparison.OrdinalIgnoreCase))
+            {
+                _report = session.Report;
+                FillResults();
+                _status.Text = $"Last check: {_report.RunAt:HH:mm}. Press Run check to check again.";
+            }
+            UpdateButtons();
+        }
+
+        // ---------------- layout ----------------
+
+        private static DataGridView NewGrid()
+        {
+            var g = new DataGridView
+            {
+                Dock = DockStyle.Fill,
+                ReadOnly = true,
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                AllowUserToResizeRows = false,
+                RowHeadersVisible = false,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None,
+                BackgroundColor = SystemColors.Window,
+                BorderStyle = BorderStyle.FixedSingle,
+            };
+            g.DefaultCellStyle.WrapMode = DataGridViewTriState.False;
+            return g;
+        }
+
+        private void BuildLayout()
+        {
+            var top = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 4, Padding = new Padding(8, 8, 8, 0) };
+            top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+
+            var browseRules = new Button { Text = "Browse...", Width = 80 };
+            var browseProfile = new Button { Text = "Browse...", Width = 80 };
+            browseRules.Click += (s, e) => Browse(_rules, "Rule sets (*.rules.json)|*.rules.json|JSON files (*.json)|*.json");
+            browseProfile.Click += (s, e) => Browse(_profile, "Project profiles (*.json)|*.json");
+
+            top.Controls.Add(new Label { Text = "Rule set:", AutoSize = true, Anchor = AnchorStyles.Left }, 0, 0);
+            top.Controls.Add(_rules, 1, 0);
+            top.Controls.Add(browseRules, 2, 0);
+            top.Controls.Add(_run, 3, 0);
+            top.Controls.Add(new Label { Text = "Project profile:", AutoSize = true, Anchor = AnchorStyles.Left }, 0, 1);
+            top.Controls.Add(_profile, 1, 1);
+            top.Controls.Add(browseProfile, 2, 1);
+            var toggles = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = true };
+            toggles.Controls.Add(_geometry);
+            toggles.Controls.Add(_proposed);
+            toggles.Controls.Add(_hidePassed);
+            top.Controls.Add(toggles, 3, 1);
+
+            var summaryRow = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8, 6, 8, 4), FlowDirection = FlowDirection.TopDown };
+            summaryRow.Controls.Add(_summary);
+            summaryRow.Controls.Add(_status);
+
+            _results.Columns.Add("Status", "Result");
+            _results.Columns.Add("Id", "Rule");
+            _results.Columns.Add("Title", "Check");
+            _results.Columns.Add("Message", "Outcome");
+            _results.Columns.Add("Count", "Issues");
+            _results.Columns["Status"].Width = 95;
+            _results.Columns["Id"].Width = 170;
+            _results.Columns["Title"].Width = 380;
+            _results.Columns["Message"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            _results.Columns["Count"].Width = 60;
+
+            _findings.MultiSelect = true;
+            _findings.Columns.Add("Element", "Element");
+            _findings.Columns.Add("Category", "Category");
+            _findings.Columns.Add("Problem", "Problem");
+            _findings.Columns.Add("Found", "Found");
+            _findings.Columns.Add("Suggested", "Suggested fix");
+            _findings.Columns.Add("Id", "Id");
+            _findings.Columns["Element"].Width = 230;
+            _findings.Columns["Category"].Width = 120;
+            _findings.Columns["Problem"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            _findings.Columns["Found"].Width = 200;
+            _findings.Columns["Suggested"].Width = 230;
+            _findings.Columns["Id"].Width = 80;
+
+            var lower = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Vertical };
+            lower.Panel1.Controls.Add(_findings);
+            lower.Panel2.Controls.Add(_detail);
+            Shown += (s, e) => { try { lower.SplitterDistance = (int)(lower.Width * 0.72); } catch (Exception) { } };
+
+            var split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal };
+            split.Panel1.Controls.Add(_results);
+            split.Panel2.Controls.Add(lower);
+            Shown += (s, e) => { try { split.SplitterDistance = (int)(split.Height * 0.55); } catch (Exception) { } };
+
+            var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(8) };
+            buttons.Controls.Add(_close);
+            buttons.Controls.Add(_saveData);
+            buttons.Controls.Add(_saveReport);
+            buttons.Controls.Add(_show);
+            var note = new Label
+            {
+                Text = "Read-only: the checker never changes the model. Double-click a finding to show it.",
+                AutoSize = true,
+                ForeColor = Color.DimGray,
+                Padding = new Padding(0, 7, 30, 0),
+            };
+            buttons.Controls.Add(note);
+
+            var body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(8, 0, 8, 0) };
+            body.Controls.Add(split);
+
+            Controls.Add(body);
+            Controls.Add(buttons);
+            Controls.Add(summaryRow);
+            Controls.Add(top);
+        }
+
+        // ---------------- rule set and profile pickers ----------------
+
+        private sealed class FileChoice
+        {
+            public FileChoice(string path) { Path = path; }
+            public string Path { get; }
+            public override string ToString() => System.IO.Path.GetFileName(Path);
+        }
+
+        private void FillPickers()
+        {
+            var folder = AddinSettings.RulesFolder;
+            var files = Directory.Exists(folder)
+                ? Directory.GetFiles(folder, "*.json", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList()
+                : new List<string>();
+            foreach (var f in files.Where(IsRuleSet)) _rules.Items.Add(new FileChoice(f));
+            _profile.Items.Add("(none)");
+            foreach (var f in files.Where(f => !IsRuleSet(f) && !f.EndsWith(".proposals.json", StringComparison.OrdinalIgnoreCase))) _profile.Items.Add(new FileChoice(f));
+
+            Pick(_rules, _session.RulesPath ?? _settings.RulesPath);
+            if (_rules.SelectedIndex < 0 && _rules.Items.Count > 0) _rules.SelectedIndex = 0;
+            Pick(_profile, _session.ProfilePath ?? _settings.ProfilePath);
+            if (_profile.SelectedIndex < 0) PickMatchingProfile();
+            _rules.SelectedIndexChanged += (s, e) => PickMatchingProfile();
+
+            if (_rules.Items.Count == 0)
+                _status.Text = $"No rule sets found in {folder}. Use Browse to pick a .rules.json file.";
+        }
+
+        private static bool IsRuleSet(string path) => path.EndsWith(".rules.json", StringComparison.OrdinalIgnoreCase);
+
+        private static void Pick(ComboBox box, string? path)
+        {
+            if (string.IsNullOrEmpty(path) || !File.Exists(path)) return;
+            for (int i = 0; i < box.Items.Count; i++)
+                if (box.Items[i] is FileChoice c && string.Equals(c.Path, path, StringComparison.OrdinalIgnoreCase)) { box.SelectedIndex = i; return; }
+            box.SelectedIndex = box.Items.Add(new FileChoice(path!));
+        }
+
+        /// <summary>"ksia-qa.rules.json" goes with "ksia.project-profile.json": same first word.</summary>
+        private void PickMatchingProfile()
+        {
+            if (_rules.SelectedItem is not FileChoice r) { if (_profile.Items.Count > 0) _profile.SelectedIndex = 0; return; }
+            var word = FirstWord(Path.GetFileName(r.Path));
+            for (int i = 0; i < _profile.Items.Count; i++)
+                if (_profile.Items[i] is FileChoice c && FirstWord(Path.GetFileName(c.Path)) == word) { _profile.SelectedIndex = i; return; }
+            if (_profile.SelectedIndex < 0) _profile.SelectedIndex = 0;
+        }
+
+        private static string FirstWord(string name) =>
+            new string(name.TakeWhile(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+
+        private void Browse(ComboBox box, string filter)
+        {
+            using var dlg = new OpenFileDialog { Filter = filter, InitialDirectory = Directory.Exists(AddinSettings.RulesFolder) ? AddinSettings.RulesFolder : "" };
+            if (dlg.ShowDialog(this) == DialogResult.OK) Pick(box, dlg.FileName);
+        }
+
+        private string? RulesPath => (_rules.SelectedItem as FileChoice)?.Path;
+        private string? ProfilePath => (_profile.SelectedItem as FileChoice)?.Path;
+
+        private void RememberChoices()
+        {
+            _settings.RulesPath = RulesPath;
+            _settings.ProfilePath = ProfilePath;
+            _settings.IncludeProposed = _proposed.Checked;
+            _settings.IncludeGeometry = _geometry.Checked;
+            _settings.HidePassed = _hidePassed.Checked;
+            _settings.Save();
+        }
+
+        // ---------------- running ----------------
+
+        private void RunCheck()
+        {
+            if (RulesPath is null) { MessageBox.Show(this, "Pick a rule set first.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+            var started = DateTime.Now;
+            Cursor = Cursors.WaitCursor;
+            _run.Enabled = false;
+            try
+            {
+                SetStatus("Loading the rule set and project profile...");
+                var rules = RuleSetLoader.Load(RulesPath);
+                if (_geometry.Checked) rules = BuiltInRules.WithGeometry(rules);
+                var profile = ProfilePath is null ? new ProjectProfile(new JsonObject()) : ProjectProfile.Load(ProfilePath);
+                var parameters = RuleNeeds.ParameterNames(rules, profile);
+                var tolerances = GeometryTolerances.From(profile);
+
+                SetStatus("Reading the model...");
+                var model = _host.ReadModel(parameters, tolerances, SetStatus);
+                model.Tolerances = new Dictionary<string, double>(tolerances);
+                var readSeconds = (DateTime.Now - started).TotalSeconds;
+
+                SetStatus("Checking...");
+                var runner = new CheckRunner(rules, profile, new CheckOptions { IncludeProposed = _proposed.Checked });
+                _report = runner.Run(model, ProfilePath is null ? null : Path.GetFileNameWithoutExtension(ProfilePath));
+
+                _session.Report = _report;
+                _session.ModelPath = _host.ModelPath;
+                _session.RulesPath = RulesPath;
+                _session.ProfilePath = ProfilePath;
+                RememberChoices();
+
+                FillResults();
+                var total = (DateTime.Now - started).TotalSeconds;
+                SetStatus($"Checked {model.Elements.Count:N0} elements in {total:0.#} s (reading the model {readSeconds:0.#} s)."
+                          + (model.ReadNotes.Count > 0 ? $"  {model.ReadNotes.Count} note(s) on what could not be read: see the report." : ""));
+                AddinSettings.Log($"{_host.ProductName} | {_host.ModelName} | {Path.GetFileName(RulesPath)} | {model.Elements.Count} elements | {total:0.0}s");
+            }
+            catch (Exception ex)
+            {
+                AddinSettings.Log($"ERROR {_host.ProductName} | {_host.ModelName} | {ex}");
+                SetStatus("The check stopped with an error.");
+                MessageBox.Show(this,
+                    "The check stopped with an error:\n\n" + ex.Message +
+                    "\n\nThe details are in " + Path.Combine(AddinSettings.Folder, "log.txt") + ". Please send that file to support.",
+                    Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                Cursor = Cursors.Default;
+                _run.Enabled = true;
+                UpdateButtons();
+            }
+        }
+
+        private void SetStatus(string text)
+        {
+            _status.Text = text;
+            _status.Refresh();
+        }
+
+        // ---------------- results ----------------
+
+        private static Color Colour(ResultStatus s) => s switch
+        {
+            ResultStatus.Pass => Color.FromArgb(220, 242, 222),
+            ResultStatus.Fail => Color.FromArgb(250, 214, 210),
+            ResultStatus.Review => Color.FromArgb(255, 236, 196),
+            ResultStatus.NotChecked => Color.FromArgb(232, 232, 232),
+            ResultStatus.Manual => Color.FromArgb(222, 232, 250),
+            _ => SystemColors.Window,
+        };
+
+        private void FillResults()
+        {
+            _results.Rows.Clear();
+            _findings.Rows.Clear();
+            _detail.Text = "";
+            if (_report is null) { _summary.Text = ""; return; }
+
+            var r = _report;
+            var score = r.Score is { } sc ? $"Score {sc:0.#}%   " : "";
+            _summary.Text = $"{score}Pass {r.Count(ResultStatus.Pass)}   Fail {r.Count(ResultStatus.Fail)}   Review {r.Count(ResultStatus.Review)}   " +
+                            $"Not checked {r.Count(ResultStatus.NotChecked)}   Manual {r.Count(ResultStatus.Manual)}   Not applicable {r.Count(ResultStatus.NotApplicable)}";
+
+            foreach (var res in HtmlReport.Order(r.Results))
+            {
+                if (_hidePassed.Checked && res.Status is ResultStatus.Pass or ResultStatus.NotApplicable) continue;
+                var title = res.Rule.Title + (res.Rule.Status == RuleStatus.Proposed ? "  (not yet approved)" : "");
+                var issues = res.FailCount > 0 ? res.FailCount.ToString() : res.Findings.Count > 0 ? res.Findings.Count.ToString() : "";
+                int i = _results.Rows.Add(HtmlReport.Label(res.Status), res.Rule.Id, title, res.Message, issues);
+                _results.Rows[i].Tag = res;
+                _results.Rows[i].Cells[0].Style.BackColor = Colour(res.Status);
+            }
+            if (_results.Rows.Count > 0) _results.Rows[0].Selected = true;
+            FillFindings();
+        }
+
+        private RuleResult? SelectedResult =>
+            _results.SelectedRows.Count > 0 ? _results.SelectedRows[0].Tag as RuleResult : null;
+
+        private void FillFindings()
+        {
+            _findings.Rows.Clear();
+            var res = SelectedResult;
+            if (res is null) { _detail.Text = ""; UpdateButtons(); return; }
+            foreach (var f in res.Findings)
+            {
+                int i = _findings.Rows.Add(f.ElementName ?? "(model)", f.Category ?? "", f.Problem, f.Found ?? "", f.Suggested ?? "", f.ElementId ?? "");
+                _findings.Rows[i].Tag = f;
+            }
+            _findings.ClearSelection();
+
+            var rule = res.Rule;
+            var lines = new List<string>
+            {
+                rule.Id + "  " + rule.Title,
+                "",
+                "Outcome: " + res.Message,
+            };
+            if (!string.IsNullOrEmpty(res.Expected)) { lines.Add(""); lines.Add("Expected: " + res.Expected); }
+            if (!string.IsNullOrEmpty(res.FixInstruction)) { lines.Add(""); lines.Add("How to fix: " + res.FixInstruction); }
+            if (res.FailCount > res.Findings.Count && res.Findings.Count > 0) { lines.Add(""); lines.Add($"Showing the first {res.Findings.Count} of {res.FailCount}."); }
+            lines.Add("");
+            lines.Add($"Source: {rule.Source.Checklist}{(rule.Source.Ref is null ? "" : " " + rule.Source.Ref)}");
+            lines.Add(rule.Source.Text);
+            if (rule.Status == RuleStatus.Proposed) { lines.Add(""); lines.Add("This rule is not yet approved in the review sheet."); }
+            _detail.Text = string.Join(Environment.NewLine, lines);
+            UpdateButtons();
+        }
+
+        private void UpdateButtons()
+        {
+            _saveReport.Enabled = _report is not null;
+            _saveData.Enabled = _report is not null;
+            _show.Enabled = SelectedResult?.Findings.Any(f => !string.IsNullOrEmpty(f.ElementId)) ?? false;
+        }
+
+        // ---------------- actions ----------------
+
+        private void ShowSelected()
+        {
+            var res = SelectedResult;
+            if (res is null) return;
+            var picked = _findings.SelectedRows.Cast<DataGridViewRow>().Select(r => r.Tag).OfType<Finding>().ToList();
+            var source = picked.Count > 0 ? picked : res.Findings;
+            ShowRequest.Clear();
+            ShowRequest.AddRange(source.Select(f => f.ElementId ?? "").Where(id => id.Length > 0).Distinct());
+            if (ShowRequest.Count == 0) return;
+            DialogResult = DialogResult.OK;
+            Close();
+        }
+
+        private string DefaultName(string what) =>
+            $"{Path.GetFileNameWithoutExtension(_host.ModelName)} - {what} {DateTime.Now:yyyy-MM-dd HHmm}";
+
+        private void SaveReport()
+        {
+            if (_report is null) return;
+            using var dlg = new SaveFileDialog
+            {
+                Filter = "Web page report (*.html)|*.html|Spreadsheet (*.csv)|*.csv",
+                FileName = Safe(DefaultName("check")),
+                InitialDirectory = ReportFolder(),
+            };
+            if (dlg.ShowDialog(this) != DialogResult.OK) return;
+            try
+            {
+                var csv = dlg.FileName.EndsWith(".csv", StringComparison.OrdinalIgnoreCase);
+                if (!csv) AddSnapshots();
+                File.WriteAllText(dlg.FileName, csv ? HtmlReport.Csv(_report) : HtmlReport.Build(_report), new System.Text.UTF8Encoding(true));
+                if (!csv) Process.Start(new ProcessStartInfo(dlg.FileName) { UseShellExecute = true });
+                SetStatus("Report saved: " + dlg.FileName);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Could not save the report: " + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        /// <summary>Most pictures put in one report (each takes a moment to make).</summary>
+        private const int MaxSnapshots = 60;
+
+        /// <summary>Adds a picture to each finding whose rule asks for one (geometry problems), up to <see cref="MaxSnapshots"/>.</summary>
+        private void AddSnapshots()
+        {
+            if (_report is null) return;
+            var wanted = _report.Results
+                .Where(r => r.Rule.Fix?.Snapshot == true && r.Status is ResultStatus.Fail or ResultStatus.Review)
+                .SelectMany(r => r.Findings)
+                .Where(f => !string.IsNullOrEmpty(f.ElementId) && f.Image is null)
+                .Take(MaxSnapshots)
+                .ToList();
+            if (wanted.Count == 0) return;
+            Cursor = Cursors.WaitCursor;
+            try
+            {
+                SetStatus($"Making {wanted.Count} snapshot picture(s) for the report...");
+                var pictures = _host.Snapshots(wanted.Select(f => f.ElementId!).Distinct().ToList(), SetStatus);
+                foreach (var f in wanted)
+                    if (pictures.TryGetValue(f.ElementId!, out var png) && png.Length > 0)
+                        f.Image = "data:image/png;base64," + Convert.ToBase64String(png);
+            }
+            catch (Exception ex)
+            {
+                AddinSettings.Log("Snapshots: " + ex);
+                SetStatus("Snapshots could not be made: " + ex.Message);
+            }
+            finally { Cursor = Cursors.Default; }
+        }
+
+        private void SaveModelData()
+        {
+            if (_report is null) return;
+            using var dlg = new SaveFileDialog
+            {
+                Filter = "Model data (*.json)|*.json",
+                FileName = Safe(DefaultName("model data")),
+                InitialDirectory = ReportFolder(),
+            };
+            if (dlg.ShowDialog(this) != DialogResult.OK) return;
+            try
+            {
+                File.WriteAllText(dlg.FileName, _report.Model.ToJson());
+                SetStatus("Model data saved: " + dlg.FileName);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Could not save the model data: " + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        private string ReportFolder()
+        {
+            var dir = string.IsNullOrEmpty(_host.ModelPath) ? null : Path.GetDirectoryName(_host.ModelPath);
+            return dir is not null && Directory.Exists(dir) ? dir : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        }
+
+        private static string Safe(string name) =>
+            new string(name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c).ToArray());
+    }
+}

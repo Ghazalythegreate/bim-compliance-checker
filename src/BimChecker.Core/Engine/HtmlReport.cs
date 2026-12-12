@@ -16,7 +16,7 @@ public static class HtmlReport
           .Append(".tile{border:1px solid #d9e2ec;border-radius:6px;padding:8px 14px;min-width:90px}.tile b{display:block;font-size:20px}")
           .Append("table{border-collapse:collapse;width:100%;font-size:13px;margin-bottom:6px}th,td{border-bottom:1px solid #e4e7eb;padding:5px 6px;text-align:left;vertical-align:top}")
           .Append("th{background:#f5f7fa}.s{font-weight:600;white-space:nowrap}.Pass{color:#1f7a3a}.Fail{color:#b42318}.Review{color:#b54708}.NotChecked{color:#52606d}.NotApplicable{color:#9aa5b1}.Manual{color:#3e4c59}")
-          .Append("details{margin:0 0 8px 0}summary{cursor:pointer}.sug{color:#1f5fa8;font-family:Consolas,monospace}.src{color:#7b8794;font-size:12px}")
+          .Append("details{margin:0 0 8px 0}summary{cursor:pointer}.sug{color:#1f5fa8;font-family:Consolas,monospace}.src{color:#7b8794;font-size:12px}.snap{max-width:520px;border:1px solid #ccc;margin:4px 0}")
           .Append("</style></head><body>");
         sb.Append("<h1>BIM compliance check: ").Append(H(report.Model.FileName)).Append("</h1>");
         sb.Append("<div class=\"meta\">Rules: ").Append(H(report.RuleSetName));
@@ -45,8 +45,12 @@ public static class HtmlReport
                 if (!string.IsNullOrEmpty(r.FixInstruction)) sb.Append(" · Fix: ").Append(H(r.FixInstruction));
                 sb.Append("</summary><table><tr><th>Element</th><th>Id</th><th>Problem</th><th>Suggested fix</th></tr>");
                 foreach (var f in r.Findings)
+                {
                     sb.Append("<tr><td>").Append(H(f.ElementName)).Append("</td><td>").Append(H(f.ElementId)).Append("</td><td>").Append(H(f.Problem))
                       .Append("</td><td class=\"sug\">").Append(H(f.Suggested)).Append("</td></tr>");
+                    if (f.Image is { Length: > 0 } img && img.StartsWith("data:image/", StringComparison.Ordinal))
+                        sb.Append("<tr><td colspan=\"4\"><img class=\"snap\" alt=\"snapshot\" src=\"").Append(img).Append("\"></td></tr>");
+                }
                 sb.Append("</table></details>");
             }
             sb.Append("</td></tr>");
@@ -57,6 +61,14 @@ public static class HtmlReport
             sb.Append("<h3>Notes from reading the model</h3><ul>");
             foreach (var n in report.Model.ReadNotes) sb.Append("<li>").Append(H(n)).Append("</li>");
             sb.Append("</ul>");
+        }
+        if (report.Model.Tolerances is { Count: > 0 } tol)
+        {
+            sb.Append("<h3>Geometry tolerances used</h3><ul>");
+            foreach (var kv in tol)
+                sb.Append("<li>").Append(H(kv.Key)).Append(" = ").Append(kv.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                  .Append(": ").Append(H(GeometryTolerances.Meaning(kv.Key))).Append("</li>");
+            sb.Append("<li>Set geometry.&lt;name&gt; in the project profile to use the BEP's value instead.</li></ul>");
         }
         sb.Append("</body></html>");
         return sb.ToString();

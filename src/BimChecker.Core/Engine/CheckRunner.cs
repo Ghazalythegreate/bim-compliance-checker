@@ -400,7 +400,11 @@ public sealed class CheckRunner
         r.CheckedCount = items.Count;
         if (items.Count <= max) { Set(r, ResultStatus.Pass, $"{items.Count} {c.Collection} (limit {max})."); return; }
         foreach (var i in items.Take(_options.MaxFindingsPerRule))
-            r.Findings.Add(new Finding { ElementId = i.Id, ElementName = i.Name, Problem = i.Name, FixType = rule.Fix?.Type });
+            r.Findings.Add(new Finding
+            {
+                ElementId = i.Id, ElementName = i.ElementName ?? i.Name, Category = i.Category, Problem = i.Name,
+                Suggested = i.Suggested, FixType = rule.Fix?.Type,
+            });
         r.FailCount = items.Count;
         Set(r, ResultStatus.Fail, $"{items.Count} {c.Collection}; the limit is {max}.");
     }

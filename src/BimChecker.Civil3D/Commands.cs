@@ -1,0 +1,110 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.EditorInput;
+using Autodesk.AutoCAD.Geometry;
+using Autodesk.AutoCAD.Runtime;
+using BimChecker.AddinUi;
+using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
+
+[assembly: ExtensionApplication(typeof(BimChecker.Civil3D.Plugin))]
+[assembly: CommandClass(typeof(BimChecker.Civil3D.Commands))]
+
+namespace BimChecker.Civil3D
+{
+    public sealed class Plugin : IExtensionApplication
+    {
+        public void Initialize()
+        {
+            DependencyResolver.Register(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? "");
+            try
+            {
+                AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nBIM compliance checker loaded. Type BIMCHECK to check this drawing.\n");
+            }
+            catch (System.Exception) { }
+        }
+
+        public void Terminate() { }
+    }
+
+    public sealed class Commands
+    {
+        /// <summary>Last check per Civil 3D session, so reopening the window shows it again.</summary>
+        private static readonly CheckSession Session = new CheckSession();
+
+        /// <summary>Opens the checker window on the active drawing. Read-only: nothing in the drawing is changed.</summary>
+        [CommandMethod("BIMCHECK", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
+        public void BimCheck()
+        {
+            var doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (doc is null) return;
+            try
+            {
+                System.Windows.Forms.Application.EnableVisualStyles();
+                var host = new Civil3DModelHost(doc);
+                using var window = new CheckerWindow(host, Session);
+                var result = AcApp.ShowModalDialog(window);
+                if (result == System.Windows.Forms.DialogResult.OK && window.ShowRequest.Count > 0) Show(doc, window.ShowRequest);
+            }
+            catch (System.Exception ex)
+            {
+                AddinSettings.Log("Civil 3D command: " + ex);
+                doc.Editor.WriteMessage("\nBIM compliance checker stopped with an error: " + ex.Message + "\n");
+            }
+        }
+
+        /// <summary>Selects the objects (ids are handles) and zooms to them.</summary>
+        private static void Show(Autodesk.AutoCAD.ApplicationServices.Document doc, IEnumerable<string> handles)
+        {
+            var db = doc.Database;
+            var ids = new List<ObjectId>();
+            Extents3d? extents = null;
+            using (var tr = db.TransactionManager.StartOpenCloseTransaction())
+            {
+                foreach (var h in handles)
+                {
+                    if (!long.TryParse(h, System.Globalization.NumberStyles.HexNumber, null, out var value)) continue;
+                    if (!db.TryGetObjectId(new Handle(value), out var id) || id.IsErased) continue;
+                    if (tr.GetObject(id, OpenMode.ForRead) is not Entity e) continue;
+                    ids.Add(id);
+                    try
+                    {
+                        var x = e.GeometricExtents;
+                        if (extents is null) extents = x;
+                        else { var t = extents.Value; t.AddExtents(x); extents = t; }
+                    }
+                    catch (System.Exception) { }
+                }
+                tr.Commit();
+            }
+            if (ids.Count == 0)
+            {
+                doc.Editor.WriteMessage("\nThese items are not drawing objects that can be shown (for example layers or settings).\n");
+                return;
+            }
+            if (extents is { } ex) Zoom(doc.Editor, ex);
+            doc.Editor.SetImpliedSelection(ids.ToArray());
+            doc.Editor.WriteMessage($"\n{ids.Count} object(s) selected by the BIM compliance checker.\n");
+        }
+
+        private static void Zoom(Editor ed, Extents3d ex)
+        {
+            using var view = ed.GetCurrentView();
+            var min = ex.MinPoint; var max = ex.MaxPoint;
+            var w = Math.Max(max.X - min.X, 1.0) * 1.6;
+            var h = Math.Max(max.Y - min.Y, 1.0) * 1.6;
+            var ratio = view.Width / view.Height;
+            if (w / h > ratio) h = w / ratio; else w = h * ratio;
+            view.Target = Point3d.Origin;
+            view.ViewDirection = Vector3d.ZAxis;
+            view.ViewTwist = 0;
+            view.CenterPoint = new Point2d((min.X + max.X) / 2, (min.Y + max.Y) / 2);
+            view.Width = w;
+            view.Height = h;
+            ed.SetCurrentView(view);
+        }
+    }
+}

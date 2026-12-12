@@ -35,6 +35,8 @@ public sealed class Finding
     public string? FixType { get; set; }
     /// <summary>Property the fix writes (for rename: "Name"; for set_property: the parameter).</summary>
     public string? FixProperty { get; set; }
+    /// <summary>Snapshot picture of the problem (PNG as a data: URI), added when the report is saved.</summary>
+    public string? Image { get; set; }
 }
 
 public sealed class RuleResult

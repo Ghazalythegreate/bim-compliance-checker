@@ -1,4 +1,4 @@
-#if NETSTANDARD2_0
+#if NETSTANDARD2_0 || NETFRAMEWORK
 // Compiler support types missing from netstandard2.0, so Core can use records, init and required members
 // and still load inside Revit / Civil 3D 2024 (.NET Framework 4.8).
 namespace System.Runtime.CompilerServices

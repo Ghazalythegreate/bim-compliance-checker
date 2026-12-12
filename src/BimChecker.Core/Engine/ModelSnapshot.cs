@@ -57,6 +57,9 @@ public sealed class ModelSnapshot
         return m;
     }
 
+    /// <summary>Tolerances the add-in used for the geometry checks (from the project profile or the defaults).</summary>
+    public Dictionary<string, double>? Tolerances { get; set; }
+
     public void Add(string collection, string name, string? id = null)
     {
         if (!Collections.TryGetValue(collection, out var list)) Collections[collection] = list = [];
@@ -73,8 +76,14 @@ public sealed class ModelSnapshot
 
 public sealed class SnapshotItem
 {
+    /// <summary>The item's name, or for a problem list (open connectors, invert jumps...) the problem in plain words.</summary>
     public string Name { get; set; } = "";
     public string? Id { get; set; }
+    /// <summary>Element the problem is on, when Name describes a problem.</summary>
+    public string? ElementName { get; set; }
+    public string? Category { get; set; }
+    /// <summary>Suggested fix, when the add-in can work one out (e.g. "Connect to MH-12", "Set start invert to 12.345").</summary>
+    public string? Suggested { get; set; }
 }
 
 public sealed class SnapshotElement

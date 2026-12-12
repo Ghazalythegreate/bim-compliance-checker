@@ -14,8 +14,8 @@ Nothing changes in a model, and no rule is used, until a person approves it.
 | Step | What | Status |
 |---|---|---|
 | 1 | **Checklists to rules**: rule format, project profile (BEP values), Excel checklist reader, Claude-assisted importer, Excel review sheet | Done |
-| 1b | **Read the client's standards**: BEP, EIR, naming standard, LOIN (Word, Excel, PDF) → cited profile values, naming schemes, gap report | **Done (this commit)** |
-| 2 | **Checker add-ins** for Revit and Civil 3D on one shared rule engine: model snapshot, findings, suggested fixes, highlighted snapshots | Next |
+| 1b | **Read the client's standards**: BEP, EIR, naming standard, LOIN (Word, Excel, PDF) → cited profile values, naming schemes, gap report | Done |
+| 2 | **Checker add-ins** for Revit and Civil 3D on one shared rule engine: model snapshot, findings, suggested fixes, geometry and connection checks, highlighted snapshots | **First test version** |
 | 3 | **Review, fix, report**: review window (approve / reject findings), apply approved naming and parameter fixes, Excel report and HTML dashboard | |
 | 4 | **Visual checks and installer**: views, sheets, title blocks, layer display; one Windows installer | |
 
@@ -130,6 +130,10 @@ The `*.proposals.json` files are the saved proposals, rebuilt by `tools/*.py`.
 src/BimChecker.Core       rule model, profile, validation (no dependencies; will load inside Revit / Civil 3D)
 src/BimChecker.Importer   Excel reader, Claude proposer, review workbook (stays outside the add-ins)
 src/BimChecker.Cli        bimcheck command line
+src/BimChecker.AddinUi    checker window shared by both add-ins (WinForms, net48 + net8.0-windows)
+src/BimChecker.Revit      Revit 2024/2025/2026 add-in: reads the model, MEP connections, snapshots
+src/BimChecker.Civil3D    Civil 3D 2024/2025/2026 add-in: reads the drawing, networks, property sets, snapshots
+tools/build-addins.sh     builds all six add-ins and the installer zip (tools/installer)
 tests/BimChecker.Tests    xUnit tests with synthetic checklists
 rulesets/samples          model QA rule sets, review sheets, profiles
 rulesets/template-specs   template specifications (build + verify DWT/RTE)
@@ -137,3 +141,28 @@ docs/                     rule format
 ```
 
 Client checklists and models are not stored in this repository.
+
+## The add-ins (step 2)
+
+The add-ins only read the model: each fills a `ModelSnapshot` (document values, named collections, elements with
+the parameters the rules ask for), and the same `CheckRunner` checks it in Revit, Civil 3D, the tests and `bimcheck check`.
+Built-in geometry rules (`src/BimChecker.Core/BuiltIn/geometry.rules.json`) run with every client rule set:
+
+| Revit | Civil 3D |
+|---|---|
+| Open MEP connectors | Pipes with no structure at an end |
+| Connectors touching but not connected | Pipe ends at a structure they are not attached to |
+| Connected parts with different size or system | Invert jumps at structures |
+| Duplicate / overlapping instances | Backfalls, flat pipes, slope jumps |
+| | Pressure parts not joined |
+| | Duplicate pipes, structures and linework |
+
+Tolerances come from `geometry.*` in the project profile, or the defaults in `GeometryTolerances`. Findings of rules with
+`fix.snapshot` get a picture in the HTML report: Revit uses a temporary section-boxed 3D view with the element in red
+(made in a transaction group that is rolled back), Civil 3D an off-screen plan view with a red ring.
+
+Build (needs the full .NET 8 SDK with the Windows desktop targets):
+
+```
+tools/build-addins.sh out/ rulesets/samples/ksia-qa.rules.json <profile.json> ...
+```
