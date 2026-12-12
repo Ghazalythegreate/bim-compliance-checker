@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIM Agent</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--line:#e3e6ea;--text:#1d2630;--muted:#66717d;--accent:#1f5fa8;--accent-soft:#e8f0fa;--ok:#1f7a3a;--ok-soft:#e5f4e8;--bad:#b42318;--bad-soft:#fde8e6;--warn:#b54708;--radius:10px}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--text);background:var(--bg);display:flex;flex-direction:column}
+button{font:inherit;cursor:pointer}
+header{display:flex;align-items:center;gap:14px;padding:10px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:16px;margin:0;font-weight:650;letter-spacing:.2px}
+header .sub{color:var(--muted);font-size:12px}
+header .spacer{flex:1}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 12px;color:var(--text)}
+.btn:hover{border-color:#c5cbd3}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:disabled{opacity:.5;cursor:default}
+.btn.danger{color:var(--bad)}
+.btn.small{padding:3px 9px;font-size:12px}
+main{flex:1;display:flex;min-height:0}
+aside{width:290px;flex:none;border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+.drop{margin:12px;border:1.5px dashed #c5cbd3;border-radius:var(--radius);padding:14px;text-align:center;color:var(--muted);font-size:13px;cursor:pointer}
+.drop:hover,.drop.over{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.files{overflow:auto;padding:0 12px 12px;flex:1}
+.files h3{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:14px 0 4px;display:flex;justify-content:space-between;align-items:center}
+.files h3 a{font-weight:400;text-transform:none;letter-spacing:0;color:var(--accent);cursor:pointer}
+.file{display:block;padding:4px 6px;border-radius:6px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text);text-decoration:none}
+.file:hover{background:var(--bg)}
+.file .k{color:var(--muted);font-size:11px;margin-left:4px}
+.empty{color:var(--muted);font-size:12px;padding:2px 6px}
+.chatcol{flex:1;display:flex;flex-direction:column;min-width:0}
+#chat{flex:1;overflow:auto;padding:22px 0 10px}
+.wrap{max-width:860px;margin:0 auto;padding:0 22px}
+.msg{margin:0 0 14px}
+.msg.user{display:flex;justify-content:flex-end}
+.msg.user .bubble{background:var(--accent);color:#fff;border-radius:14px 14px 4px 14px;padding:8px 14px;max-width:75%;white-space:pre-wrap}
+.msg.agent .body{background:var(--panel);border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:10px 16px}
+.body p{margin:6px 0}.body ul,.body ol{margin:6px 0;padding-left:22px}.body h1,.body h2,.body h3,.body h4{font-size:15px;margin:12px 0 6px}
+.body table{border-collapse:collapse;margin:8px 0;font-size:13px;display:block;overflow:auto}
+.body th,.body td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}.body th{background:var(--bg)}
+.body code{background:var(--bg);border-radius:4px;padding:0 4px;font-size:12.5px}
+.act{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;margin:0 0 6px 4px}
+.act .dot{width:14px;height:14px;flex:none;border-radius:50%;border:2px solid #c5cbd3;border-top-color:var(--accent);animation:spin .8s linear infinite}
+.act.done .dot{animation:none;border:none;background:var(--ok-soft);position:relative}
+.act.done .dot::after{content:"✓";position:absolute;inset:0;font-size:10px;line-height:14px;text-align:center;color:var(--ok)}
+.act.fail .dot{animation:none;border:none;background:var(--bad-soft)}
+.act .err{color:var(--bad)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.notice{color:var(--muted);font-size:13px;text-align:center;margin:8px 0 14px}
+.error{background:var(--bad-soft);color:var(--bad);border-radius:8px;padding:8px 12px;margin:0 0 14px}
+.pics{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+.pics figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px;width:260px}
+.pics img{width:100%;border-radius:4px;cursor:zoom-in}
+.pics figcaption{font-size:12px;color:var(--muted);margin-top:4px}
+.pcap{font-size:13px;color:var(--muted);margin:0 0 6px 2px}
+.card{background:var(--panel);border:1.5px solid var(--accent);border-radius:var(--radius);margin:0 0 14px;overflow:hidden}
+.card.answered{border-color:var(--line)}
+.card .head{padding:10px 16px;background:var(--accent-soft);display:flex;gap:10px;align-items:baseline}
+.card.answered .head{background:var(--bg)}
+.card .head b{font-size:14.5px}
+.card .head .tag{margin-left:auto;font-size:12px;color:var(--accent);white-space:nowrap}
+.card .intro{padding:8px 16px 0;color:#3a4652}
+.card .items{max-height:420px;overflow:auto;padding:6px 8px}
+.item{display:grid;grid-template-columns:24px 1fr auto;gap:4px 8px;padding:8px;border-bottom:1px solid var(--line);align-items:start}
+.item:last-child{border-bottom:none}
+.item input[type=checkbox]{margin-top:3px;width:16px;height:16px}
+.item .lbl{font-weight:600;font-size:13.5px}
+.item .det{color:var(--muted);font-size:12.5px}
+.item .chg{font-size:13px;margin-top:2px}
+.item .chg .from{color:var(--bad);text-decoration:line-through;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+.item .chg .to{color:var(--ok);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;font-weight:600}
+.item img{width:110px;border:1px solid var(--line);border-radius:4px;cursor:zoom-in}
+.item .note{grid-column:2/4;display:none}
+.item.off .note{display:block}
+.item .note input{width:100%;border:1px solid var(--line);border-radius:6px;padding:4px 8px;font:inherit;font-size:12.5px}
+.item.off{background:#fafafa}.item.off .lbl{color:var(--muted)}
+.item .res{font-size:11.5px;font-weight:600;margin-left:6px;padding:1px 7px;border-radius:9px}
+.item .res.y{color:var(--ok);background:var(--ok-soft)}.item .res.n{color:var(--bad);background:var(--bad-soft)}
+.card .foot{display:flex;gap:8px;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}
+.card .foot .count{color:var(--muted);font-size:12.5px;margin-right:auto}
+.filechip{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:0 8px 14px 0;text-decoration:none;color:var(--text)}
+.filechip:hover{border-color:var(--accent)}
+.filechip .ic{font-size:18px}
+.filechip small{display:block;color:var(--muted);font-size:11.5px}
+.composer{border-top:1px solid var(--line);background:var(--panel);padding:12px 0}
+.composer .row{display:flex;gap:10px;align-items:flex-end}
+textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;min-height:42px;max-height:180px;outline:none}
+textarea:focus{border-color:var(--accent)}
+.hint{color:var(--muted);font-size:12px;margin-top:6px}
+.welcome{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 22px;margin-bottom:16px}
+.welcome h2{margin:0 0 6px;font-size:17px}
+.welcome ol{margin:6px 0;padding-left:20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:16px;padding:5px 12px;font-size:13px}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.banner{background:#fff6e5;border-bottom:1px solid #f3d9a4;color:#7a4b00;padding:8px 18px;font-size:13px}
+.banner a{color:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
+dialog{border:none;border-radius:12px;padding:0;width:min(520px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog .in{padding:20px 22px}
+dialog h2{margin:0 0 10px;font-size:17px}
+dialog label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+dialog input[type=text],dialog input[type=password]{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
+dialog .muted{color:var(--muted);font-size:12.5px}
+dialog .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+#zoom{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:9;cursor:zoom-out}
+#zoom img{max-width:92vw;max-height:92vh;border-radius:6px;background:#fff}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>BIM Agent</h1><div class="sub" id="sub">Quality checks for Revit and Civil 3D models</div></div>
+  <div class="spacer"></div>
+  <span class="sub" id="cost" title="Approximate Claude cost of this conversation"></span>
+  <button class="btn" id="newChat" title="Start a new conversation">New chat</button>
+  <button class="btn" id="openFolder" title="Open the BIM Agent folder">Folder</button>
+  <button class="btn" id="settingsBtn">Settings</button>
+</header>
+<div class="banner" id="keyBanner" hidden>To start, add your Claude API key in <a id="bannerSettings">Settings</a>. You can look around without it.</div>
+<main>
+  <aside>
+    <div class="drop" id="drop">Drop files here<br><small>model packages (.bimpkg), client documents and checklists</small></div>
+    <input type="file" id="picker" multiple hidden>
+    <div class="files" id="files"></div>
+  </aside>
+  <div class="chatcol">
+    <div id="chat"><div class="wrap" id="stream"></div></div>
+    <div class="composer"><div class="wrap">
+      <div class="row">
+        <textarea id="input" rows="1" placeholder="Ask the agent, e.g. QC the storm package for KSIA, workflow 1"></textarea>
+        <button class="btn primary" id="send">Send</button>
+        <button class="btn danger" id="stop" hidden>Stop</button>
+      </div>
+      <div class="hint">The agent reads and checks freely. Anything that changes a rule set, a project value or a model needs your approval on a card.</div>
+    </div></div>
+  </div>
+</main>
+
+<dialog id="settings"><div class="in">
+  <h2>Settings</h2>
+  <label for="apiKey">Claude API key</label>
+  <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off">
+  <div class="muted" id="keyNow"></div>
+  <div class="muted" style="margin-top:6px">Create a key at platform.claude.com (Settings, API keys). It is stored only on this computer, in the BIM Agent folder.</div>
+  <label for="model">Model</label>
+  <input type="text" id="model" placeholder="claude-opus-5-5">
+  <div class="muted">Leave as is unless you have a reason to change it.</div>
+  <div class="actions"><button class="btn" id="cancelSettings">Cancel</button><button class="btn primary" id="saveSettings">Save</button></div>
+</div></dialog>
+<div id="zoom"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const stream = $('#stream'), chat = $('#chat'), input = $('#input');
+let lastSeq = 0, busy = false, state = {};
+const activities = {};
+
+// ---------- helpers ----------
+function esc(s){return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function el(tag, cls, html){const e=document.createElement(tag); if(cls) e.className=cls; if(html!==undefined) e.innerHTML=html; return e}
+function nearBottom(){return chat.scrollHeight - chat.scrollTop - chat.clientHeight < 160}
+function add(node){const stick = nearBottom(); stream.appendChild(node); if(stick) chat.scrollTop = chat.scrollHeight}
+function fileUrl(path, download){return '/api/file?path=' + encodeURIComponent(path) + (download ? '&download=true' : '')}
+async function post(url, body){const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body ?? {})}); return r}
+
+// Small, safe markdown: headings, bold, italic, code, links, lists, tables, paragraphs.
+function inline(s){
+  s = esc(s);
+  s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+  s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>');
+  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  return s;
+}
+function md(text){
+  const lines = text.replace(/\r/g,'').split('\n'); let out = '', i = 0;
+  while(i < lines.length){
+    const l = lines[i];
+    if(/^\s*$/.test(l)){i++; continue}
+    let m;
+    if((m = l.match(/^(#{1,4})\s+(.*)/))){out += `<h${m[1].length+1}>${inline(m[2])}</h${m[1].length+1}>`; i++; continue}
+    if(/^\s*\|.*\|\s*$/.test(l) && i+1 < lines.length && /^\s*\|?\s*:?-{2,}/.test(lines[i+1])){
+      const cells = r => r.trim().replace(/^\||\|$/g,'').split('|').map(c => inline(c.trim()));
+      out += '<table><tr>' + cells(l).map(c => `<th>${c}</th>`).join('') + '</tr>'; i += 2;
+      while(i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])){out += '<tr>' + cells(lines[i]).map(c => `<td>${c}</td>`).join('') + '</tr>'; i++}
+      out += '</table>'; continue;
+    }
+    if(/^\s*([-*]|\d+[.)])\s+/.test(l)){
+      const ordered = /^\s*\d/.test(l); out += ordered ? '<ol>' : '<ul>';
+      while(i < lines.length && /^\s*([-*]|\d+[.)])\s+/.test(lines[i])){out += '<li>' + inline(lines[i].replace(/^\s*([-*]|\d+[.)])\s+/,'')) + '</li>'; i++}
+      out += ordered ? '</ol>' : '</ul>'; continue;
+    }
+    let para = [];
+    while(i < lines.length && !/^\s*$/.test(lines[i]) && !/^(#{1,4})\s/.test(lines[i]) && !/^\s*([-*]|\d+[.)])\s+/.test(lines[i]) && !/^\s*\|.*\|\s*$/.test(lines[i])){para.push(lines[i]); i++}
+    if(para.length) out += '<p>' + para.map(inline).join('<br>') + '</p>'; else i++;
+  }
+  return out;
+}
+
+// ---------- events from the agent ----------
+function render(e){
+  const d = e.data;
+  switch(e.type){
+    case 'reset': stream.innerHTML = ''; welcome(); break;
+    case 'user': { const w = el('div','msg user'); w.appendChild(el('div','bubble', esc(d.text))); add(w); $('.welcome')?.remove(); break }
+    case 'assistant': { const w = el('div','msg agent'); w.appendChild(el('div','body', md(d.text))); add(w); break }
+    case 'activity': { const a = el('div','act', `<span class="dot"></span><span>${esc(d.text)}</span>`); activities[d.id] = a; add(a); break }
+    case 'activity_done': { const a = activities[d.id]; if(a){a.classList.add(d.ok ? 'done' : 'fail'); if(!d.ok && d.text) a.insertAdjacentHTML('beforeend', ` <span class="err">${esc(d.text)}</span>`)} break }
+    case 'pictures': {
+      if(d.caption) add(el('div','pcap', esc(d.caption)));
+      const w = el('div','pics');
+      for(const p of d.items){const f = el('figure'); f.innerHTML = `<img src="${p.url}" alt=""><figcaption>${esc(p.label)}</figcaption>`; w.appendChild(f)}
+      add(w); break;
+    }
+    case 'approval': add(card(d)); break;
+    case 'approval_answered': answered(d); break;
+    case 'file': {
+      const icon = d.kind === 'sheet' ? '📊' : d.kind === 'report' ? '📄' : d.kind === 'fixes' ? '🛠️' : '📁';
+      const what = d.kind === 'sheet' ? 'Excel sheet' : d.kind === 'report' ? 'QC report (opens in the browser)' : d.kind === 'fixes' ? 'Approved fixes (for the fix package)' : 'File';
+      const a = el('a','filechip', `<span class="ic">${icon}</span><span>${esc(d.name)}<small>${what}</small></span>`);
+      a.href = fileUrl(d.path, d.kind === 'sheet'); a.target = '_blank'; add(a); loadFiles(); break;
+    }
+    case 'error': add(el('div','error', esc(d.text))); break;
+    case 'notice': add(el('div','notice', esc(d.text))); break;
+    case 'busy': setBusy(d.busy); if(!d.busy) loadFiles(); break;
+    case 'usage': showCost(d); break;
+  }
+}
+
+function card(d){
+  const c = el('div','card'); c.id = d.id;
+  c.innerHTML = `<div class="head"><b>${esc(d.title)}</b><span class="tag">Needs your approval</span></div>` + (d.intro ? `<div class="intro">${esc(d.intro)}</div>` : '');
+  const list = el('div','items');
+  for(const it of d.items){
+    const row = el('div','item'); row.dataset.id = it.id;
+    const chg = (it.current || it.proposed) ? `<div class="chg">${it.current ? `<span class="from">${esc(it.current)}</span> → ` : ''}<span class="to">${esc(it.proposed ?? '')}</span></div>` : '';
+    row.innerHTML = `<input type="checkbox" checked><div><div class="lbl">${esc(it.label)}</div>${it.detail ? `<div class="det">${esc(it.detail)}</div>` : ''}${chg}</div>` +
+      (it.picture ? `<img src="${it.picture}" alt="">` : '<span></span>') +
+      `<div class="note"><input type="text" placeholder="Why not? (optional, helps the agent)"></div>`;
+    row.querySelector('input[type=checkbox]').addEventListener('change', ev => { row.classList.toggle('off', !ev.target.checked); count() });
+    list.appendChild(row);
+  }
+  c.appendChild(list);
+  const foot = el('div','foot', `<span class="count"></span><button class="btn small" data-a="none">Untick all</button><button class="btn small" data-a="all">Tick all</button><button class="btn primary" data-a="ok">Approve ticked</button>`);
+  c.appendChild(foot);
+  function count(){const n = list.querySelectorAll('input[type=checkbox]:checked').length; foot.querySelector('.count').textContent = `${n} of ${d.items.length} ticked. Unticked items are rejected.`}
+  count();
+  foot.addEventListener('click', async ev => {
+    const a = ev.target.dataset?.a; if(!a) return;
+    if(a === 'none' || a === 'all'){ list.querySelectorAll('.item').forEach(r => { r.querySelector('input[type=checkbox]').checked = a === 'all'; r.classList.toggle('off', a !== 'all') }); count(); return }
+    const answers = {};
+    list.querySelectorAll('.item').forEach(r => { answers[r.dataset.id] = { approved: r.querySelector('input[type=checkbox]').checked, note: r.querySelector('.note input').value } });
+    ev.target.disabled = true;
+    const res = await post('/api/approve', { id: d.id, answers });
+    if(!res.ok){ ev.target.disabled = false; alertBox('This card is no longer waiting for an answer.') }
+  });
+  return c;
+}
+
+function answered(d){
+  const c = document.getElementById(d.id); if(!c) return;
+  c.classList.add('answered');
+  c.querySelector('.tag').textContent = `${d.approved} approved, ${d.rejected} rejected`;
+  c.querySelectorAll('.item').forEach(r => {
+    const ok = d.answers[r.dataset.id];
+    r.querySelector('input[type=checkbox]').disabled = true;
+    const note = r.querySelector('.note input')?.value;
+    r.querySelector('.note')?.remove();
+    r.querySelector('.lbl').insertAdjacentHTML('beforeend', ` <span class="res ${ok ? 'y' : 'n'}">${ok ? 'Approved' : 'Rejected'}</span>`);
+    if(!ok && note) r.children[1].insertAdjacentHTML('beforeend', `<div class="det">Your note: ${esc(note)}</div>`);
+  });
+  c.querySelector('.foot')?.remove();
+}
+
+function alertBox(text){ add(el('div','notice', esc(text))) }
+function showCost(u){ $('#cost').textContent = u && u.dollars > 0 ? `This chat: about $${u.dollars.toFixed(2)}` : '' }
+
+function setBusy(b){
+  busy = b; $('#send').hidden = b; $('#stop').hidden = !b;
+  $('#send').disabled = b;
+}
+
+async function poll(){
+  try{
+    const r = await fetch(`/api/events?after=${lastSeq}&wait=15000`);
+    const events = await r.json();
+    for(const e of events){ lastSeq = Math.max(lastSeq, e.seq); render(e) }
+    setTimeout(poll, 50);
+  }catch{ setTimeout(poll, 2000) }
+}
+
+// ---------- sending ----------
+async function send(text){
+  text = (text ?? input.value).trim(); if(!text || busy) return;
+  if(!state.hasKey){ openSettings(); return }
+  input.value = ''; grow();
+  const r = await post('/api/send', { text });
+  if(r.status === 409) alertBox('Still working on the last message. Wait for it or press Stop.');
+}
+$('#send').onclick = () => send();
+$('#stop').onclick = () => post('/api/stop');
+input.addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); send() } });
+function grow(){ input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 180) + 'px' }
+input.addEventListener('input', grow);
+
+// ---------- files ----------
+const areaNames = { packages: 'Model packages', rules: 'Rule sets and profiles', documents: 'Client documents', outputs: 'Reports and outputs' };
+async function loadFiles(){
+  const r = await fetch('/api/files'); const f = await r.json();
+  const box = $('#files'); box.innerHTML = '';
+  for(const area of ['packages','outputs','rules','documents']){
+    const h = el('h3', '', `${areaNames[area]} <a data-area="${area}">open</a>`); box.appendChild(h);
+    h.querySelector('a').onclick = () => post('/api/open-folder?area=' + area);
+    const items = f[area] || [];
+    if(!items.length) box.appendChild(el('div','empty', area === 'packages' ? 'Export one from Revit or Civil 3D and drop it here.' : 'None yet.'));
+    for(const it of items.slice(0, 40)){
+      const a = el('a','file', `${esc(it.name)}<span class="k">${it.modified.slice(5)}</span>`);
+      a.title = `${it.name} (${it.kb} KB)`;
+      if(area === 'outputs' || area === 'documents'){ a.href = fileUrl(it.path, !/\.(html|png|pdf|md)$/i.test(it.name)); a.target = '_blank' }
+      else a.onclick = () => { input.value = (input.value ? input.value + ' ' : '') + it.name; input.focus(); grow() };
+      box.appendChild(a);
+    }
+  }
+}
+async function upload(files){
+  if(!files.length) return;
+  const fd = new FormData(); for(const f of files) fd.append('files', f, f.name);
+  const r = await fetch('/api/upload', { method: 'POST', body: fd });
+  const res = await r.json().catch(() => ({}));
+  if(!r.ok){ alertBox(res.message || 'Could not add the files.'); return }
+  alertBox('Added: ' + res.map(x => `${x.name} (${areaNames[x.area].toLowerCase()})`).join(', '));
+  loadFiles();
+  if(!input.value && res.length === 1 && res[0].area === 'packages') { input.value = `QC ${res[0].name}`; grow(); input.focus() }
+}
+const drop = $('#drop');
+drop.onclick = () => $('#picker').click();
+$('#picker').onchange = e => upload([...e.target.files]);
+['dragover','dragenter'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over') }));
+['dragleave','drop'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); if(t === 'drop' || e.target === document.documentElement) drop.classList.remove('over') }));
+document.addEventListener('drop', e => upload([...e.dataTransfer.files]));
+
+// ---------- settings ----------
+function openSettings(){ $('#apiKey').value = ''; $('#keyNow').textContent = state.keyHint ? `Saved key: ${state.keyHint}` : 'No key saved yet.'; $('#model').value = state.model || ''; $('#settings').showModal() }
+$('#settingsBtn').onclick = openSettings; $('#bannerSettings').onclick = openSettings;
+$('#cancelSettings').onclick = () => $('#settings').close();
+$('#saveSettings').onclick = async () => {
+  const body = { model: $('#model').value }; if($('#apiKey').value.trim()) body.apiKey = $('#apiKey').value.trim();
+  await post('/api/settings', body); $('#settings').close(); await loadState();
+};
+$('#newChat').onclick = () => { if(!busy) post('/api/reset') };
+$('#openFolder').onclick = () => post('/api/open-folder');
+
+async function loadState(){
+  state = await (await fetch('/api/state')).json();
+  $('#keyBanner').hidden = state.hasKey; showCost(state.usage); setBusy(state.busy);
+  $('#sub').textContent = `Your files: ${state.folder}`;
+}
+
+// ---------- zoom pictures ----------
+document.addEventListener('click', e => { if(e.target.tagName === 'IMG' && e.target.closest('.pics,.item')){ $('#zoom').innerHTML = `<img src="${e.target.src}" alt="Enlarged picture">`; $('#zoom').style.display = 'flex' } });
+$('#zoom').onclick = () => $('#zoom').style.display = 'none';
+
+function welcome(){
+  const w = el('div','welcome');
+  w.innerHTML = `<h2>What shall we check?</h2>
+  <ol><li>On the work PC, in Revit or Civil 3D: <b>BIM Checker</b>, run the check, then <b>Export package for BIM Agent</b>.</li>
+  <li>Copy the .bimpkg file here and drop it on the left.</li>
+  <li>Ask in plain words. The agent checks, finds the causes, proposes fixes for you to approve, and writes the QC report and comment sheet.</li></ol>
+  <div class="chips"></div>`;
+  const chips = w.querySelector('.chips');
+  for(const t of ['What files do I have?', 'QC the sample storm network package for KSIA, workflow 1', 'Compare the two latest packages', 'Set up a new client from the documents I added'])
+  { const b = el('button','chip', esc(t)); b.onclick = () => { input.value = t; grow(); input.focus() }; chips.appendChild(b) }
+  stream.prepend(w);
+}
+
+welcome(); loadState(); loadFiles(); poll();
+</script>
+</body>
+</html>

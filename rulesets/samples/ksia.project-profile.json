@@ -84,7 +84,8 @@
     "fgl": "TODO: Name of the finished ground level surface (e.g. FGL)"
   },
   "units": {
-    "length": "TODO: Length unit required by the BEP (e.g. Millimeters)"
+    "length": "TODO: Length unit required by the BEP (e.g. Millimeters)",
+    "lengthInfrastructure": "Meters"
   },
   "views": {
     "ifc": "TODO: Name of the IFC export view (e.g. 3D_IFC)",

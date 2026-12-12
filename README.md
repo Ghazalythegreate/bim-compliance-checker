@@ -11,13 +11,19 @@ Nothing changes in a model, and no rule is used, until a person approves it.
 
 ## Plan
 
+The product is an **AI agent** (the BIM Agent). Claude is the brain; everything below becomes its tools.
+The work PC is IT-controlled and runs no AI, so the agent runs on the BIM manager's own computer and
+the two sides swap files: a **model package** out of Revit / Civil 3D, a **fix package** back.
+The upgrade later is one PC with the agent and the add-ins linked live (no packages, same tools).
+
 | Step | What | Status |
 |---|---|---|
 | 1 | **Checklists to rules**: rule format, project profile (BEP values), Excel checklist reader, Claude-assisted importer, Excel review sheet | Done |
 | 1b | **Read the client's standards**: BEP, EIR, naming standard, LOIN (Word, Excel, PDF) → cited profile values, naming schemes, gap report | Done |
-| 2 | **Checker add-ins** for Revit and Civil 3D on one shared rule engine: model snapshot, findings, suggested fixes, geometry and connection checks, highlighted snapshots | **First test version** |
-| 3 | **Review, fix, report**: review window (approve / reject findings), apply approved naming and parameter fixes, Excel report and HTML dashboard; **Add new project** screen (load a client's checklists and standards, import and extract with the Claude API, go through the review sheet, save the rule set and profile into the add-in's list) | |
-| 4 | **Visual checks and installer**: views, sheets, title blocks, layer display; one Windows installer | |
+| 2 | **Checker add-ins** for Revit and Civil 3D on one shared rule engine: model snapshot, findings, suggested fixes, geometry and connection checks, highlighted snapshots | Test version 2 |
+| A | **BIM Agent, phase A**: "Export package" in the add-ins; the BIM Agent app (chat, approval cards) with tools to run checks, read findings, search and inspect elements, look at pictures, compare packages, propose fixes, write the QC report and comment sheet, and set up a new client by chat | **First test version** |
+| B | **Fix with approval**: fix package from approved fixes; the add-in previews and applies them as one undoable step | |
+| C | **Upgrade and more agents**: agent and add-ins on one PC with a live link; modelling, drawing and clash agents on the same tools and approval rules | |
 
 ## How step 1 works
 
@@ -166,3 +172,15 @@ Build (needs the full .NET 8 SDK with the Windows desktop targets):
 ```
 tools/build-addins.sh out/ rulesets/samples/ksia-qa.rules.json <profile.json> ...
 ```
+
+## The BIM Agent (phase A)
+
+`src/BimAgent` is a small local web app (.NET 8) for Mac or Windows: it listens on `127.0.0.1:5055` only and opens in the browser.
+
+- **Brain:** Claude Opus 5.5 through the Claude API (Messages API, adaptive thinking, server-side refusal fallback, prompt caching). The loop runs in the app (`AgentSession`), so the approval gate is enforced in code: tools that change something (`propose_fixes`, `approve_rules`, `approve_values`) wait for the person's answer on a card.
+- **Tools** (`src/BimAgent/Tools`): `list_files`, `open_package`, `run_checks`, `get_findings`, `search_elements`, `inspect_element`, `view_pictures`, `compare_packages`, `propose_fixes`, `write_qc_report`, `read_checklist`, `approve_rules`, `read_standards`, `approve_values`. Pass / fail always comes from the check engine.
+- **Model package** (`.bimpkg`, `BimChecker.Core.Packages.ModelPackage`): zip of `manifest.json`, `model.json` (the model snapshot), `rules/` (rule set and profile chosen on the work PC) and `pictures/<element id>.png`. Written by the add-in's "Export package for BIM Agent" button; no model files, no network code.
+- **Folder:** `~/BIM Agent` (Mac) or `Documents\BIM Agent` (Windows) with Packages, Rules, Documents, Outputs and Log (every conversation, approvals included).
+- **Build:** `tools/agent-installer/build.sh <out> <sample.bimpkg> [rules and profiles...]` makes "BIM Agent for Mac.zip" (Apple silicon and Intel) and "BIM Agent for Windows.zip". `tools/sample-package` makes the made-up sample storm network package.
+- **Tests:** `AgentTests.cs` runs the loop with a scripted brain. For a full browser test without an API key, point the app at a stand-in server with `BIM_AGENT_API_URL`.
+

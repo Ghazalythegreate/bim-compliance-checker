@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    BIM Agent: the chat app that runs on your own computer (Mac or Windows), never on the work PC.
+    Claude is the brain; the check engine, standards reader and report writers are its tools.
+    It opens in the web browser at http://localhost:5055 and only listens on this computer.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>BimAgent</AssemblyName>
+    <RootNamespace>BimAgent</RootNamespace>
+    <Version>0.1.0</Version>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BimChecker.Core\BimChecker.Core.csproj" />
+    <ProjectReference Include="..\BimChecker.Importer\BimChecker.Importer.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="wwwroot\**\*" />
+    <EmbeddedResource Include="Prompts\*" />
+    <Content Remove="wwwroot\**\*" />
+  </ItemGroup>
+
+</Project>

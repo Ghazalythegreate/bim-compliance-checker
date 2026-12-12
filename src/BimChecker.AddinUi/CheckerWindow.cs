@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using System.Windows.Forms;
 using BimChecker.Core.Engine;
+using BimChecker.Core.Packages;
 using BimChecker.Core.Profiles;
 using BimChecker.Core.Rules;
 
@@ -36,6 +37,7 @@ namespace BimChecker.AddinUi
         private readonly Button _show = new Button { Text = "Show in model", Width = 120, Height = 28 };
         private readonly Button _saveReport = new Button { Text = "Save report...", Width = 120, Height = 28 };
         private readonly Button _saveData = new Button { Text = "Save model data...", Width = 130, Height = 28 };
+        private readonly Button _export = new Button { Text = "Export package for BIM Agent...", Width = 210, Height = 28 };
         private readonly Button _close = new Button { Text = "Close", Width = 90, Height = 28, DialogResult = DialogResult.Cancel };
 
         private CheckReport? _report;
@@ -69,6 +71,7 @@ namespace BimChecker.AddinUi
             _show.Click += (s, e) => ShowSelected();
             _saveReport.Click += (s, e) => SaveReport();
             _saveData.Click += (s, e) => SaveModelData();
+            _export.Click += (s, e) => ExportPackage();
             _findings.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) ShowSelected(); };
             FormClosing += (s, e) => RememberChoices();
 
@@ -171,6 +174,7 @@ namespace BimChecker.AddinUi
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(8) };
             buttons.Controls.Add(_close);
             buttons.Controls.Add(_saveData);
+            buttons.Controls.Add(_export);
             buttons.Controls.Add(_saveReport);
             buttons.Controls.Add(_show);
             var note = new Label
@@ -397,6 +401,7 @@ namespace BimChecker.AddinUi
         {
             _saveReport.Enabled = _report is not null;
             _saveData.Enabled = _report is not null;
+            _export.Enabled = _report is not null;
             _show.Enabled = SelectedResult?.Findings.Any(f => !string.IsNullOrEmpty(f.ElementId)) ?? false;
         }
 
@@ -491,6 +496,54 @@ namespace BimChecker.AddinUi
             catch (Exception ex)
             {
                 MessageBox.Show(this, "Could not save the model data: " + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        /// <summary>
+        /// Saves a model package (.bimpkg) to carry to the computer that runs the BIM Agent:
+        /// the model data, pictures of geometry problems, and the rule set and profile used here.
+        /// Nothing is sent anywhere: it is only a file.
+        /// </summary>
+        private void ExportPackage()
+        {
+            if (_report is null) return;
+            using var dlg = new SaveFileDialog
+            {
+                Filter = "BIM Agent model package (*.bimpkg)|*.bimpkg",
+                FileName = Safe(DefaultName("package")),
+                InitialDirectory = ReportFolder(),
+            };
+            if (dlg.ShowDialog(this) != DialogResult.OK) return;
+            try
+            {
+                AddSnapshots();
+                var pkg = new ModelPackage { Model = _report.Model };
+                foreach (var f in _report.Results.SelectMany(r => r.Findings))
+                    if (!string.IsNullOrEmpty(f.ElementId) && f.Image is { } img && img.StartsWith("data:image/png;base64,", StringComparison.Ordinal))
+                        pkg.Pictures[f.ElementId!] = Convert.FromBase64String(img.Substring("data:image/png;base64,".Length));
+                if (RulesPath is not null && File.Exists(RulesPath)) pkg.RuleFiles[Path.GetFileName(RulesPath)] = File.ReadAllText(RulesPath);
+                if (ProfilePath is not null && File.Exists(ProfilePath)) pkg.RuleFiles[Path.GetFileName(ProfilePath)] = File.ReadAllText(ProfilePath);
+                pkg.Manifest.ReadBy = _host.ProductName;
+                pkg.Manifest.Platform = _host.Platform;
+                pkg.Manifest.ModelFile = _host.ModelName;
+                pkg.Manifest.RuleSet = RulesPath is null ? null : Path.GetFileName(RulesPath);
+                pkg.Manifest.Profile = ProfilePath is null ? null : Path.GetFileName(ProfilePath);
+                pkg.Manifest.CheckSummary = Enum.GetValues(typeof(ResultStatus)).Cast<ResultStatus>()
+                    .ToDictionary(s => s.ToString(), s => _report.Count(s));
+                pkg.Save(dlg.FileName);
+                var mb = new FileInfo(dlg.FileName).Length / 1024.0 / 1024.0;
+                SetStatus($"Package saved ({mb:0.0} MB, {pkg.Pictures.Count} pictures): {dlg.FileName}");
+                AddinSettings.Log($"Package | {_host.ModelName} | {pkg.Model.Elements.Count} elements | {pkg.Pictures.Count} pictures | {dlg.FileName}");
+                MessageBox.Show(this,
+                    "Package saved:\n" + dlg.FileName +
+                    "\n\nCopy this file to the computer that runs the BIM Agent and drop it into the chat." +
+                    "\nIt holds the model data (names, values, findings) and pictures, not the model file itself.",
+                    Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                AddinSettings.Log("Package: " + ex);
+                MessageBox.Show(this, "Could not save the package: " + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 

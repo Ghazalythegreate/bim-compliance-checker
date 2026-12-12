@@ -1,5 +1,5 @@
-BIM COMPLIANCE CHECKER - FIRST TEST VERSION
-============================================
+BIM COMPLIANCE CHECKER - TEST VERSION 2 (work PC add-ins)
+=========================================================
 
 What it does
   Checks the open Revit model or Civil 3D drawing against a client rule set
@@ -7,6 +7,8 @@ What it does
   It lists every issue with a suggested fix, selects and zooms to the issue
   in the model, and saves a report (web page with snapshot pictures, or CSV).
   It is read-only: it never changes your model or drawing.
+  It contains no AI and makes no internet connections. To use the BIM Agent
+  (the AI, on your own computer), export a package (see below).
 
 Install (once)
   1. Close Revit and Civil 3D.
@@ -27,6 +29,10 @@ Use in Revit 2024 / 2025 / 2026
   6. "Save report..." writes the web page report, with a picture of each
      geometry problem. "Save model data..." saves what was read (send this
      file if something looks wrong).
+  7. "Export package for BIM Agent..." saves one .bimpkg file: the model data,
+     pictures of the geometry problems, and the rule set and profile you chose.
+     It is only a file on this PC; nothing is sent anywhere. Copy it to the
+     computer that runs the BIM Agent (only once your IT and employer agree).
 
 Use in Civil 3D 2024 / 2025 / 2026
   1. Open the drawing. If Civil 3D asks about loading the BIM compliance
