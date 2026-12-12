@@ -54,6 +54,8 @@ static async Task<int> Import(string checklist, Dictionary<string, string> o)
     var prefix = o.GetValueOrDefault("prefix") ?? RuleIds.PrefixFor(name);
     var outPath = o.GetValueOrDefault("out") ?? Path.ChangeExtension(checklist, ".rules.json");
 
+    var purpose = o.GetValueOrDefault("purpose")?.ToLowerInvariant() is "template-spec" or "template" or "templatespec"
+        ? RuleSetPurpose.TemplateSpec : RuleSetPurpose.ModelQa;
     IRuleProposer proposer;
     if (o.TryGetValue("proposals", out var replay)) proposer = new ReplayRuleProposer(replay, prefix) { Log = Console.WriteLine };
     else if (o.ContainsKey("offline")) proposer = new OfflineRuleProposer(prefix);
@@ -61,7 +63,7 @@ static async Task<int> Import(string checklist, Dictionary<string, string> o)
     {
         if (Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY") is null && Environment.GetEnvironmentVariable("ANTHROPIC_AUTH_TOKEN") is null)
             Console.WriteLine("Note: no ANTHROPIC_API_KEY set. If the call fails, set it or run with --offline.");
-        proposer = new ClaudeRuleProposer(new AnthropicClient(), prefix) { Log = Console.WriteLine };
+        proposer = new ClaudeRuleProposer(new AnthropicClient(), prefix) { Log = Console.WriteLine, Purpose = purpose };
     }
 
     Console.WriteLine($"Read {items.Count} items from {Path.GetFileName(checklist)}.");
@@ -70,7 +72,10 @@ static async Task<int> Import(string checklist, Dictionary<string, string> o)
     {
         Name = name,
         Client = o.GetValueOrDefault("client"),
-        Description = $"Imported from the {name} checklist. All rules start as Proposed until reviewed.",
+        Purpose = purpose,
+        Description = purpose == RuleSetPurpose.TemplateSpec
+            ? $"Template specification from {name}: what the template must contain. Used to build the template and to verify it; never run on design models. All rules start as Proposed until reviewed."
+            : $"Imported from the {name} checklist. All rules start as Proposed until reviewed.",
         Rules = proposal.Rules,
     };
     RuleSetLoader.Save(ruleSet, outPath);
@@ -119,7 +124,8 @@ static int Validate(string rulesPath, Dictionary<string, string> o)
 
 static void PrintSummary(RuleSet rs)
 {
-    Console.WriteLine($"\n{rs.Rules.Count} rules: " + string.Join(", ", rs.Rules.GroupBy(r => r.Automation).OrderBy(g => g.Key).Select(g => $"{g.Count()} {g.Key.ToString().ToLowerInvariant()}")));
+    Console.WriteLine($"\nPurpose: {(rs.Purpose == RuleSetPurpose.TemplateSpec ? "template spec (build and verify a template; not run on design models)" : "model QA")}");
+    Console.WriteLine($"{rs.Rules.Count} rules: " + string.Join(", ", rs.Rules.GroupBy(r => r.Automation).OrderBy(g => g.Key).Select(g => $"{g.Count()} {g.Key.ToString().ToLowerInvariant()}")));
     Console.WriteLine("Status: " + string.Join(", ", rs.Rules.GroupBy(r => r.Status).OrderBy(g => g.Key).Select(g => $"{g.Count()} {g.Key.ToString().ToLowerInvariant()}")));
 }
 
@@ -145,8 +151,11 @@ static int Usage()
 
           bimcheck import <checklist.xlsx> [--out rules.json] [--name "Client QA"] [--client "Client"]
                           [--prefix KSIA] [--sheets "Sheet1,Sheet2"] [--offline | --proposals saved.json]
+                          [--purpose model-qa | template-spec]
               Turn a checklist into proposed rules with Claude (needs ANTHROPIC_API_KEY),
               plus an Excel review sheet and a project-profile template.
+              Use --purpose template-spec for template-creation proposals: the result describes what a
+              DWT/RTE must contain, is used to build and verify templates, and never runs on design models.
 
           bimcheck review-apply <rules.json> <rules.review.xlsx>
               Write your Approve / Reject decisions back into the rule set.

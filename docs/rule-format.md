@@ -1,15 +1,20 @@
-# Rule format (schema 1.0)
+# Rule format (schema 1.1)
 
 A rule set is a JSON file:
 
 ```json
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "1.1",
   "name": "KSIA Model QA Checklist (Appendix F)",
   "client": "KSIADC",
+  "purpose": "modelQa",
   "rules": [ { ...rule... } ]
 }
 ```
+
+`purpose` is `modelQa` (client QA/QC checklist, runs on design models) or `templateSpec`
+(what a new DWT / RTE must contain; used to build the template and to verify the template file, never run on design models).
+In template specs, naming items check the template's naming formats: `target.kind` `NameTemplate`, `where.ObjectType`, `property` `Template`.
 
 ## Rule
 

@@ -1359,44 +1359,49 @@
    },
    {
     "itemIndex": 38,
-    "title": "Network names follow convention",
+    "title": "Network naming template",
     "platform": "civil3d",
     "automation": "automated",
     "severity": "medium",
     "check": {
      "type": "property_pattern",
      "target": {
-      "kind": "PipeNetwork",
+      "kind": "NameTemplate",
       "category": null,
-      "where": []
+      "where": [
+       {
+        "key": "ObjectType",
+        "value": "PipeNetwork"
+       }
+      ]
      },
-     "property": "Name",
+     "property": "Template",
      "properties": [],
-     "pattern": "$profile.naming.pipeNetwork",
+     "pattern": "$profile.naming.pipeNetworkTemplatePattern",
      "values": [],
      "expected": null,
      "max": null,
      "collection": null
     },
     "fix": {
-     "type": "rename",
-     "template": "$profile.naming.pipeNetworkTemplate",
-     "property": null,
-     "value": null,
-     "instruction": "Rename the network.",
+     "type": "set_property",
+     "template": null,
+     "property": "Template",
+     "value": "$profile.naming.pipeNetworkTemplate",
+     "instruction": "Set the network name format in the template's command settings.",
      "snapshot": false
     },
-    "rationale": "Network names are listed.",
+    "rationale": "In a template the network naming template (command settings) is what can be checked.",
     "profileKeys": [
      {
-      "key": "naming.pipeNetwork",
-      "description": "Regex for network names",
-      "example": "^ST-NET-\\d{2}$"
+      "key": "naming.pipeNetworkTemplatePattern",
+      "description": "Regex the network name template must match",
+      "example": "^ST-NET-.+$"
      },
      {
       "key": "naming.pipeNetworkTemplate",
-      "description": "Network name template",
-      "example": "ST-NET-{Seq:00}"
+      "description": "Network name template to set",
+      "example": "ST-NET-<[Next Counter(CP)]>"
      }
     ]
    },
@@ -1450,130 +1455,145 @@
    },
    {
     "itemIndex": 40,
-    "title": "Object (part) names follow convention",
+    "title": "Object (part) naming template",
     "platform": "civil3d",
     "automation": "automated",
     "severity": "medium",
     "check": {
      "type": "property_pattern",
      "target": {
-      "kind": "Pipe",
+      "kind": "NameTemplate",
       "category": null,
-      "where": []
+      "where": [
+       {
+        "key": "ObjectType",
+        "value": "Pipe"
+       }
+      ]
      },
-     "property": "Name",
+     "property": "Template",
      "properties": [],
-     "pattern": "$profile.naming.pipe",
+     "pattern": "$profile.naming.pipeTemplatePattern",
      "values": [],
      "expected": null,
      "max": null,
      "collection": null
     },
     "fix": {
-     "type": "rename",
-     "template": "$profile.naming.pipeTemplate",
-     "property": null,
-     "value": null,
-     "instruction": "Set the network's pipe/structure naming template.",
+     "type": "set_property",
+     "template": null,
+     "property": "Template",
+     "value": "$profile.naming.pipeTemplate",
+     "instruction": "Set the pipe / structure name format in the template's command settings.",
      "snapshot": false
     },
-    "rationale": "Part names and the network's naming templates are readable.",
+    "rationale": "In a template the part naming templates are what can be checked.",
     "profileKeys": [
      {
-      "key": "naming.pipe",
-      "description": "Regex for pipe names",
-      "example": "^ST-P-\\d{3}$"
+      "key": "naming.pipeTemplatePattern",
+      "description": "Regex the pipe name template must match",
+      "example": "^ST-P-.+$"
      },
      {
       "key": "naming.pipeTemplate",
-      "description": "Pipe name template",
-      "example": "ST-P-{Seq:000}"
+      "description": "Pipe name template to set",
+      "example": "ST-P-<[Next Counter(CP)]>"
      }
     ]
    },
    {
     "itemIndex": 41,
-    "title": "Alignment names follow convention",
+    "title": "Alignment naming template",
     "platform": "civil3d",
     "automation": "automated",
     "severity": "medium",
     "check": {
      "type": "property_pattern",
      "target": {
-      "kind": "Alignment",
+      "kind": "NameTemplate",
       "category": null,
-      "where": []
+      "where": [
+       {
+        "key": "ObjectType",
+        "value": "Alignment"
+       }
+      ]
      },
-     "property": "Name",
+     "property": "Template",
      "properties": [],
-     "pattern": "$profile.naming.alignment",
+     "pattern": "$profile.naming.alignmentTemplatePattern",
      "values": [],
      "expected": null,
      "max": null,
      "collection": null
     },
     "fix": {
-     "type": "rename",
-     "template": "$profile.naming.alignmentTemplate",
-     "property": null,
-     "value": null,
-     "instruction": "Rename the alignment.",
+     "type": "set_property",
+     "template": null,
+     "property": "Template",
+     "value": "$profile.naming.alignmentTemplate",
+     "instruction": "Set the alignment name format in command settings.",
      "snapshot": false
     },
-    "rationale": "Alignment names are listed.",
+    "rationale": "The alignment naming template is stored in the template.",
     "profileKeys": [
      {
-      "key": "naming.alignment",
-      "description": "Regex for alignment names",
-      "example": "^ST-AL-\\d{3}$"
+      "key": "naming.alignmentTemplatePattern",
+      "description": "Regex the alignment name template must match",
+      "example": "^ST-AL-.+$"
      },
      {
       "key": "naming.alignmentTemplate",
-      "description": "Alignment name template",
-      "example": "ST-AL-{Seq:000}"
+      "description": "Alignment name template to set",
+      "example": "ST-AL-<[Next Counter(CP)]>"
      }
     ]
    },
    {
     "itemIndex": 42,
-    "title": "Profile names follow convention",
+    "title": "Profile naming template",
     "platform": "civil3d",
     "automation": "automated",
     "severity": "medium",
     "check": {
      "type": "property_pattern",
      "target": {
-      "kind": "Profile",
+      "kind": "NameTemplate",
       "category": null,
-      "where": []
+      "where": [
+       {
+        "key": "ObjectType",
+        "value": "Profile"
+       }
+      ]
      },
-     "property": "Name",
+     "property": "Template",
      "properties": [],
-     "pattern": "$profile.naming.profile",
+     "pattern": "$profile.naming.profileTemplatePattern",
      "values": [],
      "expected": null,
      "max": null,
      "collection": null
     },
     "fix": {
-     "type": "rename",
-     "template": "$profile.naming.profileTemplate",
-     "property": null,
-     "value": null,
-     "instruction": "Rename the profile.",
+     "type": "set_property",
+     "template": null,
+     "property": "Template",
+     "value": "$profile.naming.profileTemplate",
+     "instruction": "Set the profile name format in command settings.",
      "snapshot": false
     },
-    "rationale": "Profile names are listed.",
+    "rationale": "The profile naming template is stored in the template.",
     "profileKeys": [
      {
-      "key": "naming.profile",
-      "description": "Regex for profile names",
-      "example": "^ST-AL-\\d{3}-(EG|FG|INV)$"
+      "key": "naming.profileTemplatePattern",
+      "description": "Regex the profile name template must match",
+      "example": "^<\\[Alignment Name.*"
      },
      {
       "key": "naming.profileTemplate",
-      "description": "Profile name template",
-      "example": "{Alignment}-{Type}"
+      "description": "Profile name template to set",
+      "example": "<[Alignment Name(CP)]>-<[Profile Type(CP)]>"
      }
     ]
    },
@@ -3108,44 +3128,49 @@
    },
    {
     "itemIndex": 40,
-    "title": "Network names follow convention",
+    "title": "Network naming template",
     "platform": "civil3d",
     "automation": "automated",
     "severity": "medium",
     "check": {
      "type": "property_pattern",
      "target": {
-      "kind": "PressureNetwork",
+      "kind": "NameTemplate",
       "category": null,
-      "where": []
+      "where": [
+       {
+        "key": "ObjectType",
+        "value": "PressureNetwork"
+       }
+      ]
      },
-     "property": "Name",
+     "property": "Template",
      "properties": [],
-     "pattern": "$profile.naming.pipeNetwork",
+     "pattern": "$profile.naming.pipeNetworkTemplatePattern",
      "values": [],
      "expected": null,
      "max": null,
      "collection": null
     },
     "fix": {
-     "type": "rename",
-     "template": "$profile.naming.pipeNetworkTemplate",
-     "property": null,
-     "value": null,
-     "instruction": "Rename the network.",
+     "type": "set_property",
+     "template": null,
+     "property": "Template",
+     "value": "$profile.naming.pipeNetworkTemplate",
+     "instruction": "Set the network name format in the template's command settings.",
      "snapshot": false
     },
-    "rationale": "Network names are listed.",
+    "rationale": "In a template the network naming template (command settings) is what can be checked.",
     "profileKeys": [
      {
-      "key": "naming.pipeNetwork",
-      "description": "Regex for network names",
-      "example": "^PW-NET-\\d{2}$"
+      "key": "naming.pipeNetworkTemplatePattern",
+      "description": "Regex the network name template must match",
+      "example": "^PW-NET-.+$"
      },
      {
       "key": "naming.pipeNetworkTemplate",
-      "description": "Network name template",
-      "example": "PW-NET-{Seq:00}"
+      "description": "Network name template to set",
+      "example": "PW-NET-<[Next Counter(CP)]>"
      }
     ]
    },
@@ -3199,130 +3224,145 @@
    },
    {
     "itemIndex": 42,
-    "title": "Object (part) names follow convention",
+    "title": "Object (part) naming template",
     "platform": "civil3d",
     "automation": "automated",
     "severity": "medium",
     "check": {
      "type": "property_pattern",
      "target": {
-      "kind": "PressurePipe",
+      "kind": "NameTemplate",
       "category": null,
-      "where": []
+      "where": [
+       {
+        "key": "ObjectType",
+        "value": "PressurePipe"
+       }
+      ]
      },
-     "property": "Name",
+     "property": "Template",
      "properties": [],
-     "pattern": "$profile.naming.pipe",
+     "pattern": "$profile.naming.pipeTemplatePattern",
      "values": [],
      "expected": null,
      "max": null,
      "collection": null
     },
     "fix": {
-     "type": "rename",
-     "template": "$profile.naming.pipeTemplate",
-     "property": null,
-     "value": null,
-     "instruction": "Set the network's pipe/structure naming template.",
+     "type": "set_property",
+     "template": null,
+     "property": "Template",
+     "value": "$profile.naming.pipeTemplate",
+     "instruction": "Set the pipe / structure name format in the template's command settings.",
      "snapshot": false
     },
-    "rationale": "Part names and the network's naming templates are readable.",
+    "rationale": "In a template the part naming templates are what can be checked.",
     "profileKeys": [
      {
-      "key": "naming.pipe",
-      "description": "Regex for pipe names",
-      "example": "^PW-P-\\d{3}$"
+      "key": "naming.pipeTemplatePattern",
+      "description": "Regex the pipe name template must match",
+      "example": "^PW-P-.+$"
      },
      {
       "key": "naming.pipeTemplate",
-      "description": "Pipe name template",
-      "example": "PW-P-{Seq:000}"
+      "description": "Pipe name template to set",
+      "example": "PW-P-<[Next Counter(CP)]>"
      }
     ]
    },
    {
     "itemIndex": 43,
-    "title": "Alignment names follow convention",
+    "title": "Alignment naming template",
     "platform": "civil3d",
     "automation": "automated",
     "severity": "medium",
     "check": {
      "type": "property_pattern",
      "target": {
-      "kind": "Alignment",
+      "kind": "NameTemplate",
       "category": null,
-      "where": []
+      "where": [
+       {
+        "key": "ObjectType",
+        "value": "Alignment"
+       }
+      ]
      },
-     "property": "Name",
+     "property": "Template",
      "properties": [],
-     "pattern": "$profile.naming.alignment",
+     "pattern": "$profile.naming.alignmentTemplatePattern",
      "values": [],
      "expected": null,
      "max": null,
      "collection": null
     },
     "fix": {
-     "type": "rename",
-     "template": "$profile.naming.alignmentTemplate",
-     "property": null,
-     "value": null,
-     "instruction": "Rename the alignment.",
+     "type": "set_property",
+     "template": null,
+     "property": "Template",
+     "value": "$profile.naming.alignmentTemplate",
+     "instruction": "Set the alignment name format in command settings.",
      "snapshot": false
     },
-    "rationale": "Alignment names are listed.",
+    "rationale": "The alignment naming template is stored in the template.",
     "profileKeys": [
      {
-      "key": "naming.alignment",
-      "description": "Regex for alignment names",
-      "example": "^PW-AL-\\d{3}$"
+      "key": "naming.alignmentTemplatePattern",
+      "description": "Regex the alignment name template must match",
+      "example": "^PW-AL-.+$"
      },
      {
       "key": "naming.alignmentTemplate",
-      "description": "Alignment name template",
-      "example": "PW-AL-{Seq:000}"
+      "description": "Alignment name template to set",
+      "example": "PW-AL-<[Next Counter(CP)]>"
      }
     ]
    },
    {
     "itemIndex": 44,
-    "title": "Profile names follow convention",
+    "title": "Profile naming template",
     "platform": "civil3d",
     "automation": "automated",
     "severity": "medium",
     "check": {
      "type": "property_pattern",
      "target": {
-      "kind": "Profile",
+      "kind": "NameTemplate",
       "category": null,
-      "where": []
+      "where": [
+       {
+        "key": "ObjectType",
+        "value": "Profile"
+       }
+      ]
      },
-     "property": "Name",
+     "property": "Template",
      "properties": [],
-     "pattern": "$profile.naming.profile",
+     "pattern": "$profile.naming.profileTemplatePattern",
      "values": [],
      "expected": null,
      "max": null,
      "collection": null
     },
     "fix": {
-     "type": "rename",
-     "template": "$profile.naming.profileTemplate",
-     "property": null,
-     "value": null,
-     "instruction": "Rename the profile.",
+     "type": "set_property",
+     "template": null,
+     "property": "Template",
+     "value": "$profile.naming.profileTemplate",
+     "instruction": "Set the profile name format in command settings.",
      "snapshot": false
     },
-    "rationale": "Profile names are listed.",
+    "rationale": "The profile naming template is stored in the template.",
     "profileKeys": [
      {
-      "key": "naming.profile",
-      "description": "Regex for profile names",
-      "example": "^PW-AL-\\d{3}-(EG|FG|INV)$"
+      "key": "naming.profileTemplatePattern",
+      "description": "Regex the profile name template must match",
+      "example": "^<\\[Alignment Name.*"
      },
      {
       "key": "naming.profileTemplate",
-      "description": "Profile name template",
-      "example": "{Alignment}-{Type}"
+      "description": "Profile name template to set",
+      "example": "<[Alignment Name(CP)]>-<[Profile Type(CP)]>"
      }
     ]
    },

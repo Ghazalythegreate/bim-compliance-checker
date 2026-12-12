@@ -111,10 +111,24 @@ public sealed record FixSpec
     public bool Snapshot { get; init; }
 }
 
+/// <summary>What a rule set is for.</summary>
+public enum RuleSetPurpose
+{
+    /// <summary>Client QA/QC checklist: run against design models.</summary>
+    ModelQa,
+    /// <summary>
+    /// Template specification (e.g. a template-creation proposal): describes what a DWT / RTE must contain.
+    /// A template-builder agent uses it to create the template; the checker uses it to verify a template file.
+    /// Never run against design models.
+    /// </summary>
+    TemplateSpec,
+}
+
 public sealed record RuleSet
 {
-    public string SchemaVersion { get; init; } = "1.0";
+    public string SchemaVersion { get; init; } = "1.1";
     public required string Name { get; init; }
+    public RuleSetPurpose Purpose { get; init; } = RuleSetPurpose.ModelQa;
     public string? Client { get; init; }
     public string? Description { get; init; }
     public List<RuleSource>? Checklists { get; init; }

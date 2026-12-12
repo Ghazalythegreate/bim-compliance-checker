@@ -1,6 +1,7 @@
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "1.1",
   "name": "KSIA Model QA Checklist (Appendix F)",
+  "purpose": "modelQa",
   "client": "KSIADC",
   "description": "Imported from the KSIA Model QA Checklist (Appendix F) checklist. All rules start as Proposed until reviewed.",
   "rules": [

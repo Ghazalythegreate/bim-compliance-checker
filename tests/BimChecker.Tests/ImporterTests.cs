@@ -190,12 +190,13 @@ public class ProposerAndReviewTests
     }
 
     [Theory]
-    [InlineData("ksia-qa.rules.json", "ksia.project-profile.json")]
-    [InlineData("c3d-utilities-template.rules.json", "c3d-template.project-profile.json")]
-    public void Sample_rule_sets_are_valid(string rules, string profile)
+    [InlineData("samples", "ksia-qa.rules.json", "ksia.project-profile.json", RuleSetPurpose.ModelQa)]
+    [InlineData("template-specs", "c3d-utilities.template-spec.json", "c3d-utilities.project-profile.json", RuleSetPurpose.TemplateSpec)]
+    public void Sample_rule_sets_are_valid(string folder, string rules, string profile, RuleSetPurpose purpose)
     {
-        var dir = Path.Combine(RepoRoot(), "rulesets", "samples");
+        var dir = Path.Combine(RepoRoot(), "rulesets", folder);
         var rs = RuleSetLoader.Load(Path.Combine(dir, rules));
+        Assert.Equal(purpose, rs.Purpose);
         var issues = RuleSetLoader.Validate(rs, ProjectProfile.Load(Path.Combine(dir, profile)));
         Assert.Empty(issues.Where(i => i.IsError));
     }

@@ -78,6 +78,9 @@ public static class ReviewWorkbook
         help.Cell(3, 1).Value = "2. Use Reviewer note to say what to change; rejected rules with a note can be re-proposed.";
         help.Cell(4, 1).Value = "3. Green = the tool decides pass/fail. Yellow = the tool gathers evidence, you decide. Grey = manual tick box in the report.";
         help.Cell(5, 1).Value = "4. Save, then run: bimcheck review-apply <rules.json> <this file>. Only approved rules are ever run.";
+        if (ruleSet.Purpose == RuleSetPurpose.TemplateSpec)
+            help.Cell(7, 1).Value = "This is a TEMPLATE SPEC: each row says what the new template (DWT/RTE) must contain. " +
+                                    "It is used to build the template and to verify the finished template file. It is never run on design models.";
         help.Cell(1, 1).Style.Font.Bold = true;
         help.Column(1).Width = 120;
 

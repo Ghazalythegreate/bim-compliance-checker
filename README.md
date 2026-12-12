@@ -61,16 +61,24 @@ dotnet run --project src/BimChecker.Cli -- validate rules\client-qa.rules.json -
 The AI import uses `claude-opus-5-5` with adaptive thinking and structured outputs; refusals fall back to a
 recommended model on the server (`server-side-fallback` beta), and any batch that still fails becomes manual rules.
 
+## Two kinds of rule set
+
+| Purpose | What it is | Runs against |
+|---|---|---|
+| `modelQa` | A client's QA/QC checklist | Design models (RVT / DWG) |
+| `templateSpec` | A template-creation proposal: what a new DWT / RTE must contain | Only the template file. A later template-builder agent uses the same spec to create the template, then the checker verifies it. |
+
+Import a template proposal with `--purpose template-spec`.
+
 ## Samples
 
-`rulesets/samples/` holds proposed rule sets for two real checklist layouts, ready for review:
+| File | Purpose | Items | Automated | Assisted | Manual |
+|---|---|---|---|---|---|
+| `rulesets/samples/ksia-qa.rules.json` (Revit + Civil 3D model QA) | modelQa | 115 | 62 | 27 | 26 |
+| `rulesets/template-specs/c3d-utilities.template-spec.json` (Storm + Potable) | templateSpec | 96 | 86 | 2 | 8 |
 
-| Rule set | Items | Automated | Assisted | Manual |
-|---|---|---|---|---|
-| `ksia-qa.rules.json` (Revit + Civil 3D model QA) | 115 | 62 | 27 | 26 |
-| `c3d-utilities-template.rules.json` (Storm + Potable template audit) | 96 | 86 | 2 | 8 |
-
-Each has a `.review.xlsx` to approve rules and a `*.project-profile.json` with the BEP values still to fill in.
+Each has a `.review.xlsx` to approve rules and a `*.project-profile.json` with the values still to fill in
+(from the BEP for model QA, from the Design Styles Book for template specs).
 The `*.proposals.json` files are the saved proposals, rebuilt by `tools/*.py`.
 
 ## Layout
@@ -80,7 +88,8 @@ src/BimChecker.Core       rule model, profile, validation (no dependencies; will
 src/BimChecker.Importer   Excel reader, Claude proposer, review workbook (stays outside the add-ins)
 src/BimChecker.Cli        bimcheck command line
 tests/BimChecker.Tests    xUnit tests with synthetic checklists
-rulesets/samples          sample rule sets, review sheets, profiles
+rulesets/samples          model QA rule sets, review sheets, profiles
+rulesets/template-specs   template specifications (build + verify DWT/RTE)
 docs/                     rule format
 ```
 

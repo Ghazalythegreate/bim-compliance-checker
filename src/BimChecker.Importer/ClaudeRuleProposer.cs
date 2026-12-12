@@ -16,6 +16,9 @@ namespace BimChecker.Importer;
 public sealed class ClaudeRuleProposer(AnthropicClient client, string prefix, int batchSize = 25)
     : StructuredRuleProposer(prefix, batchSize)
 {
+    /// <summary>Set for template-creation proposals so rules target the template file, not design models.</summary>
+    public RuleSetPurpose Purpose { get; init; } = RuleSetPurpose.ModelQa;
+
     public const string Model = "claude-opus-5-5";
 
     private static readonly string SystemPrompt = LoadResource("propose-rules.md");
@@ -28,6 +31,10 @@ public sealed class ClaudeRuleProposer(AnthropicClient client, string prefix, in
         prompt.AppendLine($"Checklist: {batch[0].Checklist}");
         prompt.AppendLine($"Sheet: {batch[0].Sheet}");
         if (batch[0].SheetContext is { } ctx) prompt.AppendLine($"Sheet context: {ctx}");
+        if (Purpose == RuleSetPurpose.TemplateSpec)
+            prompt.AppendLine("Purpose: TEMPLATE SPECIFICATION. These lines describe what a new template (DWT/RTE) must contain. " +
+                              "Rules are checked against the template file itself, not design models: prefer collection_contains, " +
+                              "document_value and NameTemplate checks (kind NameTemplate, where ObjectType=<object>, property Template).");
         prompt.AppendLine();
         prompt.AppendLine("<items>");
         for (int i = 0; i < batch.Count; i++)

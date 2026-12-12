@@ -1,7 +1,8 @@
 {
-  "schemaVersion": "1.0",
-  "name": "C3D Utilities Template Checklist",
-  "description": "Imported from the C3D Utilities Template Checklist checklist. All rules start as Proposed until reviewed.",
+  "schemaVersion": "1.1",
+  "name": "C3D Utilities Template Proposal",
+  "purpose": "templateSpec",
+  "description": "Template specification from C3D Utilities Template Proposal: what the template must contain. Used to build the template and to verify it; never run on design models. All rules start as Proposed until reviewed.",
   "rules": [
     {
       "id": "C3DT-STORM-R4",
@@ -12,7 +13,7 @@
       "automation": "manual",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 4",
         "text": "Template Checked against Design Styles Book and BEP"
@@ -33,7 +34,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 5",
         "text": "Units set up in Metric (Metres / Millimetres)"
@@ -59,7 +60,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 6",
         "text": "Model Coordinate System"
@@ -85,7 +86,7 @@
       "automation": "assisted",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 7",
         "text": "Reference Links Setup"
@@ -113,7 +114,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 9",
         "text": "Splash Screen"
@@ -141,7 +142,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 10",
         "text": "View Frame Template Setup"
@@ -169,7 +170,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 11",
         "text": "Page Setup Manager Tab (Including Titleblock and Attributes)"
@@ -197,7 +198,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 12",
         "text": "Pensettings Defined"
@@ -225,7 +226,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 14",
         "text": "Lines - Weights"
@@ -253,7 +254,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 15",
         "text": "Lines - Styles & Patterns"
@@ -281,7 +282,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 16",
         "text": "Dimensions Styles - Linear, Angular, Radial"
@@ -309,7 +310,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 17",
         "text": "Hatching And Filled Regions"
@@ -337,7 +338,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 18",
         "text": "Symbols, Legends, And Abbreviations (General)"
@@ -365,7 +366,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 19",
         "text": "Symbols, Legends, And Abbreviations (For Each Discipline)"
@@ -393,7 +394,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 20",
         "text": "North Arrow"
@@ -421,7 +422,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 21",
         "text": "Title Blocks"
@@ -449,7 +450,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 22",
         "text": "Block Styles Defined"
@@ -477,7 +478,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 24",
         "text": "Alignments Styles"
@@ -505,7 +506,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 25",
         "text": "Alignment Labels Styles"
@@ -533,7 +534,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 26",
         "text": "Profile Styles"
@@ -561,7 +562,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 27",
         "text": "Profile Views Styles"
@@ -589,7 +590,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 28",
         "text": "Profile Views Band Set"
@@ -617,7 +618,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 29",
         "text": "Section Styles"
@@ -645,7 +646,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 30",
         "text": "Section View Styles"
@@ -673,7 +674,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 31",
         "text": "Parts List"
@@ -701,7 +702,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 32",
         "text": "Network Layers & Colours"
@@ -732,7 +733,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 33",
         "text": "Networks Table Styles"
@@ -760,7 +761,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 34",
         "text": "Property Sets Defined (including for COBie if applicable)"
@@ -788,7 +789,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 35",
         "text": "Pay Items"
@@ -816,7 +817,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 36",
         "text": "Pipe Styles & Layers & Colours"
@@ -844,7 +845,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 37",
         "text": "Pipe Label Styles (Including Crossings)"
@@ -872,7 +873,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 38",
         "text": "Pipe Table/Schedule Styles"
@@ -900,7 +901,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 39",
         "text": "Pipe Rules"
@@ -928,7 +929,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 40",
         "text": "Chamber Styles"
@@ -956,7 +957,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 41",
         "text": "Chamber Label Styles"
@@ -984,7 +985,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 42",
         "text": "Chamber Table/Schedule Styles"
@@ -1012,7 +1013,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 43",
         "text": "Chamber Rules"
@@ -1040,7 +1041,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 45",
         "text": "Parts List"
@@ -1063,14 +1064,14 @@
     },
     {
       "id": "C3DT-STORM-R46",
-      "title": "Network names follow convention",
+      "title": "Network naming template",
       "platform": "civil3D",
       "category": "Naming System Convention (To Follow Doc Xxxxx)",
       "severity": "medium",
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 46",
         "text": "Networks"
@@ -1078,18 +1079,22 @@
       "check": {
         "type": "property_pattern",
         "target": {
-          "kind": "PipeNetwork"
+          "kind": "NameTemplate",
+          "where": {
+            "ObjectType": "PipeNetwork"
+          }
         },
-        "property": "Name",
-        "pattern": "$profile.naming.pipeNetwork"
+        "property": "Template",
+        "pattern": "$profile.naming.pipeNetworkTemplatePattern"
       },
       "fix": {
-        "type": "rename",
-        "template": "$profile.naming.pipeNetworkTemplate",
-        "instruction": "Rename the network.",
+        "type": "set_property",
+        "property": "Template",
+        "value": "$profile.naming.pipeNetworkTemplate",
+        "instruction": "Set the network name format in the template's command settings.",
         "snapshot": false
       },
-      "rationale": "Network names are listed."
+      "rationale": "In a template the network naming template (command settings) is what can be checked."
     },
     {
       "id": "C3DT-STORM-R47",
@@ -1100,7 +1105,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 47",
         "text": "Schedules"
@@ -1126,14 +1131,14 @@
     },
     {
       "id": "C3DT-STORM-R48",
-      "title": "Object (part) names follow convention",
+      "title": "Object (part) naming template",
       "platform": "civil3D",
       "category": "Naming System Convention (To Follow Doc Xxxxx)",
       "severity": "medium",
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 48",
         "text": "Objects"
@@ -1141,29 +1146,33 @@
       "check": {
         "type": "property_pattern",
         "target": {
-          "kind": "Pipe"
+          "kind": "NameTemplate",
+          "where": {
+            "ObjectType": "Pipe"
+          }
         },
-        "property": "Name",
-        "pattern": "$profile.naming.pipe"
+        "property": "Template",
+        "pattern": "$profile.naming.pipeTemplatePattern"
       },
       "fix": {
-        "type": "rename",
-        "template": "$profile.naming.pipeTemplate",
-        "instruction": "Set the network's pipe/structure naming template.",
+        "type": "set_property",
+        "property": "Template",
+        "value": "$profile.naming.pipeTemplate",
+        "instruction": "Set the pipe / structure name format in the template's command settings.",
         "snapshot": false
       },
-      "rationale": "Part names and the network's naming templates are readable."
+      "rationale": "In a template the part naming templates are what can be checked."
     },
     {
       "id": "C3DT-STORM-R49",
-      "title": "Alignment names follow convention",
+      "title": "Alignment naming template",
       "platform": "civil3D",
       "category": "Naming System Convention (To Follow Doc Xxxxx)",
       "severity": "medium",
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 49",
         "text": "Alignments"
@@ -1171,29 +1180,33 @@
       "check": {
         "type": "property_pattern",
         "target": {
-          "kind": "Alignment"
+          "kind": "NameTemplate",
+          "where": {
+            "ObjectType": "Alignment"
+          }
         },
-        "property": "Name",
-        "pattern": "$profile.naming.alignment"
+        "property": "Template",
+        "pattern": "$profile.naming.alignmentTemplatePattern"
       },
       "fix": {
-        "type": "rename",
-        "template": "$profile.naming.alignmentTemplate",
-        "instruction": "Rename the alignment.",
+        "type": "set_property",
+        "property": "Template",
+        "value": "$profile.naming.alignmentTemplate",
+        "instruction": "Set the alignment name format in command settings.",
         "snapshot": false
       },
-      "rationale": "Alignment names are listed."
+      "rationale": "The alignment naming template is stored in the template."
     },
     {
       "id": "C3DT-STORM-R50",
-      "title": "Profile names follow convention",
+      "title": "Profile naming template",
       "platform": "civil3D",
       "category": "Naming System Convention (To Follow Doc Xxxxx)",
       "severity": "medium",
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 50",
         "text": "Profiles"
@@ -1201,18 +1214,22 @@
       "check": {
         "type": "property_pattern",
         "target": {
-          "kind": "Profile"
+          "kind": "NameTemplate",
+          "where": {
+            "ObjectType": "Profile"
+          }
         },
-        "property": "Name",
-        "pattern": "$profile.naming.profile"
+        "property": "Template",
+        "pattern": "$profile.naming.profileTemplatePattern"
       },
       "fix": {
-        "type": "rename",
-        "template": "$profile.naming.profileTemplate",
-        "instruction": "Rename the profile.",
+        "type": "set_property",
+        "property": "Template",
+        "value": "$profile.naming.profileTemplate",
+        "instruction": "Set the profile name format in command settings.",
         "snapshot": false
       },
-      "rationale": "Profile names are listed."
+      "rationale": "The profile naming template is stored in the template."
     },
     {
       "id": "C3DT-STORM-R51",
@@ -1223,7 +1240,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 51",
         "text": "Material"
@@ -1253,7 +1270,7 @@
       "automation": "manual",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 53",
         "text": "NWC"
@@ -1274,7 +1291,7 @@
       "automation": "manual",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 54",
         "text": "REVIZITO"
@@ -1295,7 +1312,7 @@
       "automation": "manual",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Storm",
         "ref": "row 55",
         "text": "IFC"
@@ -1316,7 +1333,7 @@
       "automation": "manual",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 4",
         "text": "Template Checked against Design Styles Book and BEP"
@@ -1337,7 +1354,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 5",
         "text": "Units set up in Metric (Metres / Millimetres)"
@@ -1363,7 +1380,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 6",
         "text": "Model Coordinate System"
@@ -1389,7 +1406,7 @@
       "automation": "assisted",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 7",
         "text": "Reference Links Setup"
@@ -1417,7 +1434,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 9",
         "text": "Splash Screen"
@@ -1445,7 +1462,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 10",
         "text": "View Frame Template Setup"
@@ -1473,7 +1490,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 11",
         "text": "Page Setup Manager Tab (Including Titleblock and Attributes)"
@@ -1501,7 +1518,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 12",
         "text": "Pensettings Defined"
@@ -1529,7 +1546,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 14",
         "text": "Lines - Weights"
@@ -1557,7 +1574,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 15",
         "text": "Lines - Styles & Patterns"
@@ -1585,7 +1602,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 16",
         "text": "Dimensions Styles - Linear, Angular, Radial"
@@ -1613,7 +1630,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 17",
         "text": "Hatching And Filled Regions"
@@ -1641,7 +1658,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 18",
         "text": "Symbols, Legends, And Abbreviations (General)"
@@ -1669,7 +1686,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 19",
         "text": "Symbols, Legends, And Abbreviations (For Each Discipline)"
@@ -1697,7 +1714,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 20",
         "text": "North Arrow"
@@ -1725,7 +1742,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 21",
         "text": "Title Blocks"
@@ -1753,7 +1770,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 22",
         "text": "Block Styles Defined"
@@ -1781,7 +1798,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 24",
         "text": "Alignments Styles"
@@ -1809,7 +1826,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 25",
         "text": "Alignment Labels Styles"
@@ -1837,7 +1854,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 26",
         "text": "Profile Styles"
@@ -1865,7 +1882,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 27",
         "text": "Profile Views Styles"
@@ -1893,7 +1910,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 28",
         "text": "Profile Views Band Set"
@@ -1921,7 +1938,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 29",
         "text": "Section Styles"
@@ -1949,7 +1966,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 30",
         "text": "Section View Styles"
@@ -1977,7 +1994,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 31",
         "text": "Parts List"
@@ -2005,7 +2022,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 32",
         "text": "Network Layers & Colours"
@@ -2036,7 +2053,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 33",
         "text": "Networks Table Styles"
@@ -2064,7 +2081,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 34",
         "text": "Property Sets Defined (including for COBie if applicable)"
@@ -2092,7 +2109,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 35",
         "text": "Pay Items"
@@ -2120,7 +2137,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 36",
         "text": "Pipe Styles & Layers & Colours"
@@ -2148,7 +2165,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 37",
         "text": "Pipe Label Styles (Including Crossings)"
@@ -2176,7 +2193,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 38",
         "text": "Pipe Table/Schedule Styles"
@@ -2204,7 +2221,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 39",
         "text": "Pipe Rules"
@@ -2232,7 +2249,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 40",
         "text": "Chamber Styles"
@@ -2260,7 +2277,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 41",
         "text": "Chamber Label Styles"
@@ -2288,7 +2305,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 42",
         "text": "Chamber Table/Schedule Styles"
@@ -2316,7 +2333,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 43",
         "text": "Chamber Rules"
@@ -2344,7 +2361,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 44",
         "text": "Fitting Styles"
@@ -2372,7 +2389,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 45",
         "text": "Appurtenance Styles"
@@ -2400,7 +2417,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 47",
         "text": "Parts List"
@@ -2423,14 +2440,14 @@
     },
     {
       "id": "C3DT-POTABLE-R48",
-      "title": "Network names follow convention",
+      "title": "Network naming template",
       "platform": "civil3D",
       "category": "Naming System Convention (To Follow Doc Xxxxx)",
       "severity": "medium",
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 48",
         "text": "Networks"
@@ -2438,18 +2455,22 @@
       "check": {
         "type": "property_pattern",
         "target": {
-          "kind": "PressureNetwork"
+          "kind": "NameTemplate",
+          "where": {
+            "ObjectType": "PressureNetwork"
+          }
         },
-        "property": "Name",
-        "pattern": "$profile.naming.pipeNetwork"
+        "property": "Template",
+        "pattern": "$profile.naming.pipeNetworkTemplatePattern"
       },
       "fix": {
-        "type": "rename",
-        "template": "$profile.naming.pipeNetworkTemplate",
-        "instruction": "Rename the network.",
+        "type": "set_property",
+        "property": "Template",
+        "value": "$profile.naming.pipeNetworkTemplate",
+        "instruction": "Set the network name format in the template's command settings.",
         "snapshot": false
       },
-      "rationale": "Network names are listed."
+      "rationale": "In a template the network naming template (command settings) is what can be checked."
     },
     {
       "id": "C3DT-POTABLE-R49",
@@ -2460,7 +2481,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 49",
         "text": "Schedules"
@@ -2486,14 +2507,14 @@
     },
     {
       "id": "C3DT-POTABLE-R50",
-      "title": "Object (part) names follow convention",
+      "title": "Object (part) naming template",
       "platform": "civil3D",
       "category": "Naming System Convention (To Follow Doc Xxxxx)",
       "severity": "medium",
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 50",
         "text": "Objects"
@@ -2501,29 +2522,33 @@
       "check": {
         "type": "property_pattern",
         "target": {
-          "kind": "PressurePipe"
+          "kind": "NameTemplate",
+          "where": {
+            "ObjectType": "PressurePipe"
+          }
         },
-        "property": "Name",
-        "pattern": "$profile.naming.pipe"
+        "property": "Template",
+        "pattern": "$profile.naming.pipeTemplatePattern"
       },
       "fix": {
-        "type": "rename",
-        "template": "$profile.naming.pipeTemplate",
-        "instruction": "Set the network's pipe/structure naming template.",
+        "type": "set_property",
+        "property": "Template",
+        "value": "$profile.naming.pipeTemplate",
+        "instruction": "Set the pipe / structure name format in the template's command settings.",
         "snapshot": false
       },
-      "rationale": "Part names and the network's naming templates are readable."
+      "rationale": "In a template the part naming templates are what can be checked."
     },
     {
       "id": "C3DT-POTABLE-R51",
-      "title": "Alignment names follow convention",
+      "title": "Alignment naming template",
       "platform": "civil3D",
       "category": "Naming System Convention (To Follow Doc Xxxxx)",
       "severity": "medium",
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 51",
         "text": "Alignments"
@@ -2531,29 +2556,33 @@
       "check": {
         "type": "property_pattern",
         "target": {
-          "kind": "Alignment"
+          "kind": "NameTemplate",
+          "where": {
+            "ObjectType": "Alignment"
+          }
         },
-        "property": "Name",
-        "pattern": "$profile.naming.alignment"
+        "property": "Template",
+        "pattern": "$profile.naming.alignmentTemplatePattern"
       },
       "fix": {
-        "type": "rename",
-        "template": "$profile.naming.alignmentTemplate",
-        "instruction": "Rename the alignment.",
+        "type": "set_property",
+        "property": "Template",
+        "value": "$profile.naming.alignmentTemplate",
+        "instruction": "Set the alignment name format in command settings.",
         "snapshot": false
       },
-      "rationale": "Alignment names are listed."
+      "rationale": "The alignment naming template is stored in the template."
     },
     {
       "id": "C3DT-POTABLE-R52",
-      "title": "Profile names follow convention",
+      "title": "Profile naming template",
       "platform": "civil3D",
       "category": "Naming System Convention (To Follow Doc Xxxxx)",
       "severity": "medium",
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 52",
         "text": "Profiles"
@@ -2561,18 +2590,22 @@
       "check": {
         "type": "property_pattern",
         "target": {
-          "kind": "Profile"
+          "kind": "NameTemplate",
+          "where": {
+            "ObjectType": "Profile"
+          }
         },
-        "property": "Name",
-        "pattern": "$profile.naming.profile"
+        "property": "Template",
+        "pattern": "$profile.naming.profileTemplatePattern"
       },
       "fix": {
-        "type": "rename",
-        "template": "$profile.naming.profileTemplate",
-        "instruction": "Rename the profile.",
+        "type": "set_property",
+        "property": "Template",
+        "value": "$profile.naming.profileTemplate",
+        "instruction": "Set the profile name format in command settings.",
         "snapshot": false
       },
-      "rationale": "Profile names are listed."
+      "rationale": "The profile naming template is stored in the template."
     },
     {
       "id": "C3DT-POTABLE-R53",
@@ -2583,7 +2616,7 @@
       "automation": "automated",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 53",
         "text": "Material"
@@ -2613,7 +2646,7 @@
       "automation": "manual",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 55",
         "text": "NWC"
@@ -2634,7 +2667,7 @@
       "automation": "manual",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 56",
         "text": "REVIZITO"
@@ -2655,7 +2688,7 @@
       "automation": "manual",
       "status": "proposed",
       "source": {
-        "checklist": "C3D Utilities Template Checklist",
+        "checklist": "C3D Utilities Template Proposal",
         "sheet": "Potable",
         "ref": "row 57",
         "text": "IFC"
