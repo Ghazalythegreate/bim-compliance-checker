@@ -1,0 +1,91 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["revision", "title", "values", "namingSchemes", "notFound", "notes"],
+  "properties": {
+    "revision": { "type": "string" },
+    "title": { "type": "string" },
+    "values": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "valueJson", "location", "quote", "confidence", "note"],
+        "properties": {
+          "key": { "type": "string" },
+          "valueJson": { "type": "string" },
+          "location": { "type": "string" },
+          "quote": { "type": "string" },
+          "confidence": { "type": "string", "enum": ["high", "medium", "low"] },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "namingSchemes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "name", "appliesTo", "fields", "maxLength", "allowedCharacters", "examples", "notes", "targets", "location", "quote"],
+        "properties": {
+          "key": { "type": "string" },
+          "name": { "type": "string" },
+          "appliesTo": { "type": "array", "items": { "type": "string" } },
+          "maxLength": { "type": "integer", "description": "0 when the standard sets no limit" },
+          "allowedCharacters": { "type": "string" },
+          "examples": { "type": "array", "items": { "type": "string" } },
+          "notes": { "type": "string" },
+          "location": { "type": "string" },
+          "quote": { "type": "string" },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["regexKey", "templateKey"],
+              "properties": { "regexKey": { "type": "string" }, "templateKey": { "type": "string" } }
+            }
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "separator", "codeTables", "values", "pattern", "dependsOn", "codeTableByValue", "optional", "notApplicable", "description"],
+              "properties": {
+                "name": { "type": "string" },
+                "separator": { "type": "string" },
+                "codeTables": { "type": "array", "items": { "type": "string" } },
+                "values": { "type": "array", "items": { "type": "string" } },
+                "pattern": { "type": "string" },
+                "dependsOn": { "type": "string" },
+                "codeTableByValue": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["value", "codeTable"],
+                    "properties": { "value": { "type": "string" }, "codeTable": { "type": "string" } }
+                  }
+                },
+                "optional": { "type": "boolean" },
+                "notApplicable": { "type": "string" },
+                "description": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "notFound": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "reason", "likelyDocument"],
+        "properties": { "key": { "type": "string" }, "reason": { "type": "string" }, "likelyDocument": { "type": "string" } }
+      }
+    },
+    "notes": { "type": "array", "items": { "type": "string" } }
+  }
+}

@@ -20,21 +20,21 @@ public static class RuleSetLoader
         new(@"\$profile\.[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*", System.Text.RegularExpressions.RegexOptions.Compiled);
 
     /// <summary>Every "$profile." reference used anywhere in the rule set (including inside "&lt;= $profile.x" and templates).</summary>
-    public static IEnumerable<string> ProfileReferences(RuleSet ruleSet)
+    public static IEnumerable<string> ProfileReferences(RuleSet ruleSet) => ruleSet.Rules.SelectMany(ProfileReferences);
+
+    /// <summary>The "$profile." references one rule uses.</summary>
+    public static IEnumerable<string> ProfileReferences(Rule rule)
     {
-        foreach (var rule in ruleSet.Rules)
-        {
-            var c = rule.Check;
-            var f = rule.Fix;
-            var candidates = new List<string?> { c?.Pattern, c?.Expected, c?.Property, f?.Template, f?.Value };
-            if (c?.Values is not null) candidates.AddRange(c.Values);
-            if (c?.Properties is not null) candidates.AddRange(c.Properties);
-            if (c?.Target?.Where is not null) candidates.AddRange(c.Target.Where.Values);
-            foreach (var s in candidates)
-                if (s is not null)
-                    foreach (System.Text.RegularExpressions.Match m in ProfileRefRegex.Matches(s))
-                        yield return m.Value;
-        }
+        var c = rule.Check;
+        var f = rule.Fix;
+        var candidates = new List<string?> { c?.Pattern, c?.Expected, c?.Property, f?.Template, f?.Value };
+        if (c?.Values is not null) candidates.AddRange(c.Values);
+        if (c?.Properties is not null) candidates.AddRange(c.Properties);
+        if (c?.Target?.Where is not null) candidates.AddRange(c.Target.Where.Values);
+        foreach (var s in candidates)
+            if (s is not null)
+                foreach (System.Text.RegularExpressions.Match m in ProfileRefRegex.Matches(s))
+                    yield return m.Value;
     }
 
     /// <summary>

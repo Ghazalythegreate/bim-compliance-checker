@@ -10,7 +10,8 @@ Nothing changes in a model, and no rule is used, until a person approves it.
 
 | Step | What | Status |
 |---|---|---|
-| 1 | **Checklists to rules**: rule format, project profile (BEP values), Excel checklist reader, Claude-assisted importer, Excel review sheet | **Done (this commit)** |
+| 1 | **Checklists to rules**: rule format, project profile (BEP values), Excel checklist reader, Claude-assisted importer, Excel review sheet | Done |
+| 1b | **Read the client's standards**: BEP, EIR, naming standard, LOIN (Word, Excel, PDF) → cited profile values, naming schemes, gap report | **Done (this commit)** |
 | 2 | **Checker add-ins** for Revit and Civil 3D on one shared rule engine: model snapshot, findings, suggested fixes, highlighted snapshots | Next |
 | 3 | **Review, fix, report**: review window (approve / reject findings), apply approved naming and parameter fixes, Excel report and HTML dashboard | |
 | 4 | **Visual checks and installer**: views, sheets, title blocks, layer display; one Windows installer | |
@@ -73,6 +74,32 @@ bimcheck scope-apply rules\client-qa.rules.json client-qa.rules.scope.xlsx --pro
 
 Rules out of scope show as **Not applicable** with the reason and are left out of the pass/fail score.
 Example: the KSIA sample profile is set to a 3D-coordination job, so 107 rules apply and 8 (4D, 5D, asset tagging) do not.
+
+## Reading the client's standards (step 1b)
+
+Checklists say "as per BEP". Step 1b reads the BEP, EIR, naming standard, LOIN and similar documents and fills the
+project profile, so those checks can run automatically:
+
+```powershell
+bimcheck standards read BEP.docx Naming.xlsx LOIN.xlsx BEP.pdf          # what was read: sections, code tables
+bimcheck standards extract BEP.docx Naming.xlsx --rules rules\client-qa.rules.json --profile rules\project-profile.json --out standards.review.xlsx
+bimcheck standards apply standards.review.xlsx --profile rules\project-profile.json
+bimcheck coverage rules\client-qa.rules.json --profile rules\project-profile.json  # gap report per rule
+bimcheck standards name rules\project-profile.json objectNaming "AR-WAL_Partition wall"   # test a name, get a fix
+```
+
+- **Every value carries its evidence**: document, revision, location (heading path and table caption, Sheet!Cell, or
+  PDF section and page) and the exact quote. They are saved in the profile's `_sources` so each finding can cite them.
+- **Naming conventions become schemes**: fields, separators and code lists (read whole from the workbook's code
+  tables). The tool builds the checking regex and the suggested-name template, and diagnoses a name field by field,
+  e.g. `AR-FLO-Slab` → "'FLO' is not an Architectural category". Each document's own examples are tested against its
+  scheme, which exposes contradictions inside the client's documents.
+- **Conflicts are not hidden**: when two documents disagree (two file-naming schemes, two unit values) the key is
+  recorded under `_conflicts` until one is approved.
+- **Gap report**: `coverage` shows per rule whether its values are Supplied, Missing or in Conflict, and which
+  document probably holds the missing ones. Keys used only by out-of-scope rules are not counted as gaps.
+- Nothing reaches the profile until approved in the review sheet. Client documents and extractions stay outside
+  this repository.
 
 ## Two kinds of rule set
 

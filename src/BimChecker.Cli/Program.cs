@@ -1,7 +1,9 @@
 using Anthropic;
 using BimChecker.Core.Profiles;
 using BimChecker.Core.Rules;
+using BimChecker.Core.Standards;
 using BimChecker.Importer;
+using BimChecker.Importer.Standards;
 
 // bimcheck: command-line front end for step 1 (checklists -> approved rules).
 // The Revit / Civil 3D add-ins and the review window come in later steps and use the same files.
@@ -19,6 +21,11 @@ try
         "validate" when args.Length >= 2 => Validate(args[1], Options(args[2..])),
         "scope" when args.Length >= 2 => Scope(args[1], Options(args[2..])),
         "scope-apply" when args.Length >= 3 => ScopeApply(args[1], args[2], Options(args[3..])),
+        "standards" when args.Length >= 3 && args[1] == "read" => StandardsRead(args[2..]),
+        "standards" when args.Length >= 3 && args[1] == "extract" => await StandardsExtract(args[2..]),
+        "standards" when args.Length >= 3 && args[1] == "apply" => StandardsApply(args[2], Options(args[3..])),
+        "standards" when args.Length >= 5 && args[1] == "name" => StandardsName(args[2], args[3], args[4..]),
+        "coverage" when args.Length >= 2 => Coverage(args[1], Options(args[2..])),
         _ => Usage(),
     };
 }
@@ -149,6 +156,99 @@ static int ScopeApply(string rulesPath, string scopePath, Dictionary<string, str
     return 0;
 }
 
+static int StandardsRead(string[] paths)
+{
+    foreach (var path in paths.Where(p => !p.StartsWith("--")))
+    {
+        var doc = StandardsDocument.Read(path);
+        Console.WriteLine($"\n== {doc.Name}\n   number {doc.Number ?? "-"}, revision {doc.Revision ?? "-"}, title {doc.Title ?? "-"}");
+        Console.WriteLine($"   {doc.Chunks.Count} text sections, {doc.Chunks.Sum(c => c.Text.Length):N0} characters");
+        foreach (var t in doc.CodeTables)
+            Console.WriteLine($"   code table [{t.Id}] {t.Title} ({t.Location}): {t.Codes.Count} codes, e.g. {string.Join(", ", t.Codes.Take(4).Select(kv => $"{kv.Key}={kv.Value}"))}");
+        if (paths.Contains("--text")) Console.WriteLine(doc.ToPromptText());
+    }
+    return 0;
+}
+
+static async Task<int> StandardsExtract(string[] rest)
+{
+    var docs = rest.TakeWhile(a => !a.StartsWith("--")).ToList();
+    var o = Options(rest.SkipWhile(a => !a.StartsWith("--")).ToArray());
+    var ruleSet = o.TryGetValue("rules", out var rp) ? RuleSetLoader.Load(rp) : null;
+    var profile = o.TryGetValue("profile", out var pp) && File.Exists(pp) ? ProjectProfile.Load(pp) : null;
+    var needed = StandardsExtractor.NeededKeys(ruleSet, profile);
+
+    StandardsExtractor extractor;
+    if (o.TryGetValue("replay", out var replay)) extractor = new ReplayStandardsExtractor(ExtractionFile.Load(replay));
+    else if (Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY") is { Length: > 0 }) extractor = new ClaudeStandardsExtractor(new AnthropicClient());
+    else { Console.Error.WriteLine("Set ANTHROPIC_API_KEY to read documents with Claude, or pass --replay saved-extraction.json."); return 1; }
+
+    var results = new List<(StandardsDocument, DocumentExtraction)>();
+    foreach (var path in docs)
+    {
+        var doc = StandardsDocument.Read(path);
+        Console.WriteLine($"Reading {doc.Name} ({doc.Chunks.Count} sections, {doc.CodeTables.Count} code tables)...");
+        var result = await extractor.ExtractAsync(doc, needed);
+        Console.WriteLine($"  {result.Values.Count} values, {result.NamingSchemes.Count} naming schemes, {result.NotFound.Count} not found, {result.Notes.Count} notes");
+        results.Add((doc, result));
+    }
+    var merge = StandardsMerge.Build(results, needed);
+    var outPath = o.GetValueOrDefault("out") ?? "standards.review.xlsx";
+    ExtractionWorkbook.Write(merge, needed, outPath);
+    if (o.TryGetValue("save", out var savePath)) new ExtractionFile { Documents = results.Select(r => r.Item2).ToList() }.Save(savePath);
+
+    Console.WriteLine($"\nReview sheet: {outPath}");
+    Console.WriteLine($"{merge.Keys.Count} values found ({merge.Keys.Count(k => k.IsConflict)} where documents disagree), {merge.Schemes.Count} naming schemes, {merge.Gaps.Count} needed values not found.");
+    Console.WriteLine("Approve / Reject each row, then run: bimcheck standards apply <review.xlsx> --profile <project-profile.json>");
+    return 0;
+}
+
+static int StandardsApply(string reviewPath, Dictionary<string, string> o)
+{
+    if (!o.TryGetValue("profile", out var profilePath)) { Console.Error.WriteLine("--profile is required."); return 1; }
+    var r = ExtractionWorkbook.Apply(reviewPath, profilePath);
+    Console.WriteLine($"Saved to {profilePath}: {r.ValuesSaved} values, {r.SchemesSaved} naming schemes, {r.CodeListsSaved} code lists. {r.Pending} rows still undecided.");
+    if (r.Conflicts.Count > 0) Console.WriteLine($"Still in conflict (approve one value): {string.Join(", ", r.Conflicts)}");
+    return 0;
+}
+
+static int StandardsName(string profilePath, string schemeKey, string[] names)
+{
+    var standards = new ProfileStandards(ProjectProfile.Load(profilePath));
+    if (!standards.Schemes().TryGetValue(schemeKey, out var scheme))
+    {
+        Console.Error.WriteLine($"No naming scheme '{schemeKey}' in the profile. Known: {string.Join(", ", standards.Schemes().Keys)}");
+        return 1;
+    }
+    Console.WriteLine($"{scheme.Name}: {scheme.ToTemplate()}");
+    foreach (var name in names)
+    {
+        var d = scheme.Diagnose(name, standards);
+        Console.WriteLine(d.Ok ? $"  OK    {name}" : $"  FAIL  {name}\n        {string.Join("\n        ", d.Problems)}{(d.SuggestedName is { } s ? $"\n        Suggested: {s}" : "")}");
+    }
+    return 0;
+}
+
+static int Coverage(string rulesPath, Dictionary<string, string> o)
+{
+    if (!o.TryGetValue("profile", out var profilePath)) { Console.Error.WriteLine("--profile is required."); return 1; }
+    var ruleSet = RuleSetLoader.Load(rulesPath);
+    var profile = ProjectProfile.Load(profilePath);
+    var rows = RuleCoverage.For(ruleSet, profile);
+    foreach (var g in rows.GroupBy(r => r.Status).OrderBy(g => g.Key))
+        Console.WriteLine($"{CoverageWorkbook.Label(g.Key),-18} {g.Count(),4} rules");
+    var keys = RuleCoverage.Keys(ruleSet, profile);
+    var inScope = keys.Where(k => k.InScope).ToList();
+    Console.WriteLine($"\nProfile values for rules in scope: {inScope.Count(k => k.Supplied)} of {inScope.Count} supplied, {inScope.Count(k => k.Conflict)} in conflict, {inScope.Count(k => !k.Supplied && !k.Conflict)} missing.");
+    foreach (var k in inScope.Where(k => !k.Supplied)) Console.WriteLine($"  {(k.Conflict ? "conflict" : "missing "),-8} {k.Key}  ({string.Join(", ", k.RuleIds)})");
+    var outOfScope = keys.Where(k => !k.InScope && !k.Supplied).Select(k => k.Key).ToList();
+    if (outOfScope.Count > 0) Console.WriteLine($"Not needed (only used by rules out of scope): {string.Join(", ", outOfScope)}");
+    var outPath = o.GetValueOrDefault("out") ?? Path.ChangeExtension(rulesPath, null) + ".coverage.xlsx";
+    CoverageWorkbook.Write(ruleSet, profile, outPath);
+    Console.WriteLine($"\nGap report: {outPath}");
+    return 0;
+}
+
 static void PrintSummary(RuleSet rs)
 {
     Console.WriteLine($"\nPurpose: {(rs.Purpose == RuleSetPurpose.TemplateSpec ? "template spec (build and verify a template; not run on design models)" : "model QA")}");
@@ -199,6 +299,24 @@ static int Usage()
 
           bimcheck validate <rules.json> [--profile project-profile.json]
               Check a rule set is well-formed and that the profile has every value it needs.
+
+          bimcheck standards read <document.docx|xlsx> [...] [--text]
+              Show what was read from client standards (sections, code tables).
+
+          bimcheck standards extract <BEP.docx> <naming.xlsx> ... [--rules rules.json] [--profile project-profile.json]
+                                     [--out standards.review.xlsx] [--save extraction.json] [--replay extraction.json]
+              Read the client's BEP, EIR, naming standard, LOIN... with Claude and find the values the rules need,
+              each with document, location and quote. Naming conventions become checkable schemes.
+              Writes a review sheet; nothing is used until you approve it.
+
+          bimcheck standards apply <standards.review.xlsx> --profile project-profile.json
+              Save approved values and naming schemes (with their sources) into the project profile.
+
+          bimcheck standards name <project-profile.json> <scheme> <name> [...]
+              Test names against a naming scheme and get a suggested corrected name.
+
+          bimcheck coverage <rules.json> --profile project-profile.json [--out coverage.xlsx]
+              Gap report: which rules have every value they need, which are missing, which are in conflict.
         """);
     return 1;
 }

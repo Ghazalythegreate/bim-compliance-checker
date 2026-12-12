@@ -44,11 +44,11 @@ public static partial class ExcelChecklistReader
         if (used is null) return [];
         int lastRow = used.LastRow().RowNumber(), lastCol = used.LastColumn().ColumnNumber();
 
-        // 1. Header row: the first row in the top 15 with at least 2 header-like cells.
+        // 1. Header row: the first row in the top 40 with at least 2 header-like cells (title blocks can be tall).
         int headerRow = 0;
         var roles = new Dictionary<Role, int>();
         int trackingCols = 0;
-        for (int r = 1; r <= Math.Min(15, lastRow) && headerRow == 0; r++)
+        for (int r = 1; r <= Math.Min(40, lastRow) && headerRow == 0; r++)
         {
             var found = new Dictionary<Role, int>();
             int tracking = 0;
@@ -87,6 +87,12 @@ public static partial class ExcelChecklistReader
             var title = CellText(ws, r, titleCol);
             var categoryCell = Get(Role.Category);
             if (categoryCell is not null) category = StripNumbering(categoryCell);
+            // Section heading written in the No./Ref column, e.g. "1.2-Splash Screen" with the requirement cell empty.
+            if (title is null && Get(Role.Ref) is { } refText && refText.Any(char.IsLetter) && refText.Length > 4 && !roles.ContainsKey(Role.Category))
+            {
+                category = StripNumbering(refText);
+                continue;
+            }
             if (title is null) continue;
             if (TrackingHeader.IsMatch(title)) continue;
 
@@ -139,6 +145,6 @@ public static partial class ExcelChecklistReader
     [GeneratedRegex(@"\s+")]
     private static partial Regex WhitespaceRegex();
 
-    [GeneratedRegex(@"^\d+(\.\d+)*\.?\s*")]
+    [GeneratedRegex(@"^\d+(\.\d+)*\.?\s*[-–:]?\s*")]
     private static partial Regex NumberingRegex();
 }
