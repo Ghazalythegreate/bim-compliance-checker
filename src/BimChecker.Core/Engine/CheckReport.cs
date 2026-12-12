@@ -1,0 +1,75 @@
+using BimChecker.Core.Rules;
+
+namespace BimChecker.Core.Engine;
+
+public enum ResultStatus
+{
+    /// <summary>The check ran and everything complies.</summary>
+    Pass,
+    /// <summary>The check ran and found problems.</summary>
+    Fail,
+    /// <summary>An assisted check found items a person must look at.</summary>
+    Review,
+    /// <summary>Could not be checked: the add-in could not read the data, or the project profile has no value yet.</summary>
+    NotChecked,
+    /// <summary>Out of the project's scope (BIM uses, stage, ticked off, or not this kind of file).</summary>
+    NotApplicable,
+    /// <summary>Only a person can judge it: a tick box in the report.</summary>
+    Manual,
+}
+
+/// <summary>One problem on one element (or on the model), with the suggested fix.</summary>
+public sealed class Finding
+{
+    /// <summary>Element id to select / zoom to; null for model-level findings.</summary>
+    public string? ElementId { get; set; }
+    public string? ElementName { get; set; }
+    public string? Category { get; set; }
+    /// <summary>What is wrong, in plain words.</summary>
+    public string Problem { get; set; } = "";
+    /// <summary>Found value, e.g. the current name.</summary>
+    public string? Found { get; set; }
+    /// <summary>Suggested corrected value (a name, a layer, a value), when one can be built.</summary>
+    public string? Suggested { get; set; }
+    /// <summary>Fix type from the rule (rename, set_property, move_to_layer, remove, highlight, instruction).</summary>
+    public string? FixType { get; set; }
+    /// <summary>Property the fix writes (for rename: "Name"; for set_property: the parameter).</summary>
+    public string? FixProperty { get; set; }
+}
+
+public sealed class RuleResult
+{
+    public required Rule Rule { get; init; }
+    public ResultStatus Status { get; set; }
+    /// <summary>Short summary: "12 of 340 families do not follow the naming convention".</summary>
+    public string Message { get; set; } = "";
+    /// <summary>What the rule expects, in words (from the rule describer).</summary>
+    public string? Expected { get; set; }
+    public string? FixInstruction { get; set; }
+    public List<Finding> Findings { get; } = [];
+    /// <summary>Total failing items, when more were found than are listed.</summary>
+    public int FailCount { get; set; }
+    public int CheckedCount { get; set; }
+}
+
+public sealed class CheckReport
+{
+    public required string RuleSetName { get; init; }
+    public string? ProfileName { get; init; }
+    public required ModelSnapshot Model { get; init; }
+    public DateTime RunAt { get; init; } = DateTime.Now;
+    public bool IncludesProposedRules { get; init; }
+    public List<RuleResult> Results { get; } = [];
+
+    public int Count(ResultStatus s) => Results.Count(r => r.Status == s);
+
+    /// <summary>Pass rate over the rules that ran (pass + fail + review), as a percentage; null when none ran.</summary>
+    public double? Score
+    {
+        get
+        {
+            int ran = Count(ResultStatus.Pass) + Count(ResultStatus.Fail) + Count(ResultStatus.Review);
+            return ran == 0 ? null : Math.Round(100.0 * Count(ResultStatus.Pass) / ran, 1);
+        }
+    }
+}

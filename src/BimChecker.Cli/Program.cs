@@ -26,6 +26,7 @@ try
         "standards" when args.Length >= 3 && args[1] == "apply" => StandardsApply(args[2], Options(args[3..])),
         "standards" when args.Length >= 5 && args[1] == "name" => StandardsName(args[2], args[3], args[4..]),
         "coverage" when args.Length >= 2 => Coverage(args[1], Options(args[2..])),
+        "check" when args.Length >= 3 => Check(args[1], args[2], Options(args[3..])),
         _ => Usage(),
     };
 }
@@ -229,6 +230,25 @@ static int StandardsName(string profilePath, string schemeKey, string[] names)
     return 0;
 }
 
+static int Check(string rulesPath, string modelJson, Dictionary<string, string> o)
+{
+    // Re-runs the checks on model data saved by the Revit / Civil 3D add-in ("Save model data").
+    var rules = RuleSetLoader.Load(rulesPath);
+    var profile = o.TryGetValue("profile", out var pp) ? ProjectProfile.Load(pp) : new ProjectProfile(new System.Text.Json.Nodes.JsonObject());
+    var model = BimChecker.Core.Engine.ModelSnapshot.FromJson(File.ReadAllText(modelJson));
+    var runner = new BimChecker.Core.Engine.CheckRunner(rules, profile, new() { IncludeProposed = !o.ContainsKey("approved-only") });
+    var report = runner.Run(model, pp is null ? null : Path.GetFileName(pp));
+    foreach (var r in BimChecker.Core.Engine.HtmlReport.Order(report.Results))
+        Console.WriteLine($"{BimChecker.Core.Engine.HtmlReport.Label(r.Status),-14} {r.Rule.Id,-24} {r.Message}");
+    Console.WriteLine($"\nScore {report.Score?.ToString() ?? "-"}% · pass {report.Count(BimChecker.Core.Engine.ResultStatus.Pass)} · fail {report.Count(BimChecker.Core.Engine.ResultStatus.Fail)} · review {report.Count(BimChecker.Core.Engine.ResultStatus.Review)} · not checked {report.Count(BimChecker.Core.Engine.ResultStatus.NotChecked)} · manual {report.Count(BimChecker.Core.Engine.ResultStatus.Manual)} · n/a {report.Count(BimChecker.Core.Engine.ResultStatus.NotApplicable)}");
+    if (o.TryGetValue("out", out var outPath))
+    {
+        File.WriteAllText(outPath, BimChecker.Core.Engine.HtmlReport.Build(report));
+        Console.WriteLine($"Report: {outPath}");
+    }
+    return 0;
+}
+
 static int Coverage(string rulesPath, Dictionary<string, string> o)
 {
     if (!o.TryGetValue("profile", out var profilePath)) { Console.Error.WriteLine("--profile is required."); return 1; }
@@ -317,6 +337,9 @@ static int Usage()
 
           bimcheck coverage <rules.json> --profile project-profile.json [--out coverage.xlsx]
               Gap report: which rules have every value they need, which are missing, which are in conflict.
+
+          bimcheck check <rules.json> <model-data.json> [--profile project-profile.json] [--out report.html] [--approved-only]
+              Run the checks on model data saved by the Revit / Civil 3D add-in ("Save model data").
         """);
     return 1;
 }

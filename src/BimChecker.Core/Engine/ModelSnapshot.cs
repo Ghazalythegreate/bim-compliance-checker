@@ -1,0 +1,110 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace BimChecker.Core.Engine;
+
+/// <summary>
+/// Everything the checks need from one model, read by the Revit or Civil 3D add-in.
+/// The engine never touches the Autodesk API: the add-in fills this snapshot, the engine checks it.
+/// A snapshot can also be saved as JSON ("Save model data") so checks can be re-run or debugged outside Revit / Civil 3D.
+/// </summary>
+public sealed class ModelSnapshot
+{
+    /// <summary>"revit" or "civil3D".</summary>
+    public string Platform { get; set; } = "";
+    public string FileName { get; set; } = "";
+    public string? FilePath { get; set; }
+    /// <summary>Product and version that read the model, e.g. "Revit 2026".</summary>
+    public string? ReadBy { get; set; }
+    public DateTime ReadAt { get; set; } = DateTime.Now;
+
+    /// <summary>
+    /// Model-level values: FileName, FileSizeMb, SoftwareVersion, LengthUnit, CoordinateSystem, ModelKind (3D / 2D),
+    /// SurveyPoint, ProjectBasePoint, StartingView, WarningCount, IsWorkshared, GenericModelCount, Revision...
+    /// A value that could not be read is left out; checks on it report "Not checked" with the reason.
+    /// </summary>
+    public Dictionary<string, string?> Document { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Named lists: views, levels, sharedParameters, schedules, exportSetups.dwg, layouts, warnings, importedCad,
+    /// viewsNotOnSheets, purgeable... Each item has a name and, when it is an element, its id.
+    /// A collection the add-in could not read is left out (not empty).
+    /// </summary>
+    public Dictionary<string, List<SnapshotItem>> Collections { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Elements and named objects: families, family instances, views, sheets, worksets, layers, pipes, surfaces...</summary>
+    public List<SnapshotElement> Elements { get; set; } = [];
+
+    /// <summary>Things the add-in could not read, with the reason (shown in the report).</summary>
+    public List<string> ReadNotes { get; set; } = [];
+
+    public static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
+    public string ToJson() => JsonSerializer.Serialize(this, JsonOptions);
+    public static ModelSnapshot FromJson(string json)
+    {
+        var m = JsonSerializer.Deserialize<ModelSnapshot>(json, JsonOptions) ?? new ModelSnapshot();
+        // JSON gives plain dictionaries; names are matched without regard to case.
+        m.Document = new Dictionary<string, string?>(m.Document, StringComparer.OrdinalIgnoreCase);
+        m.Collections = new Dictionary<string, List<SnapshotItem>>(m.Collections, StringComparer.OrdinalIgnoreCase);
+        foreach (var e in m.Elements) e.Props = new Dictionary<string, string?>(e.Props, StringComparer.OrdinalIgnoreCase);
+        return m;
+    }
+
+    public void Add(string collection, string name, string? id = null)
+    {
+        if (!Collections.TryGetValue(collection, out var list)) Collections[collection] = list = [];
+        list.Add(new SnapshotItem { Name = name, Id = id });
+    }
+
+    /// <summary>Marks a collection as read (even when it ends up empty).</summary>
+    public List<SnapshotItem> Collection(string collection)
+    {
+        if (!Collections.TryGetValue(collection, out var list)) Collections[collection] = list = [];
+        return list;
+    }
+}
+
+public sealed class SnapshotItem
+{
+    public string Name { get; set; } = "";
+    public string? Id { get; set; }
+}
+
+public sealed class SnapshotElement
+{
+    /// <summary>Element id (Revit ElementId value or AutoCAD handle).</summary>
+    public string Id { get; set; } = "";
+    /// <summary>
+    /// What it is: Family, FamilyInstance, View, ViewTemplate, Sheet, Room, Workset, LineStyle, LinkInstance,
+    /// ProjectInformation, Layer, Pipe, Structure, PressurePipe, PressureFitting, Surface, Alignment, Profile, Corridor...
+    /// </summary>
+    public string Kind { get; set; } = "";
+    /// <summary>Revit category or Civil 3D object type, e.g. "Walls", "Pipes".</summary>
+    public string? Category { get; set; }
+    public string? Name { get; set; }
+    /// <summary>Other kinds this element also counts as, e.g. a structural column is also a "StructuralElement".</summary>
+    public List<string>? AlsoKinds { get; set; }
+    /// <summary>Parameters and properties by name. Null or "" = empty.</summary>
+    public Dictionary<string, string?> Props { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public string? Get(string property)
+    {
+        if (string.Equals(property, "Name", StringComparison.OrdinalIgnoreCase) && !Props.ContainsKey("Name")) return Name;
+        if (string.Equals(property, "Category", StringComparison.OrdinalIgnoreCase) && !Props.ContainsKey("Category")) return Category;
+        return Props.TryGetValue(property, out var v) ? v : null;
+    }
+
+    public bool Has(string property) =>
+        Props.ContainsKey(property) ||
+        string.Equals(property, "Name", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(property, "Category", StringComparison.OrdinalIgnoreCase);
+
+    public string Label => string.IsNullOrEmpty(Name) ? $"{Kind} {Id}" : Name!;
+}
