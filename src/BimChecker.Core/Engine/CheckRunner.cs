@@ -201,6 +201,17 @@ public sealed class CheckRunner
         var targets = Targets(c.Target, model, prop, out var why);
         if (targets is null) { Set(r, ResultStatus.NotChecked, why!); return; }
         var regex = new Regex(pattern, RegexOptions.None, TimeSpan.FromSeconds(2));
+        // Elements that do not carry the property at all are not tested here (property_required rules report them);
+        // when none carries it, the data was not read or the parameter does not exist in this model.
+        var withProp = targets.Where(e => e.Has(prop)).ToList();
+        if (withProp.Count == 0 && targets.Count > 0)
+        {
+            Set(r, ResultStatus.NotChecked, CustomPropertiesUnread(model)
+                ? "The add-in does not read property sets / custom properties of these objects yet."
+                : $"No {c.Target?.Kind ?? "element"} in this model has a '{prop}' parameter.");
+            return;
+        }
+        targets = withProp;
         int fails = 0;
         foreach (var e in targets)
         {
@@ -240,6 +251,8 @@ public sealed class CheckRunner
 
         var targets = Targets(c.Target, model, null, out var why);
         if (targets is null) { Set(r, ResultStatus.NotChecked, why!); return; }
+        if (CustomPropertiesUnread(model) && targets.Count > 0 && !targets.Any(e => props.Any(e.Props.ContainsKey)))
+        { Set(r, ResultStatus.NotChecked, "The add-in does not read property sets / custom properties of these objects yet."); return; }
         int fails = 0;
         foreach (var e in targets)
         {
@@ -393,6 +406,9 @@ public sealed class CheckRunner
     }
 
     // ---------------- helpers ----------------
+
+    private static bool CustomPropertiesUnread(ModelSnapshot model) =>
+        model.Document.TryGetValue("CustomPropertiesRead", out var v) && string.Equals(v, "false", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Elements a check looks at. Null (with the reason) when the add-in did not read this kind of element.</summary>
     private List<SnapshotElement>? Targets(Selector? s, ModelSnapshot model, string? property, out string? why)
