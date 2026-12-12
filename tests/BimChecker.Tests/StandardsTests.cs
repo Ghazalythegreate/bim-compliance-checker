@@ -264,12 +264,12 @@ public class QcStageTests
             Id = "X-2D", Title = "No coordinate system on 2D drawings",
             Source = new RuleSource { Checklist = "Project", Text = "2D drawings have no coordinate system" },
             Check = new CheckSpec { Type = CheckTypes.DocumentValue, Property = "CoordinateSystem", Expected = "",
-                                    DocumentWhere = new() { ["FileName"] = "$profile.naming.drawingFile" } },
+                                    DocumentWhere = new() { ["ModelKind"] = "^2D$", ["FileName"] = "$profile.naming.drawingFile" } },
         };
         Assert.Contains("$profile.naming.drawingFile", RuleSetLoader.ProfileReferences(rule));
         var text = RuleDescriber.Describe(rule.Check);
         Assert.Contains("empty (not set)", text);
-        Assert.Contains("Only for files where FileName matches", text);
+        Assert.Contains("Only for files where ModelKind matches ^2D$", text);
     }
 }
 

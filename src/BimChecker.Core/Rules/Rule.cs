@@ -107,7 +107,9 @@ public sealed record CheckSpec
 
     /// <summary>
     /// Runs the check only on files whose document values match: property → regex (or "$profile.xxx"),
-    /// e.g. { "FileName": "$profile.naming.drawingFile" } for 2D drawings only. Other files report "Not applicable".
+    /// e.g. { "ModelKind": "^3D$" } for 3D models only. Other files report "Not applicable".
+    /// ModelKind is set by the add-in from the content: every Revit model is 3D; a Civil 3D drawing is 3D when it
+    /// holds 3D Civil 3D objects (surfaces, corridors, pipe/pressure networks, feature lines, 3D solids), otherwise 2D.
     /// </summary>
     public Dictionary<string, string>? DocumentWhere { get; init; }
     public double? Max { get; init; }

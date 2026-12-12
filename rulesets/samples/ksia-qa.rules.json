@@ -2103,7 +2103,7 @@
         "property": "CoordinateSystem",
         "expected": "$profile.coordinates.system",
         "documentWhere": {
-          "FileName": "$profile.naming.modelFile"
+          "ModelKind": "^3D$"
         }
       },
       "fix": {
@@ -2111,12 +2111,12 @@
         "instruction": "Set the drawing coordinate system (Drawing Settings > Units and Zone) to the BEP system.",
         "snapshot": true
       },
-      "rationale": "The assigned coordinate system code is stored in the drawing. Models only: 2D drawing files must have no coordinate system (KSIA-CIVIL3D-1.3-2D)."
+      "rationale": "The assigned coordinate system code is stored in the drawing. 3D models only (general rule, Ghazaly 2026-12-12); 2D files must have none (KSIA-CIVIL3D-1.3-2D)."
     },
     {
       "id": "KSIA-CIVIL3D-1.3-2D",
-      "title": "2D drawing files have no coordinate system",
-      "description": "2D drawing files (document type DWG) must not have a coordinate system assigned; only models are georeferenced.",
+      "title": "2D files have no coordinate system",
+      "description": "2D drawings and 2D models must not have a coordinate system assigned; only 3D models are georeferenced.",
       "platform": "civil3D",
       "category": "Project Setup",
       "severity": "high",
@@ -2125,14 +2125,14 @@
       "source": {
         "checklist": "Project rule (Ghazaly, 2026-12-12)",
         "ref": "1.3",
-        "text": "The 2D drawing should not have any coordinate system settings."
+        "text": "Only 3D models get a coordinate system; 2D drawings should not have any coordinate system settings."
       },
       "check": {
         "type": "document_value",
         "property": "CoordinateSystem",
         "expected": "",
         "documentWhere": {
-          "FileName": "$profile.naming.drawingFile"
+          "ModelKind": "^2D$"
         }
       },
       "fix": {
@@ -2140,7 +2140,7 @@
         "instruction": "Remove the coordinate system (Drawing Settings > Units and Zone > No Datum, No Projection).",
         "snapshot": false
       },
-      "rationale": "Applies only to files whose name has document type DWG (EDMS naming)."
+      "rationale": "General rule from Ghazaly (2026-12-12). ModelKind is decided from the content: a drawing with no 3D Civil 3D objects is 2D."
     },
     {
       "id": "KSIA-CIVIL3D-1.4",
