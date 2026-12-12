@@ -36,16 +36,28 @@ public sealed class StandardsDocument
     private static readonly Regex UploadPrefix = new(@"^[0-9a-f]{8}-", RegexOptions.IgnoreCase);
     private static readonly Regex DocNumber = new(@"[A-Z]{3}-[A-Z]{2}-\d{6}|[A-Z]\d{4}-[A-Z]{3}-[A-Z]{3}-[A-Z]{2}-\d{5}");
 
+    private static readonly Regex FileRevision = new(@"-[A-Z]{2,4}-\d{5,6}-(?<rev>[A-Z]{1,2}\d?|\d{2})(?=$|[_ .])", RegexOptions.IgnoreCase);
+
     public static StandardsDocument Read(string path)
     {
         var name = UploadPrefix.Replace(System.IO.Path.GetFileName(path), "");
         var doc = new StandardsDocument { Path = path, Name = name, Number = DocNumber.Match(name) is { Success: true } m ? m.Value : null };
+        // A controlled file name carries the revision right after the document number's series:
+        // ...-BDS-DC-000001-04_EDMS_NAMING_CONVENTION.pdf -> 04.
+        if (FileRevision.Match(System.IO.Path.GetFileNameWithoutExtension(name)) is { Success: true } fr) doc.Revision = fr.Groups["rev"].Value;
         var ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
         if (ext is ".docx" or ".docm") ReadWord(doc);
         else if (ext is ".xlsx" or ".xlsm") ReadExcel(doc);
         else if (ext is ".pdf") ReadPdf(doc);
         else if (ext is ".txt" or ".md") doc.Chunks.Add(new("text", File.ReadAllText(path)));
         else throw new InvalidDataException($"Unsupported document type '{ext}'. Use .docx, .xlsx, .pdf, .txt or .md.");
+        // Two lists with the same title would share one profile code list: keep them apart by where they sit.
+        foreach (var g in doc.CodeTables.GroupBy(t => t.Key).Where(g => g.Count() > 1).ToList())
+            foreach (var t in g.Skip(1).ToList())
+            {
+                var i = doc.CodeTables.IndexOf(t);
+                doc.CodeTables[i] = t with { Key = t.Key + "-" + Slug(t.Location.Split('!')[0]) };
+            }
         return doc;
     }
 
@@ -217,7 +229,7 @@ public sealed class StandardsDocument
         // Revision: "Revision Log" tables list AA, AB...; also the document number suffix (P2426-...-00004-AB).
         var all = string.Join("\n", pages.Take(3).SelectMany(p => p.Lines));
         if (doc.Revision is null && Regex.Match(doc.Name, @"-(?<rev>[A-Z]{1,2}\d?|\d{2})\.pdf$", RegexOptions.IgnoreCase) is { Success: true } fm) doc.Revision = fm.Groups["rev"].Value;
-        if (doc.Revision is null && Regex.Match(all, @"\b[A-Z]{1,6}\d{0,6}(-[A-Z0-9]{2,6}){3,8}-(?<rev>[A-Z]{1,2}|\d{2})\b") is { Success: true } m) doc.Revision = m.Groups["rev"].Value;
+        if (doc.Revision is null && Regex.Match(all, @"\b[A-Z]{1,6}\d{0,6}(-[A-Z0-9]{2,6}){2,7}-\d{3,6}-(?<rev>[A-Z]{1,2}|\d{2})\b") is { Success: true } m) doc.Revision = m.Groups["rev"].Value;
     }
 
     // ---------------- Excel ----------------
@@ -262,7 +274,9 @@ public sealed class StandardsDocument
                         {
                             // A revision history table: the label is a column header; the latest revision is the last one below it.
                             string? last = null;
-                            for (int rr = r + 1; rr <= r + 60 && LooksLikeRevision(CellText(ws.Cell(rr, c))); rr++) last = CellText(ws.Cell(rr, c));
+                            // Stop at the first empty cell; skip notes such as "08 DMP" between revisions.
+                            for (int rr = r + 1; rr <= r + 60 && CellText(ws.Cell(rr, c)).Length > 0; rr++)
+                                if (LooksLikeRevision(CellText(ws.Cell(rr, c)))) last = CellText(ws.Cell(rr, c));
                             if (last is not null) doc.Revision = last;
                         }
                     }
@@ -404,6 +418,8 @@ public sealed class StandardsDocument
                 if (codes.Count < 2) continue;
                 inTable.Add((r, codeC)); inTable.Add((r, nameC));
                 var title = Regex.Replace(h1.Length >= h2.Length ? (codeC == c ? h2 : h1) : (codeC == c ? h2 : h1), @"\s+(name|description)$", "", RegexOptions.IgnoreCase);
+                // A bare column header ("Description", "Name") says nothing about the list: name it after the sheet.
+                if (Regex.IsMatch(title.Trim(), @"^(description|name|title|value|meaning|definition|details?)$", RegexOptions.IgnoreCase)) title = ws.Name.Trim();
                 var id = $"{ws.Name}!{ws.Cell(r, Math.Min(codeC, nameC)).Address}";
                 yield return new CodeTable(id, Slug(title), title, $"{ws.Name}!{ws.Cell(r, Math.Min(codeC, nameC)).Address}:{ws.Cell(rr - 1, Math.Max(codeC, nameC)).Address}", codes);
             }

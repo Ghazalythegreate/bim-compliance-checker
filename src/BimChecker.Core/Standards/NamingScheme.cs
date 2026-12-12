@@ -158,15 +158,21 @@ public sealed record NamingScheme
                 var dependsCode = f.DependsOn is { } d && known.TryGetValue(d, out var dv) ? dv : null;
                 var allowed = AllowedValues(f, codes, dependsCode);
                 // Prefer the longest allowed code that sits at this position and is followed by a separator or the end.
+                // A field glued to the next one (no separator, e.g. WBS code + lifecycle letter) ends wherever its code or pattern ends.
+                bool adjacent = i < Fields.Count - 1 && string.IsNullOrEmpty(Fields[i + 1].Separator);
                 var codeHit = allowed.Where(a => string.CompareOrdinal(cleaned, pos, a, 0, a.Length) == 0 &&
-                                                 (pos + a.Length == cleaned.Length || "-_./ ".IndexOf(cleaned[pos + a.Length]) >= 0))
+                                                 (adjacent || pos + a.Length == cleaned.Length || "-_./ ".IndexOf(cleaned[pos + a.Length]) >= 0))
                                      .OrderByDescending(a => a.Length).FirstOrDefault();
                 Match? patternHit = codeHit is null && !string.IsNullOrEmpty(f.Pattern) && i < Fields.Count - 1
                     ? Regex.Match(cleaned.Substring(pos), $"^(?:{f.Pattern})") : null;
                 if (codeHit is not null) value = codeHit;
-                else if (patternHit is { Success: true, Length: > 0 } ph && nextSep is not null &&
-                         NextSeparatorAt(cleaned, pos + ph.Length, nextSep))
+                else if (patternHit is { Success: true, Length: > 0 } ph &&
+                         (adjacent || nextSep is not null && NextSeparatorAt(cleaned, pos + ph.Length, nextSep)))
                     value = ph.Value;
+                else if (adjacent && allowed.Count > 0 && allowed.Select(a => a.Length).Distinct().Count() == 1 &&
+                         pos + allowed.First().Length < cleaned.Length)
+                    // Fixed-width codes glued to the next field: a wrong code still has the code's width.
+                    value = cleaned.Substring(pos, allowed.First().Length);
                 else
                 {
                     int end = i == Fields.Count - 1 || nextSep is null ? cleaned.Length : FindSeparator(cleaned, pos, nextSep);
@@ -232,7 +238,8 @@ public sealed record NamingScheme
                 if (Normalize(kv.Value) == Normalize(value)) return kv.Key;
 
         var best = allowed.Select(a => (a, d: Levenshtein(upper, a.ToUpperInvariant()))).OrderBy(t => t.d).ThenBy(t => t.a.Length).FirstOrDefault();
-        return best.a is not null && best.d <= Math.Max(1, best.a.Length / 2) ? best.a : null;
+        // Long codes (WBS numbers, contract codes) only get a suggestion for a typo or two, not a different code.
+        return best.a is not null && best.d <= Math.Max(1, Math.Min(2, best.a.Length / 2)) ? best.a : null;
     }
 
     private static string Normalize(string s) => new(s.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
@@ -246,7 +253,8 @@ public sealed record NamingScheme
         {
             if (p.Value is null && p.Field.Optional) continue;
             sb.Append(p.Field.Separator);
-            sb.Append(p.Ok ? p.Value : p.Suggestion ?? Placeholder(p.Field));
+            // A "suggestion" that is the same wrong value is no suggestion: leave a placeholder to fill in.
+            sb.Append(p.Ok ? p.Value : p.Suggestion is { } sug && sug != p.Value ? sug : Placeholder(p.Field));
         }
         var s = sb.ToString();
         if (AllowedCharacters is { Length: > 0 } chars)

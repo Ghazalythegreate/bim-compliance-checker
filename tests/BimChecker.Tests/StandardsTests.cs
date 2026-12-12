@@ -100,6 +100,31 @@ public class StandardsDocumentTests
         // Rows inside code tables are not repeated in the text.
         Assert.DoesNotContain(doc.Chunks, c => c.Text.Contains("Sanitary sewer"));
     }
+
+    [Fact]
+    public void Revision_comes_from_the_file_name_after_the_series_and_generic_list_titles_use_the_sheet_name()
+    {
+        var dir = Fixtures.TempDir();
+        var path = Path.Combine(dir, "XX00000000000M-S00001-ABC-XX-BDS-PC-000001-09_Master_Lists.xlsx");
+        using (var wb = new XLWorkbook())
+        {
+            foreach (var (sheet, codes) in new[] { ("Volume system", new[] { "XX", "ZZ", "M1" }), ("Originator", new[] { "ABC", "DEF", "GHI" }) })
+            {
+                var ws = wb.AddWorksheet(sheet);
+                ws.Cell(1, 1).Value = "Code"; ws.Cell(1, 2).Value = "Description";
+                for (int i = 0; i < codes.Length; i++) { ws.Cell(i + 2, 1).Value = codes[i]; ws.Cell(i + 2, 2).Value = "Item " + i; }
+            }
+            // A history table with a note between revisions: the last revision still wins.
+            var h = wb.AddWorksheet("History");
+            h.Cell(1, 1).Value = "Revision Number"; h.Cell(1, 2).Value = "Details";
+            h.Cell(2, 1).Value = "01"; h.Cell(3, 1).Value = "08 DMP"; h.Cell(4, 1).Value = "09";
+            wb.SaveAs(path);
+        }
+        var doc = StandardsDocument.Read(path);
+        Assert.Equal("09", doc.Revision);
+        Assert.Equal(["Originator", "Volume system"], doc.CodeTables.Select(t => t.Title).Order().ToArray());
+        Assert.Equal(2, doc.CodeTables.Select(t => t.Key).Distinct().Count());
+    }
 }
 
 public class NamingSchemeTests
@@ -154,6 +179,50 @@ public class NamingSchemeTests
         Assert.Contains(d.Problems, p => p.Contains("(space)"));
         Assert.Equal("AR-WAL_PartitionWall", d.SuggestedName);
         Assert.Equal("{Discipline}-{Category}[-{SubCategory}]_{Descriptor}", Scheme().ToTemplate());
+    }
+
+    // File numbers glue fields together: WBS code + lifecycle letter, package + drawing type + number.
+    private static readonly DictionaryCodeLists FileCodes = new(new()
+    {
+        ["disc"] = new() { ["CE"] = "Civil Engineering", ["AR"] = "Architectural" },
+        ["pkg"] = new() { ["00"] = "General", ["01"] = "Substructure" },
+        ["dwgType"] = new() { ["0"] = "General", ["1"] = "Overall Plan" },
+    });
+
+    private static NamingScheme FileScheme() => new()
+    {
+        Name = "Drawing / model",
+        Fields =
+        [
+            new() { Name = "WBS", Values = ["AA00010000001", "BB00020000002"] },
+            new() { Name = "Lifecycle", Values = ["D", "C"] },
+            new() { Name = "Discipline", Separator = "-", CodeLists = ["disc"] },
+            new() { Name = "Package", Separator = "-", CodeLists = ["pkg"] },
+            new() { Name = "DrawingType", CodeLists = ["dwgType"] },
+            new() { Name = "Number", Pattern = "[0-9]{3}" },
+            new() { Name = "Revision", Separator = "-", Pattern = "0[1-9]|[1-9][0-9]", Optional = true },
+        ],
+    };
+
+    [Theory]
+    [InlineData("AA00010000001D-CE-001020")]
+    [InlineData("BB00020000002C-AR-000001-02")]
+    public void Fields_without_separators_are_split_by_their_codes(string name)
+    {
+        var d = FileScheme().Diagnose(name, FileCodes);
+        Assert.True(d.Ok, string.Join("; ", d.Problems));
+        Assert.Matches(FileScheme().ToRegex(FileCodes), name);
+    }
+
+    [Fact]
+    public void A_wrong_glued_code_keeps_its_width_and_long_codes_get_no_guessed_replacement()
+    {
+        var d = FileScheme().Diagnose("ZZ99990000009D-CI-001020", FileCodes);
+        Assert.False(d.Ok);
+        Assert.Contains(d.Problems, p => p.Contains("'ZZ99990000009' is not a valid WBS code"));
+        Assert.Contains(d.Problems, p => p.Contains("'CI' is not a valid Discipline code"));
+        Assert.DoesNotContain(d.Problems, p => p.Contains("Lifecycle"));
+        Assert.StartsWith("<WBS>D-", d.SuggestedName);
     }
 }
 

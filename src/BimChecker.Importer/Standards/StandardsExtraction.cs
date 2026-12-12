@@ -156,7 +156,11 @@ public sealed class StandardsMerge
         var byKey = new Dictionary<string, List<Candidate>>(StringComparer.Ordinal);
         foreach (var (doc, r) in results)
         {
-            foreach (var t in doc.CodeTables) merge.CodeTables[t.Id] = t;
+            foreach (var t in doc.CodeTables)
+                // Same list title in two documents (e.g. "Discipline" in the MIDP and in the client's master lists): keep both, apart.
+                merge.CodeTables[t.Id] = merge.CodeTables.Values.Any(o => o.Key == t.Key && o.Id != t.Id)
+                    ? t with { Key = t.Key + "-" + StandardsDocument.Slug(doc.Number ?? doc.Name) }
+                    : t;
             var docName = r.Document.Length > 0 ? r.Document : doc.Number ?? doc.Name;
             var rev = r.Revision ?? doc.Revision;
             foreach (var v in r.Values)
