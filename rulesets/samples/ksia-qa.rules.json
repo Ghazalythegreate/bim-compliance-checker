@@ -536,6 +536,34 @@
       "rationale": "The file name can be tested against the codification regex."
     },
     {
+      "id": "KSIA-REVIT-3.1-REV",
+      "title": "File name ends with the issue revision (pre-submission)",
+      "description": "Native files issued outside Aconex end with a hyphen and the revision, e.g. ...-000001-02 (EDMS Naming Convention 4.9.5). Checked last, after approval, when the revision is added.",
+      "platform": "revit",
+      "category": "Naming Conventions",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "stage": "preSubmission",
+      "source": {
+        "checklist": "KSIA EDMS Naming Convention (BDS-DC-000001)",
+        "ref": "4.9.5",
+        "text": "All native files outside of the Aconex environment will contain the revision at the end of the naming convention. This should take the form of a hyphen followed immediately by the revision number."
+      },
+      "check": {
+        "type": "document_value",
+        "property": "FileName",
+        "pattern": "$profile.naming.fileRevisionSuffix"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "{FileName}-{Revision}",
+        "instruction": "Add the revision being issued to the end of the file name.",
+        "snapshot": false
+      },
+      "rationale": "Workflow 2 only (Ghazaly, 2026-12-12): the main QC reviews files without the revision; the app has no access to Aconex, so this runs only when the pre-submission stage is turned on."
+    },
+    {
       "id": "KSIA-REVIT-3.2",
       "title": "View names follow convention",
       "description": "View names according to project naming convention standards",
@@ -2430,6 +2458,34 @@
         "snapshot": false
       },
       "rationale": "File name tested against the codification regex."
+    },
+    {
+      "id": "KSIA-CIVIL3D-3.1-REV",
+      "title": "File name ends with the issue revision (pre-submission)",
+      "description": "Native files issued outside Aconex end with a hyphen and the revision, e.g. ...-000001-02 (EDMS Naming Convention 4.9.5). Checked last, after approval, when the revision is added.",
+      "platform": "civil3D",
+      "category": "Naming",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "stage": "preSubmission",
+      "source": {
+        "checklist": "KSIA EDMS Naming Convention (BDS-DC-000001)",
+        "ref": "4.9.5",
+        "text": "All native files outside of the Aconex environment will contain the revision at the end of the naming convention. This should take the form of a hyphen followed immediately by the revision number."
+      },
+      "check": {
+        "type": "document_value",
+        "property": "FileName",
+        "pattern": "$profile.naming.fileRevisionSuffix"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "{FileName}-{Revision}",
+        "instruction": "Add the revision being issued to the end of the file name.",
+        "snapshot": false
+      },
+      "rationale": "Workflow 2 only (Ghazaly, 2026-12-12): the main QC reviews files without the revision; the app has no access to Aconex, so this runs only when the pre-submission stage is turned on."
     },
     {
       "id": "KSIA-CIVIL3D-3.2",

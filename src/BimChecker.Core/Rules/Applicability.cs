@@ -11,6 +11,7 @@ public sealed record RuleApplicability(bool Applies, string? Reason, bool IsOver
 /// <code>
 /// "scope": {
 ///   "bimUses": ["designAuthoring", "3dCoordination", "drawingProduction"],
+///   "stages": ["main"],          // add "preSubmission" for the final, workflow 2 run
 ///   "rules": { "KSIA-REVIT-5.22": { "applies": false, "reason": "No 4D on this project" } }
 /// }
 /// </code>
@@ -24,6 +25,15 @@ public static class Applicability
         // Rule ids contain dots ("KSIA-REVIT-5.22"), so index the rules object directly instead of using a dotted path.
         if (profile?.Get("scope.rules") is JsonObject ruleTicks && ruleTicks[rule.Id] is JsonObject o && o["applies"] is JsonValue v && v.TryGetValue<bool>(out var applies))
             return new(applies, o["reason"]?.ToString() ?? (applies ? "Ticked on for this project" : "Ticked off for this project"), true);
+
+        // Stage: a pre-submission rule is off until the project turns that stage on.
+        var stage = string.IsNullOrEmpty(rule.Stage) ? QcStages.Main : rule.Stage!;
+        if (stage != QcStages.Main)
+        {
+            var stages = (profile?.Get("scope.stages") as JsonArray)?.Select(n => n?.ToString() ?? "").ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (stages is null || !stages.Contains(stage))
+                return new(false, $"{(QcStages.Descriptions.TryGetValue(stage, out var d) ? d : stage)}: off for this run", false);
+        }
 
         if (rule.BimUses is not { Count: > 0 } uses) return new(true, null, false);
         var projectUses = profile?.Get("scope.bimUses") as JsonArray;

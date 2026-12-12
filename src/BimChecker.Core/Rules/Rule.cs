@@ -42,6 +42,12 @@ public sealed record Rule
     /// </summary>
     public List<string>? BimUses { get; init; }
 
+    /// <summary>
+    /// QC stage (see <see cref="QcStages"/>). Empty = the main QC run (workflow 1). A pre-submission rule
+    /// (workflow 2, e.g. the revision suffix added after approval) runs only when the project turns that stage on.
+    /// </summary>
+    public string? Stage { get; init; }
+
     /// <summary>Where the rule came from in the client's checklist.</summary>
     public required RuleSource Source { get; init; }
 

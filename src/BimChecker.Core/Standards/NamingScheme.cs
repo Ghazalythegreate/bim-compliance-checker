@@ -208,6 +208,10 @@ public sealed record NamingScheme
         if (value.Length == 0)
             return f.Optional ? new(f, null, true, null, null) : new(f, value, false, $"'{f.Name}' is missing.", Placeholder(f));
 
+        // "n/a" in the standard means "leave the field out", not "write n/a".
+        if (string.Equals(f.NotApplicable, "n/a", StringComparison.OrdinalIgnoreCase) && string.Equals(value, "n/a", StringComparison.OrdinalIgnoreCase))
+            return new(f, value, false, $"Leave '{f.Name}' out when it does not apply; do not write '{value}'.", "");
+
         var dependsCode = f.DependsOn is { } d && known.TryGetValue(d, out var dv) ? dv : null;
         var allowed = AllowedValues(f, codes, dependsCode);
         if (allowed.Count > 0)
@@ -252,6 +256,7 @@ public sealed record NamingScheme
         foreach (var p in parts)
         {
             if (p.Value is null && p.Field.Optional) continue;
+            if (!p.Ok && p.Suggestion == "") continue;   // suggestion is to drop the field
             sb.Append(p.Field.Separator);
             // A "suggestion" that is the same wrong value is no suggestion: leave a placeholder to fill in.
             sb.Append(p.Ok ? p.Value : p.Suggestion is { } sug && sug != p.Value ? sug : Placeholder(p.Field));

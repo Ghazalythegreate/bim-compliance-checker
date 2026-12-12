@@ -95,6 +95,7 @@ public static class RuleSetLoader
 
             foreach (var use in rule.BimUses ?? [])
                 if (!Rules.BimUses.All.Contains(use)) Error(rule, $"Unknown BIM use '{use}'.");
+            if (!string.IsNullOrEmpty(rule.Stage) && !QcStages.All.Contains(rule.Stage!)) Error(rule, $"Unknown QC stage '{rule.Stage}'.");
 
             if (rule.Fix is { } f && !FixTypes.All.Contains(f.Type))
                 Error(rule, $"Unknown fix type '{f.Type}'.");

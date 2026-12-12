@@ -172,6 +172,16 @@ public class NamingSchemeTests
     }
 
     [Fact]
+    public void A_written_na_is_reported_and_dropped_from_the_suggestion()
+    {
+        var scheme = Scheme() with { Fields = Scheme().Fields.Select(f => f.Name == "SubCategory" ? f with { NotApplicable = "n/a" } : f).ToList(), AllowedCharacters = "[A-Za-z0-9_/-]" };
+        var d = scheme.Diagnose("AR-WAL-n/a_Partition", Codes);
+        Assert.False(d.Ok);
+        Assert.Contains(d.Problems, p => p.Contains("Leave 'SubCategory' out"));
+        Assert.Equal("AR-WAL_Partition", d.SuggestedName);
+    }
+
+    [Fact]
     public void Spaces_length_and_case_are_reported()
     {
         var d = Scheme().Diagnose("ar-WAL_Partition wall", Codes);
@@ -223,6 +233,27 @@ public class NamingSchemeTests
         Assert.Contains(d.Problems, p => p.Contains("'CI' is not a valid Discipline code"));
         Assert.DoesNotContain(d.Problems, p => p.Contains("Lifecycle"));
         Assert.StartsWith("<WBS>D-", d.SuggestedName);
+    }
+}
+
+public class QcStageTests
+{
+    [Fact]
+    public void Pre_submission_rules_are_off_until_the_project_turns_that_stage_on()
+    {
+        var rule = new Rule
+        {
+            Id = "X-1-REV", Title = "Revision suffix", Stage = QcStages.PreSubmission,
+            Source = new RuleSource { Checklist = "EDMS", Text = "Revision at the end" },
+        };
+        var profile = new ProjectProfile(JsonNode.Parse("""{ "scope": { "bimUses": ["designAuthoring"] } }""")!);
+        var off = Applicability.For(rule, profile);
+        Assert.False(off.Applies);
+        Assert.Contains("workflow 2", off.Reason);
+
+        var on = new ProjectProfile(JsonNode.Parse("""{ "scope": { "stages": ["main", "preSubmission"] } }""")!);
+        Assert.True(Applicability.For(rule, on).Applies);
+        Assert.True(Applicability.For(rule with { Stage = null }, profile).Applies);
     }
 }
 
