@@ -52,6 +52,8 @@
     "file": "TODO: Regex of the KSIA document codification for model file names (e.g. ^[A-Z0-9]{13}-S\\d{5}-KSI-[A-Z]{2}-M3-[A-Z]{2}-\\d{6}$)",
     "fileTemplate": "TODO: How to build a correct file name (e.g. {Project}-{Originator}-{Zone}-{Type}-{Discipline}-{Number})",
     "fileRevisionSuffix": "TODO: Regex for the revision at the end of an issued file name (pre-submission check), e.g. -(0[1-9]|[1-9][0-9])$",
+    "modelFile": "TODO: Regex that picks out model files by name (e.g. document type MOD), used to run model-only checks",
+    "drawingFile": "TODO: Regex that picks out 2D drawing files by name (e.g. document type DWG), used to run drawing-only checks",
     "lineStyle": "TODO: Regex for line style / pattern names (e.g. ^KSIA_.+$)",
     "lineStyleTemplate": "TODO: How to name a line style (e.g. KSIA_{Description})",
     "linkWorkset": "TODO: Regex for link worksets (e.g. ^Z-Link-.+$)",

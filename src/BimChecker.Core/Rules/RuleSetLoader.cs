@@ -31,6 +31,7 @@ public static class RuleSetLoader
         if (c?.Values is not null) candidates.AddRange(c.Values);
         if (c?.Properties is not null) candidates.AddRange(c.Properties);
         if (c?.Target?.Where is not null) candidates.AddRange(c.Target.Where.Values);
+        if (c?.DocumentWhere is not null) candidates.AddRange(c.DocumentWhere.Values);
         foreach (var s in candidates)
             if (s is not null)
                 foreach (System.Text.RegularExpressions.Match m in ProfileRefRegex.Matches(s))

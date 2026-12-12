@@ -104,6 +104,12 @@ public sealed record CheckSpec
     /// e.g. "&lt;= $profile.limits.fileSizeMb".
     /// </summary>
     public string? Expected { get; init; }
+
+    /// <summary>
+    /// Runs the check only on files whose document values match: property → regex (or "$profile.xxx"),
+    /// e.g. { "FileName": "$profile.naming.drawingFile" } for 2D drawings only. Other files report "Not applicable".
+    /// </summary>
+    public Dictionary<string, string>? DocumentWhere { get; init; }
     public double? Max { get; init; }
     /// <summary>Named collection for collection checks, e.g. "styles.pipe", "views.notOnSheets", "warnings".</summary>
     public string? Collection { get; init; }

@@ -8,6 +8,7 @@ public static class RuleDescriber
         if (c is null) return "Manual check by the reviewer.";
         var target = DescribeTarget(c.Target);
         string List(List<string>? v) => v is null ? "" : string.Join(", ", v);
+        var only = c.DocumentWhere is { Count: > 0 } dw ? " Only for files where " + string.Join(" and ", dw.Select(kv => $"{kv.Key} matches {kv.Value}")) + "." : "";
         return c.Type switch
         {
             CheckTypes.PropertyRequired => $"{target}: '{List(c.Properties ?? (c.Property is null ? null : [c.Property]))}' must be filled in.",
@@ -17,11 +18,11 @@ public static class RuleDescriber
             CheckTypes.LayerMapping => $"{target}: each object must be on the layer set for it in the project profile.",
             CheckTypes.Connectivity => $"{target}: every part must be connected (no open ends or loose parts).",
             CheckTypes.NoDuplicates => $"{target}: no duplicated or overlapping elements.",
-            CheckTypes.DocumentValue => $"Model {c.Property} must be {c.Expected ?? c.Pattern}.",
+            CheckTypes.DocumentValue => $"Model {c.Property} must be {(c.Expected == "" ? "empty (not set)" : c.Expected ?? c.Pattern)}.",
             CheckTypes.CollectionContains => $"Model must contain {c.Collection}: [{List(c.Values)}].",
             CheckTypes.CollectionMaxCount => $"Model may have at most {c.Max} {c.Collection}.",
             _ => $"Unknown check '{c.Type}'.",
-        };
+        } + only;
     }
 
     public static string Describe(FixSpec? f)
