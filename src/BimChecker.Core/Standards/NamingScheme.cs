@@ -1,3 +1,4 @@
+using BimChecker.Core;
 using System.Text;
 using System.Text.RegularExpressions;
 

@@ -1,3 +1,4 @@
+using BimChecker.Core;
 namespace BimChecker.Core.Rules;
 
 /// <summary>
@@ -25,5 +26,5 @@ public static class BimUses
         [OpenBimExchange] = "OpenBIM exchange (IFC export and configurations)",
     };
 
-    public static readonly IReadOnlySet<string> All = Descriptions.Keys.ToHashSet();
+    public static readonly IReadOnlyCollection<string> All = Descriptions.Keys.ToHashSet();
 }

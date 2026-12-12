@@ -1,6 +1,9 @@
 # BIM Compliance Checker
 
-A rule-driven, human-in-the-loop compliance checker for **Revit 2025/2026** and **Civil 3D 2025/2026**.
+A rule-driven, human-in-the-loop compliance checker for **Revit 2024/2025/2026** and **Civil 3D 2024/2025/2026**.
+
+`BimChecker.Core` (rules, profile, naming schemes) builds for both `netstandard2.0` (loads in the 2024 products, .NET Framework 4.8)
+and `net8.0` (2025 and 2026), so one rule engine serves every add-in.
 It reads a client's QA checklist, turns each line into a rule, checks the model against the approved rules,
 and produces findings with suggested fixes, highlighted snapshots, a report and a dashboard.
 

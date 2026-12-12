@@ -31,7 +31,7 @@ public sealed class ProjectProfile
     {
         var path = Strip(reference);
         JsonNode? node = _root;
-        foreach (var part in path.Split('.', StringSplitOptions.RemoveEmptyEntries))
+        foreach (var part in path.Split(new[] { '.' }, StringSplitOptions.RemoveEmptyEntries))
         {
             node = node is JsonObject obj && obj.TryGetPropertyValue(part, out var child) ? child : null;
             if (node is null) return null;
@@ -79,7 +79,7 @@ public sealed class ProjectProfile
     /// <summary>Sets "a.b.c" (or "$profile.a.b.c"), creating objects on the way.</summary>
     public void Set(string reference, JsonNode? value)
     {
-        var parts = Strip(reference).Split('.', StringSplitOptions.RemoveEmptyEntries);
+        var parts = Strip(reference).Split(new[] { '.' }, StringSplitOptions.RemoveEmptyEntries);
         var node = Root;
         for (int i = 0; i < parts.Length - 1; i++)
         {

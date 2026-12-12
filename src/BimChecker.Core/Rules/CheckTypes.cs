@@ -27,7 +27,7 @@ public static class CheckTypes
     /// <summary>A named collection (warnings, unplaced views, design options) must have at most Max items.</summary>
     public const string CollectionMaxCount = "collection_max_count";
 
-    public static readonly IReadOnlySet<string> All = new HashSet<string>
+    public static readonly IReadOnlyCollection<string> All = new HashSet<string>
     {
         PropertyRequired, PropertyPattern, PropertyInList, PropertyNotInList, LayerMapping,
         Connectivity, NoDuplicates, DocumentValue, CollectionContains, CollectionMaxCount,
@@ -49,13 +49,13 @@ public static class FixTypes
     /// <summary>Written instruction only.</summary>
     public const string Instruction = "instruction";
 
-    public static readonly IReadOnlySet<string> All = new HashSet<string>
+    public static readonly IReadOnlyCollection<string> All = new HashSet<string>
     {
         Rename, SetProperty, MoveToLayer, Remove, Highlight, Instruction,
     };
 
     /// <summary>Fix types that may be written to the model after approval. Geometry is never auto-fixed.</summary>
-    public static readonly IReadOnlySet<string> AutoApplicable = new HashSet<string>
+    public static readonly IReadOnlyCollection<string> AutoApplicable = new HashSet<string>
     {
         Rename, SetProperty, MoveToLayer, Remove,
     };
