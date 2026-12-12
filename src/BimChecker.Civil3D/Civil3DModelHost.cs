@@ -367,7 +367,7 @@ namespace BimChecker.Civil3D
             var ms = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(Db), OpenMode.ForRead);
             foreach (ObjectId id in ms)
             {
-                DBObject obj;
+                Autodesk.AutoCAD.DatabaseServices.DBObject obj;
                 try { obj = tr.GetObject(id, OpenMode.ForRead); }
                 catch (System.Exception) { continue; }
                 switch (obj)
