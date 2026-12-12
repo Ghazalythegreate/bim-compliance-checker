@@ -16,7 +16,7 @@ Nothing changes in a model, and no rule is used, until a person approves it.
 | 1 | **Checklists to rules**: rule format, project profile (BEP values), Excel checklist reader, Claude-assisted importer, Excel review sheet | Done |
 | 1b | **Read the client's standards**: BEP, EIR, naming standard, LOIN (Word, Excel, PDF) → cited profile values, naming schemes, gap report | Done |
 | 2 | **Checker add-ins** for Revit and Civil 3D on one shared rule engine: model snapshot, findings, suggested fixes, geometry and connection checks, highlighted snapshots | **First test version** |
-| 3 | **Review, fix, report**: review window (approve / reject findings), apply approved naming and parameter fixes, Excel report and HTML dashboard | |
+| 3 | **Review, fix, report**: review window (approve / reject findings), apply approved naming and parameter fixes, Excel report and HTML dashboard; **Add new project** screen (load a client's checklists and standards, import and extract with the Claude API, go through the review sheet, save the rule set and profile into the add-in's list) | |
 | 4 | **Visual checks and installer**: views, sheets, title blocks, layer display; one Windows installer | |
 
 ## How step 1 works
