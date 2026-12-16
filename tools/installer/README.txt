@@ -1,4 +1,4 @@
-BIM COMPLIANCE CHECKER - TEST VERSION 2 (work PC add-ins)
+BIM COMPLIANCE CHECKER - TEST VERSION 3 (work PC add-ins)
 =========================================================
 
 What it does
@@ -38,6 +38,22 @@ Use in Civil 3D 2024 / 2025 / 2026
   1. Open the drawing. If Civil 3D asks about loading the BIM compliance
      checker, choose "Always Load".
   2. Type BIMCHECK and press Enter. The same window opens.
+
+Splash screen check (HSR) - new in test version 3
+  1. In MIDP Manager, export the Documents list to Excel.
+  2. In the checker window, pick hsr-qa.rules.json, then next to
+     "MIDP (register)" click Browse and pick that Excel file. It is
+     remembered for next time.
+  3. Run check. The HSR-SPLASH rules compare the splash screen (Civil 3D:
+     the SPLASH SCREEN layout; Revit: the splash screen title block) with
+     the model's MIDP row: model number + stage ending (-1/-2/-3), title,
+     project stage, discipline, package, revision and the revision table,
+     version, and that author / checker / approver / date are filled in.
+     A wrong value shows the MIDP value as the fix, with a picture of the
+     splash screen.
+  4. If a rule says "Field ... not found", it lists the field names it did
+     find on the splash screen. Send that line (or "Save model data") so the
+     field names can be set in the HSR profile.
 
 Remove
   Double-click Uninstall.cmd. Your rule sets and settings are kept in

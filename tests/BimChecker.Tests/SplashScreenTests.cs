@@ -1,0 +1,208 @@
+using BimChecker.Core.Engine;
+using BimChecker.Core.Profiles;
+using BimChecker.Core.Registers;
+using BimChecker.Core.Rules;
+using ClosedXML.Excel;
+
+namespace BimChecker.Tests;
+
+/// <summary>
+/// The HSR splash screen check: splash screen fields against the MIDP Manager export, with the HSR rule pack and profile.
+/// Values follow the example splash screen Ghazaly walked through (Section 1B1 road alignment model, DCP2, revision AA).
+/// </summary>
+public class SplashScreenTests
+{
+    private const string Number = "P2426-1B1-ECH-DD-08001";
+
+    /// <summary>An export laid out like MIDP Manager's: a Documents sheet with the full header, and an options sheet.</summary>
+    private static string Midp(string dir, string stage = "DCP2", string stageName = "DETAIL DESIGN CONTROL POINT 2")
+    {
+        var path = Path.Combine(dir, "midp.xlsx");
+        using var wb = new XLWorkbook();
+        var ws = wb.AddWorksheet("Documents");
+        string[] h = ["Number", "Description", "Sheet No", "Total Sheets", "Project", "Project Name", "WBS 1 - Section", "WBS 1 - Section Name",
+            "Location", "Location Name", "WBS 2 - Asset & Location", "WBS 2 - Asset & Location Name", "WBS 3 - Package", "WBS 3 - Package Name",
+            "Discipline", "Discipline Name", "Type", "Type Name", "Current Design Stage", "Current Design Stage Name",
+            "Document to be Issued Revision", "Document to be Issued Revision Name"];
+        for (int i = 0; i < h.Length; i++) ws.Cell(1, i + 1).Value = h[i];
+        object[] row = [Number, "SECTION 1B1-ROADS AND HIGHWAYS_1B1- ROAD ALIGNMENT 3D MODEL", "", "", "P2426", "D&B Contract", "Section 1B1", "Section 1B1",
+            "1B1", "Mainline", "08", "Roads and Highways_1B1", "B1_SB1_HYW_002", "HYW_Permanent Road Design",
+            "ECH", "Highways / Road", "DD", "DD - 3D Model Maps", stage, stageName, "AA", "AA"];
+        for (int i = 0; i < row.Length; i++) ws.Cell(2, i + 1).Value = row[i]?.ToString();
+        ws.Cell(3, 1).Value = "P2426-1B1-ECH-DD-08005"; ws.Cell(3, 2).Value = "SECTION 1B1-ROADS AND HIGHWAYS_1B1- ROAD CORRIDOR 3D MODEL";
+        ws.Cell(3, 21).Value = "AA";
+        var opts = wb.AddWorksheet("AttributesOptions");
+        opts.Cell(1, 1).Value = "Project"; opts.Cell(2, 1).Value = "Code";
+        wb.SaveAs(path);
+        return path;
+    }
+
+    /// <summary>A Civil 3D drawing whose SPLASH SCREEN layout holds the title block as attributes, revision table rows 1-10.</summary>
+    private static ModelSnapshot Model(Action<Dictionary<string, string?>>? change = null, string fileName = Number)
+    {
+        var tb = new SnapshotElement { Id = "2A1", Kind = "TitleBlock", Category = "Title Blocks", Name = "JCB-HSR-SPLASH" };
+        var p = tb.Props;
+        p["Container"] = "SPLASH SCREEN"; p["Layout"] = "SPLASH SCREEN"; p["BlockName"] = "JCB-HSR-SPLASH";
+        p["MODEL_TITLE"] = "SECTION 1B1-ROADS AND HIGHWAYS_1B1-ROAD ALIGNMENT 3D MODEL";
+        p["MODEL_NUMBER"] = Number + "-2";
+        p["PROJECT_STAGE"] = "DETAIL DESIGN CONTROL POINT 2";
+        p["DISCIPLINE"] = "HIGHWAYS / ROAD";
+        p["C3D_VERSION"] = "2024";
+        p["AUTHOR"] = "G.SINGH"; p["CHECKED_BY"] = "J. ROCES"; p["APPROVED_BY"] = "A. RIAZ"; p["DATE"] = "11-12-2026";
+        p["REVISION"] = "AA";
+        p["PACKAGE_NO"] = "PKG. B1_SB1_HYW_002";
+        p["WBS1"] = "1B1"; // a one-off numbered field: not part of the revision table
+        for (int i = 1; i <= 10; i++)
+        {
+            p[$"REV{i}"] = i == 1 ? "AA" : ""; p[$"DATE{i}"] = i == 1 ? "11/12/2026" : ""; p[$"DESCRIPTION{i}"] = i == 1 ? "ISSUED FOR REVIEW" : "";
+            p[$"DRAW{i}"] = i == 1 ? "GLS" : ""; p[$"CHKD{i}"] = i == 1 ? "JRR" : ""; p[$"APPD{i}"] = i == 1 ? "AMR" : "";
+        }
+        change?.Invoke(p);
+        var m = new ModelSnapshot { Platform = "civil3D", FileName = fileName };
+        m.Document["FileName"] = fileName;
+        m.Document["SoftwareVersion"] = "2024";
+        m.Document["CurrentLayout"] = "SPLASH SCREEN";
+        m.Add("layouts", "SPLASH SCREEN");
+        m.Collection("kinds.TitleBlock");
+        m.Elements.Add(tb);
+        return m;
+    }
+
+    private static Dictionary<string, RuleResult> Run(ModelSnapshot model, string? midp = null, bool noRegister = false)
+    {
+        var dir = Path.Combine(RepoRoot(), "rulesets", "hsr");
+        var rules = RuleSetLoader.Load(Path.Combine(dir, "hsr-qa.rules.json"));
+        rules = rules with { Rules = rules.Rules.Where(r => r.Id.StartsWith("HSR-SPLASH-")).ToList() };
+        var profile = ProjectProfile.Load(Path.Combine(dir, "hsr.project-profile.json"));
+        var register = noRegister ? null : DocumentRegister.Load(midp ?? Midp(Fixtures.TempDir()), "Documents", "Number");
+        var report = new CheckRunner(rules, profile, new CheckOptions { Register = register }).Run(model);
+        return report.Results.ToDictionary(r => r.Rule.Id);
+    }
+
+    [Fact]
+    public void The_example_splash_screen_passes_every_rule()
+    {
+        var results = Run(Model());
+        var notPass = results.Values.Where(r => r.Status != ResultStatus.Pass && r.Status != ResultStatus.NotApplicable)
+            .Select(r => $"{r.Rule.Id} {r.Status}: {r.Message}").ToList();
+        Assert.Empty(notPass);
+        Assert.Equal(ResultStatus.NotApplicable, results.GetValueOrDefault("HSR-SPLASH-03")?.Status ?? ResultStatus.NotApplicable); // Revit only: not run
+        Assert.DoesNotContain("HSR-SPLASH-14", results.Keys);
+    }
+
+    [Fact]
+    public void Wrong_values_fail_with_the_MIDP_value_as_the_fix()
+    {
+        var results = Run(Model(p =>
+        {
+            p["MODEL_NUMBER"] = Number; // no stage ending
+            p["DISCIPLINE"] = "Highways";
+            p["REVISION"] = "AB";
+            p["C3D_VERSION"] = "2026";
+            p["APPROVED_BY"] = "";
+            p["APPD1"] = "";
+        }));
+        var number = results["HSR-SPLASH-05"];
+        Assert.Equal(ResultStatus.Fail, number.Status);
+        Assert.Equal(Number + "-2", Assert.Single(number.Findings).Suggested);
+        Assert.Equal("Highways / Road", results["HSR-SPLASH-08"].Findings.Single().Suggested);
+        Assert.Equal("AA", results["HSR-SPLASH-10"].Findings.Single().Suggested);
+        var version = results["HSR-SPLASH-13"];
+        Assert.Equal(ResultStatus.Fail, version.Status);
+        Assert.Contains("allowed: 2024", version.Findings.Single().Problem);
+        Assert.Contains("APPROVED_BY", results["HSR-SPLASH-15"].Findings.Single().Problem);
+        Assert.Contains("APPD", results["HSR-SPLASH-12"].Findings.Single().Problem);
+        Assert.Equal(ResultStatus.Pass, results["HSR-SPLASH-06"].Status); // title differs only in spaces
+    }
+
+    [Fact]
+    public void Stage_ending_follows_the_MIDP_stage_and_unknown_stages_go_to_review()
+    {
+        var dir = Fixtures.TempDir();
+        var dcp3 = Run(Model(p => { p["MODEL_NUMBER"] = Number + "-3"; p["PROJECT_STAGE"] = "DETAIL DESIGN CONTROL POINT 3"; }), Midp(dir, "DCP3", "DETAIL DESIGN CONTROL POINT 3"));
+        Assert.Equal(ResultStatus.Pass, dcp3["HSR-SPLASH-05"].Status);
+        Assert.Equal(ResultStatus.Pass, dcp3["HSR-SPLASH-07"].Status);
+
+        var notStarted = Run(Model(), Midp(Fixtures.TempDir(), "NS", "NOT STARTED"));
+        Assert.Equal(ResultStatus.Review, notStarted["HSR-SPLASH-05"].Status);
+        Assert.Contains("NS", notStarted["HSR-SPLASH-05"].Message);
+    }
+
+    [Fact]
+    public void Revision_table_latest_row_is_the_highest_revision()
+    {
+        var results = Run(Model(p => { p["REV2"] = "AB"; p["DATE2"] = "01/01/2027"; p["DESCRIPTION2"] = "ISSUED FOR REVIEW"; p["DRAW2"] = "GLS"; p["CHKD2"] = "JRR"; p["APPD2"] = "AMR"; }));
+        var latest = results["HSR-SPLASH-11"];
+        Assert.Equal(ResultStatus.Fail, latest.Status);
+        Assert.Equal("AB", latest.Findings.Single().Found);
+        Assert.Equal("AA", latest.Findings.Single().Suggested);
+
+        var empty = Run(Model(p => { for (int i = 1; i <= 10; i++) p[$"REV{i}"] = ""; }));
+        Assert.Equal(ResultStatus.Fail, empty["HSR-SPLASH-11"].Status);
+    }
+
+    [Fact]
+    public void A_model_missing_from_the_MIDP_fails_and_no_MIDP_means_not_checked()
+    {
+        var missing = Run(Model(fileName: "P2426-1B1-ECH-DD-09999"));
+        Assert.Equal(ResultStatus.Fail, missing["HSR-SPLASH-04"].Status);
+        Assert.Equal(ResultStatus.Fail, missing["HSR-SPLASH-05"].Status);
+
+        var local = Run(Model(fileName: Number + "_gsingh")); // a local copy still finds its row
+        Assert.Equal(ResultStatus.Pass, local["HSR-SPLASH-04"].Status);
+
+        var none = Run(Model(), noRegister: true);
+        Assert.Equal(ResultStatus.NotChecked, none["HSR-SPLASH-05"].Status);
+        Assert.Contains("MIDP", none["HSR-SPLASH-05"].Message);
+        Assert.Equal(ResultStatus.Pass, none["HSR-SPLASH-13"].Status); // needs no MIDP
+    }
+
+    [Fact]
+    public void Unknown_field_names_are_listed_so_the_profile_can_be_corrected()
+    {
+        var results = Run(Model(p => { p["MDL_NUM"] = p["MODEL_NUMBER"]; p.Remove("MODEL_NUMBER"); }));
+        var r = results["HSR-SPLASH-05"];
+        Assert.Equal(ResultStatus.NotChecked, r.Status);
+        Assert.Contains("MDL_NUM", r.Message);
+    }
+
+    [Fact]
+    public void No_splash_layout_fails_the_layout_rule()
+    {
+        var m = Model(p => p["Container"] = "Layout1");
+        m.Collections["layouts"] = [new SnapshotItem { Name = "Layout1" }];
+        m.Document["CurrentLayout"] = "Model";
+        var results = Run(m);
+        Assert.Equal(ResultStatus.Fail, results["HSR-SPLASH-01"].Status);
+        Assert.Equal(ResultStatus.Review, results["HSR-SPLASH-02"].Status);
+        Assert.Equal(ResultStatus.NotChecked, results["HSR-SPLASH-05"].Status);
+    }
+
+    [Fact]
+    public void Register_reads_xlsx_and_round_trips_through_csv()
+    {
+        var reg = DocumentRegister.Load(Midp(Fixtures.TempDir()));
+        Assert.Equal("Documents", reg.SheetName);
+        Assert.Equal(2, reg.Rows.Count);
+        Assert.Equal("B1_SB1_HYW_002", reg.Find(Number + ".dwg")!["WBS 3 - Package"]);
+        var back = DocumentRegister.FromCsv(reg.ToCsv(), "x");
+        Assert.Equal(reg.Rows[0]["Description"], back.Rows[0]["Description"]);
+        Assert.Equal("D&B Contract", back.Rows[0]["Project Name"]);
+    }
+
+    [Fact]
+    public void Hsr_rule_pack_is_valid_against_its_profile()
+    {
+        var dir = Path.Combine(RepoRoot(), "rulesets", "hsr");
+        var issues = RuleSetLoader.Validate(RuleSetLoader.Load(Path.Combine(dir, "hsr-qa.rules.json")), ProjectProfile.Load(Path.Combine(dir, "hsr.project-profile.json")));
+        Assert.Empty(issues.Where(i => i.IsError && i.RuleId.StartsWith("HSR-SPLASH")).Select(i => i.RuleId + ": " + i.Message));
+        Assert.DoesNotContain(issues, i => i.RuleId == "(profile)" && i.Message.Contains("splashScreen"));
+    }
+
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "BimComplianceChecker.sln"))) dir = dir.Parent;
+        return dir?.FullName ?? throw new DirectoryNotFoundException("repo root");
+    }
+}

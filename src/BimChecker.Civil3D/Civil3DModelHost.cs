@@ -68,6 +68,7 @@ namespace BimChecker.Civil3D
             Step(m, "drawing settings", () => ReadDocument(m, civil), progress);
             Step(m, "layers and layouts", () => ReadLayersAndLayouts(m, tr), progress);
             Step(m, "drawing properties", () => ReadDrawingProperties(m), progress);
+            Step(m, "title blocks on layouts", () => ReadTitleBlocks(m, tr), progress);
             Step(m, "surfaces, alignments and corridors", () => ReadCivilObjects(ctx, civil), progress);
             Step(m, "pipe networks", () => ReadGravityNetworks(ctx, civil), progress);
             Step(m, "pressure networks", () => ReadPressureNetworks(ctx, civil), progress);
@@ -135,6 +136,54 @@ namespace BimChecker.Civil3D
                 if (lay.ModelType) continue;
                 layouts.Add(new SnapshotItem { Name = lay.LayoutName, Id = Id(entry.Value) });
             }
+        }
+
+        /// <summary>
+        /// Blocks with attributes on paper space layouts (splash screen, title blocks): one "TitleBlock" element each,
+        /// with every attribute as a field (tag → text). "Container" is the layout name, so rules can pick the splash screen layout.
+        /// Also records the layout open now (CurrentLayout).
+        /// </summary>
+        private void ReadTitleBlocks(ModelSnapshot m, Transaction tr)
+        {
+            m.Collection("kinds.TitleBlock");
+            try { m.Document["CurrentLayout"] = LayoutManager.Current.CurrentLayout; }
+            catch (System.Exception ex) { m.ReadNotes.Add("Current layout: " + ex.Message); }
+
+            var dict = (DBDictionary)tr.GetObject(Db.LayoutDictionaryId, OpenMode.ForRead);
+            foreach (DBDictionaryEntry entry in dict)
+            {
+                var lay = (Layout)tr.GetObject(entry.Value, OpenMode.ForRead);
+                if (lay.ModelType) continue;
+                var space = (BlockTableRecord)tr.GetObject(lay.BlockTableRecordId, OpenMode.ForRead);
+                foreach (ObjectId id in space)
+                {
+                    if (!id.ObjectClass.IsDerivedFrom(Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference)))) continue;
+                    var br = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
+                    if (br.AttributeCollection.Count == 0) continue;
+                    var name = BlockName(br, tr);
+                    var e = new SnapshotElement { Id = Id(id), Kind = "TitleBlock", Category = "Title Blocks", Name = name };
+                    e.Props["Container"] = lay.LayoutName;
+                    e.Props["Layout"] = lay.LayoutName;
+                    e.Props["BlockName"] = name;
+                    foreach (ObjectId aid in br.AttributeCollection)
+                    {
+                        if (tr.GetObject(aid, OpenMode.ForRead) is not AttributeReference a || string.IsNullOrEmpty(a.Tag)) continue;
+                        var text = a.IsMTextAttribute ? a.MTextAttribute.Text : a.TextString;
+                        e.Props[a.Tag] = (text ?? "").Replace("\r", " ").Replace('\n', ' ').Trim();
+                    }
+                    m.Elements.Add(e);
+                }
+            }
+        }
+
+        private static string BlockName(BlockReference br, Transaction tr)
+        {
+            try
+            {
+                var btrId = br.IsDynamicBlock ? br.DynamicBlockTableRecord : br.BlockTableRecord;
+                return ((BlockTableRecord)tr.GetObject(btrId, OpenMode.ForRead)).Name;
+            }
+            catch (System.Exception) { return br.Name; }
         }
 
         private void ReadDrawingProperties(ModelSnapshot m)

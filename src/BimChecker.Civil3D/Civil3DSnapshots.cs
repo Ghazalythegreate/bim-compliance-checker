@@ -14,7 +14,8 @@ using GsView = Autodesk.AutoCAD.GraphicsSystem.View;
 namespace BimChecker.Civil3D
 {
     /// <summary>
-    /// Plan snapshots for the report: model space drawn off screen, zoomed to the object, with a red ring around it.
+    /// Snapshots for the report, drawn off screen: model space objects zoomed in with a red ring around them;
+    /// title blocks on layouts (splash screen) shown whole.
     /// Nothing in the drawing is changed.
     /// </summary>
     internal static class Civil3DSnapshots
@@ -33,44 +34,58 @@ namespace BimChecker.Civil3D
             try
             {
                 using var tr = db.TransactionManager.StartOpenCloseTransaction();
-                var ms = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
-                using var device = gsm.CreateAutoCADOffScreenDevice(kernel);
-                using var model = gsm.CreateAutoCADModel(kernel);
-                using var view = new GsView();
-                device.OnSize(new Size(Width, Height));
-                device.Add(view);
-                view.Add(ms, model);
-
-                int n = 0;
+                // Group the objects by the space they are drawn in: model space, or a layout (splash screen, title blocks).
+                var bySpace = new Dictionary<ObjectId, List<(string Handle, AcEntity Entity)>>();
                 foreach (var h in handles)
                 {
                     if (!long.TryParse(h, System.Globalization.NumberStyles.HexNumber, null, out var value)) continue;
                     if (!db.TryGetObjectId(new Handle(value), out var id) || id.IsErased) continue;
                     if (tr.GetObject(id, OpenMode.ForRead) is not AcEntity e) continue;
-                    Extents3d ex;
-                    try { ex = e.GeometricExtents; } catch (System.Exception) { continue; }
-                    progress($"Snapshot {++n} of {handles.Count}...");
-                    try
-                    {
-                        var c = new Point3d((ex.MinPoint.X + ex.MaxPoint.X) / 2, (ex.MinPoint.Y + ex.MaxPoint.Y) / 2, 0);
-                        var half = Math.Max(Math.Max(ex.MaxPoint.X - ex.MinPoint.X, ex.MaxPoint.Y - ex.MinPoint.Y), 1.0) * 1.5;
-                        view.ZoomExtents(new Point3d(c.X - half, c.Y - half, ex.MinPoint.Z), new Point3d(c.X + half, c.Y + half, ex.MaxPoint.Z));
-                        view.Update();
-                        using var bitmap = view.GetSnapshot(new Rectangle(0, 0, Width, Height));
-                        using (var g = Graphics.FromImage(bitmap))
-                        using (var pen = new Pen(Color.Red, 4))
-                        {
-                            var r = Math.Min(Width, Height) / 3.2f;
-                            g.DrawEllipse(pen, Width / 2f - r, Height / 2f - r, 2 * r, 2 * r);
-                        }
-                        using var stream = new MemoryStream();
-                        bitmap.Save(stream, ImageFormat.Png);
-                        result[h] = stream.ToArray();
-                    }
-                    catch (System.Exception exn) { AddinSettings.Log($"Civil 3D snapshot {h}: {exn.Message}"); }
+                    if (!bySpace.TryGetValue(e.BlockId, out var list)) bySpace[e.BlockId] = list = new List<(string, AcEntity)>();
+                    list.Add((h, e));
                 }
-                view.EraseAll();
-                device.EraseAll();
+                int n = 0;
+                foreach (var kv in bySpace)
+                {
+                    var space = (BlockTableRecord)tr.GetObject(kv.Key, OpenMode.ForRead);
+                    using var device = gsm.CreateAutoCADOffScreenDevice(kernel);
+                    using var model = gsm.CreateAutoCADModel(kernel);
+                    using var view = new GsView();
+                    // Layouts at twice the size, so the splash screen text can be read in the report.
+                    var (w, ht) = space.IsLayout ? (Width * 2, Height * 2) : (Width, Height);
+                    device.OnSize(new Size(w, ht));
+                    device.Add(view);
+                    view.Add(space, model);
+                    foreach (var (h, e) in kv.Value)
+                    {
+                        Extents3d ex;
+                        try { ex = e.GeometricExtents; } catch (System.Exception) { continue; }
+                        progress($"Snapshot {++n} of {handles.Count}...");
+                        try
+                        {
+                            var c = new Point3d((ex.MinPoint.X + ex.MaxPoint.X) / 2, (ex.MinPoint.Y + ex.MaxPoint.Y) / 2, 0);
+                            // A title block is shown whole, with a small margin; other objects zoomed out around a red ring.
+                            var sheet = !space.IsLayout ? 1.5 : 0.55;
+                            var half = Math.Max(Math.Max(ex.MaxPoint.X - ex.MinPoint.X, ex.MaxPoint.Y - ex.MinPoint.Y), 1.0) * sheet;
+                            view.ZoomExtents(new Point3d(c.X - half, c.Y - half, ex.MinPoint.Z), new Point3d(c.X + half, c.Y + half, ex.MaxPoint.Z));
+                            view.Update();
+                            using var bitmap = view.GetSnapshot(new Rectangle(0, 0, w, ht));
+                            if (!space.IsLayout)
+                            {
+                                using var g = Graphics.FromImage(bitmap);
+                                using var pen = new Pen(Color.Red, 4);
+                                var r = Math.Min(Width, Height) / 3.2f;
+                                g.DrawEllipse(pen, Width / 2f - r, Height / 2f - r, 2 * r, 2 * r);
+                            }
+                            using var stream = new MemoryStream();
+                            bitmap.Save(stream, ImageFormat.Png);
+                            result[h] = stream.ToArray();
+                        }
+                        catch (System.Exception exn) { AddinSettings.Log($"Civil 3D snapshot {h}: {exn.Message}"); }
+                    }
+                    view.EraseAll();
+                    device.EraseAll();
+                }
                 tr.Commit();
             }
             finally

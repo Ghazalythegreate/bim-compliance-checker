@@ -21,6 +21,9 @@ public static class RuleDescriber
             CheckTypes.DocumentValue => $"Model {c.Property} must be {(c.Expected == "" ? "empty (not set)" : c.Expected ?? c.Pattern)}.",
             CheckTypes.CollectionContains => $"Model must contain {c.Collection}: [{List(c.Values)}].",
             CheckTypes.CollectionMaxCount => $"Model may have at most {c.Max} {c.Collection}.",
+            CheckTypes.FieldMatch when c.Property is null && c.Properties is null => "The model must be listed in the project's register (MIDP).",
+            CheckTypes.FieldMatch when c.Expected is null && c.Values is null => $"{target}: '{List(c.Properties ?? [c.Property!])}' must be filled in.",
+            CheckTypes.FieldMatch => $"{target}: {c.Property} must be {c.Expected ?? "one of [" + List(c.Values) + "]"}{(c.Expected is not null && c.Values is not null ? " and one of [" + List(c.Values) + "]" : "")}.",
             _ => $"Unknown check '{c.Type}'.",
         } + only;
     }

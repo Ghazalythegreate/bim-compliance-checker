@@ -236,7 +236,14 @@ static int Check(string rulesPath, string modelJson, Dictionary<string, string> 
     var rules = RuleSetLoader.Load(rulesPath);
     var profile = o.TryGetValue("profile", out var pp) ? ProjectProfile.Load(pp) : new ProjectProfile(new System.Text.Json.Nodes.JsonObject());
     var model = BimChecker.Core.Engine.ModelSnapshot.FromJson(File.ReadAllText(modelJson));
-    var runner = new BimChecker.Core.Engine.CheckRunner(rules, profile, new() { IncludeProposed = !o.ContainsKey("approved-only") });
+    BimChecker.Core.Registers.DocumentRegister? register = null;
+    if (o.TryGetValue("register", out var regPath))
+    {
+        string? Setting(string key) => profile.HasValue(key) ? profile.ResolveString(key) : null;
+        register = BimChecker.Core.Registers.DocumentRegister.Load(regPath, Setting("$profile.register.sheet"), Setting("$profile.register.keyColumn"));
+        Console.WriteLine($"Register: {register}");
+    }
+    var runner = new BimChecker.Core.Engine.CheckRunner(rules, profile, new() { IncludeProposed = !o.ContainsKey("approved-only"), Register = register });
     var report = runner.Run(model, pp is null ? null : Path.GetFileName(pp));
     foreach (var r in BimChecker.Core.Engine.HtmlReport.Order(report.Results))
         Console.WriteLine($"{BimChecker.Core.Engine.HtmlReport.Label(r.Status),-14} {r.Rule.Id,-24} {r.Message}");
@@ -338,7 +345,7 @@ static int Usage()
           bimcheck coverage <rules.json> --profile project-profile.json [--out coverage.xlsx]
               Gap report: which rules have every value they need, which are missing, which are in conflict.
 
-          bimcheck check <rules.json> <model-data.json> [--profile project-profile.json] [--out report.html] [--approved-only]
+          bimcheck check <rules.json> <model-data.json> [--profile project-profile.json] [--out report.html] [--approved-only] [--register midp-export.xlsx]
               Run the checks on model data saved by the Revit / Civil 3D add-in ("Save model data").
         """);
     return 1;

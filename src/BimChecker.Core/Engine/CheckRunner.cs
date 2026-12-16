@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using BimChecker.Core.Profiles;
+using BimChecker.Core.Registers;
 using BimChecker.Core.Rules;
 using BimChecker.Core.Standards;
 
@@ -13,6 +14,8 @@ public sealed class CheckOptions
     public bool IncludeProposed { get; set; } = true;
     /// <summary>Most findings listed per rule; the rest are counted.</summary>
     public int MaxFindingsPerRule { get; set; } = 500;
+    /// <summary>The project's deliverables register (MIDP export), for field_match rules. Null = not loaded.</summary>
+    public DocumentRegister? Register { get; set; }
 }
 
 /// <summary>
@@ -109,6 +112,7 @@ public sealed class CheckRunner
                 case CheckTypes.NoDuplicates: NoDuplicates(r, rule, c, model); break;
                 case CheckTypes.CollectionContains: CollectionContains(r, rule, c, model); break;
                 case CheckTypes.CollectionMaxCount: CollectionMax(r, rule, c, model); break;
+                case CheckTypes.FieldMatch: FieldMatch(r, rule, c, model); break;
                 default: Set(r, ResultStatus.NotChecked, $"Check type '{c.Type}' is not supported yet."); break;
             }
         }
@@ -407,6 +411,230 @@ public sealed class CheckRunner
             });
         r.FailCount = items.Count;
         Set(r, ResultStatus.Fail, max == 0 ? $"{items.Count} found." : $"{items.Count} found; the limit is {max}.");
+    }
+
+    // ---------------- field_match (title block / splash screen against the register) ----------------
+
+    private static readonly Regex Placeholder = new(@"\{(?<src>[^{}|]+)(?:\|(?<map>[^{}]+))?\}", RegexOptions.Compiled);
+
+    private string RegisterLabel => _profile.ResolveString("$profile.register.name") is { Length: > 0 } n && !ProjectProfile.IsTodo(JsonValue.Create(n)) ? n : "register";
+
+    private void FieldMatch(RuleResult r, Rule rule, CheckSpec c, ModelSnapshot model)
+    {
+        var reg = RegisterLabel;
+        bool listedOnly = c.Property is null && c.Properties is null;
+        bool usesRegister = listedOnly || UsesRegister(c.Expected) || (c.Values ?? []).Any(UsesRegister);
+        Dictionary<string, string>? row = null;
+        if (usesRegister)
+        {
+            if (_options.Register is not { } register)
+            { Set(r, ResultStatus.NotChecked, $"No {reg} file loaded. Pick the {reg} Excel export in the checker window (or --register for the command line)."); return; }
+            row = register.Find(model.FileName);
+            if (row is null)
+            {
+                var f = new Finding
+                {
+                    ElementName = model.FileName, FixType = rule.Fix?.Type,
+                    Problem = $"'{model.FileName}' is not in the {reg} ({Path.GetFileName(register.SourcePath)}). The file name must be the {reg} document number.",
+                };
+                Fail(r, f, 1, f.Problem);
+                return;
+            }
+            if (listedOnly)
+            {
+                r.CheckedCount = 1;
+                Set(r, ResultStatus.Pass, $"Listed in the {reg} as {row[register.KeyColumn]}" + (row.TryGetValue("Description", out var d) && d.Length > 0 ? $": {d}." : "."));
+                return;
+            }
+        }
+
+        var targets = Targets(c.Target, model, null, out var why);
+        if (targets is null) { Set(r, ResultStatus.NotChecked, why!); return; }
+        if (targets.Count == 0)
+        { Set(r, ResultStatus.NotChecked, $"No {c.Target?.Kind ?? "title block"} found{(c.Target?.Where is { Count: > 0 } w ? " where " + string.Join(", ", w.Select(kv => $"{kv.Key} is {Describe(kv.Value)}")) : "")}."); return; }
+
+        // Fields named by a profile reference are lists of alternative names (tag names differ between templates).
+        List<string> Names(string p) => ProjectProfile.IsReference(p) ? _profile.ResolveList([p]).Where(x => !string.IsNullOrWhiteSpace(x)).ToList() : [p];
+        foreach (var p in (c.Properties ?? []).Append(c.Property).Where(p => p is not null))
+            if (ProjectProfile.IsReference(p) && !_profile.HasValue(p!)) { NotInProfile(r, p!); return; }
+
+        // Required mode: every listed field must be filled in.
+        if (c.Expected is null && c.Values is null)
+        {
+            int fails = 0, found = 0;
+            var notFound = new List<string>();
+            foreach (var e in targets)
+            {
+                var fields = RevisionTable.WithLatestRow(e.Props);
+                var empty = new List<string>();
+                foreach (var p in (c.Properties ?? []).Append(c.Property).Where(p => p is not null))
+                {
+                    var hits = FindFields(fields, Names(p!));
+                    if (hits.Count == 0) { notFound.Add(Short(p!)); continue; }
+                    found++;
+                    empty.AddRange(hits.Where(h => string.IsNullOrWhiteSpace(h.Value)).Select(h => h.Key));
+                }
+                if (empty.Count == 0) continue;
+                fails++;
+                if (r.Findings.Count >= _options.MaxFindingsPerRule) continue;
+                var f = NewFinding(e, rule);
+                f.Problem = "Not filled in: " + string.Join(", ", empty.Distinct(StringComparer.OrdinalIgnoreCase)) + ".";
+                f.FixProperty = string.Join(", ", empty);
+                r.Findings.Add(f);
+            }
+            if (found == 0) { Set(r, ResultStatus.NotChecked, FieldsNotFound(notFound.Distinct().ToList(), targets)); return; }
+            Summarise(r, targets.Count, fails, "title blocks with empty fields");
+            if (notFound.Count > 0) r.Message += " Not found (not checked): " + string.Join(", ", notFound.Distinct()) + ".";
+            return;
+        }
+
+        // Match mode: the field must equal the expected value (and be one of the allowed values, when given).
+        var names = Names(c.Property!);
+        string? expected = null;
+        if (c.Expected is not null)
+        {
+            expected = Fill(c.Expected, row, model, out var reason, out var review, out var missingKey);
+            if (expected is null)
+            {
+                if (missingKey is not null) { NotInProfile(r, missingKey); return; }
+                if (review) { Set(r, ResultStatus.Review, reason ?? "Check by eye."); r.CheckedCount = targets.Count; return; }
+                Set(r, ResultStatus.NotChecked, reason ?? "The expected value could not be worked out."); return;
+            }
+        }
+        List<string>? allowed = null;
+        if (c.Values is not null)
+        {
+            foreach (var v in c.Values) if (ProjectProfile.IsReference(v) && !_profile.HasValue(v)) { NotInProfile(r, v); return; }
+            allowed = _profile.ResolveList(c.Values).Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
+        }
+
+        int failCount = 0, checkedCount = 0;
+        string lastField = "", lastValue = "";
+        foreach (var e in targets)
+        {
+            var hits = FindFields(RevisionTable.WithLatestRow(e.Props), names);
+            if (hits.Count == 0) continue;
+            checkedCount++;
+            var (field, value) = (hits[0].Key, hits[0].Value?.Trim() ?? "");
+            (lastField, lastValue) = (field, value);
+            var problems = new List<string>();
+            if (expected is not null && !SameField(value, expected))
+                problems.Add(value == "" ? $"{field} is empty; {Source(c.Expected!)} gives '{expected}'." : $"{field} is '{value}'; {Source(c.Expected!)} gives '{expected}'.");
+            if (allowed is not null && !allowed.Any(a => DocumentRegister.Normal(a) == DocumentRegister.Normal(value)))
+                problems.Add($"{field} is {(value == "" ? "empty" : $"'{value}'")}; allowed: {string.Join(", ", allowed)}.");
+            if (problems.Count == 0) continue;
+            failCount++;
+            if (r.Findings.Count >= _options.MaxFindingsPerRule) continue;
+            var f = NewFinding(e, rule);
+            f.Found = value;
+            f.FixProperty = field;
+            f.Problem = string.Join(" ", problems);
+            f.Suggested = expected ?? (allowed is { Count: 1 } ? allowed[0] : null);
+            r.Findings.Add(f);
+        }
+        if (checkedCount == 0) { Set(r, ResultStatus.NotChecked, FieldsNotFound([Short(c.Property!)], targets)); return; }
+        Summarise(r, checkedCount, failCount, $"title blocks where {Short(c.Property!)} is wrong");
+        if (r.Status == ResultStatus.Pass && checkedCount == 1)
+            r.Message = $"{lastField} is '{lastValue}', as expected.";
+    }
+
+    /// <summary>
+    /// Same text, ignoring case and spaces. A label written in front of the value is allowed ("PKG. B1_SB1_HYW_002"
+    /// for "B1_SB1_HYW_002"): the extra text must end with "." or ":".
+    /// </summary>
+    internal static bool SameField(string value, string expected)
+    {
+        var v = DocumentRegister.Normal(value);
+        var e = DocumentRegister.Normal(expected);
+        if (v == e) return true;
+        return e.Length > 0 && v.Length > e.Length && v.EndsWith(e, StringComparison.Ordinal) && v[v.Length - e.Length - 1] is '.' or ':';
+    }
+
+    private static bool UsesRegister(string? template) =>
+        template is not null && Placeholder.Matches(template).Cast<Match>().Any(m => !m.Groups["src"].Value.Trim().StartsWith("doc:", StringComparison.OrdinalIgnoreCase));
+
+    private string Source(string template) => UsesRegister(template) ? "the " + RegisterLabel : "the model";
+
+    /// <summary>
+    /// Builds an expected value: "{Column}" is the register row's column, "{doc:Name}" a model value,
+    /// "{Column|$profile.map}" looks the value up in a profile table (e.g. stage DCP2 → suffix "-2").
+    /// A value with no entry in the table needs a person (review); a missing column or model value is "not checked".
+    /// </summary>
+    private string? Fill(string template, Dictionary<string, string>? row, ModelSnapshot model, out string? reason, out bool review, out string? missingKey)
+    {
+        reason = null; review = false; missingKey = null;
+        if (ProjectProfile.IsReference(template.Trim()))
+        {
+            var key = template.Trim();
+            if (!_profile.HasValue(key) || _profile.HasConflict(key)) { missingKey = key; return null; }
+            return _profile.ResolveString(key);
+        }
+        string? why = null; bool needsReview = false; string? missingProfile = null;
+        var text = Placeholder.Replace(template, m =>
+        {
+            if (why is not null || missingProfile is not null) return "";
+            var src = m.Groups["src"].Value.Trim();
+            string? value;
+            if (src.StartsWith("doc:", StringComparison.OrdinalIgnoreCase))
+            {
+                var prop = src.Substring(4).Trim();
+                if (!model.Document.TryGetValue(prop, out value) || value is null) { why = $"The add-in could not read {prop} for this file."; return ""; }
+            }
+            else if (row is null || !row.TryGetValue(src, out value))
+            {
+                why = $"The {RegisterLabel} has no '{src}' column."; return "";
+            }
+            if (!m.Groups["map"].Success) return value;
+            var map = m.Groups["map"].Value.Trim();
+            if (!_profile.HasValue(map) || _profile.Get(map) is not JsonObject table) { missingProfile = map; return ""; }
+            var hit = table.FirstOrDefault(kv => DocumentRegister.Normal(kv.Key) == DocumentRegister.Normal(value));
+            if (hit.Key is null)
+            {
+                needsReview = true;
+                why = $"{src} is '{value}', which has no entry in {ProjectProfile.Strip(map)} ({string.Join(", ", table.Select(kv => kv.Key))}). Check by eye.";
+                return "";
+            }
+            return hit.Value?.ToString() ?? "";
+        });
+        if (missingProfile is not null) { missingKey = missingProfile; return null; }
+        if (why is not null) { reason = why; review = needsReview; return null; }
+        return text;
+    }
+
+    private static string FieldKey(string s) => new string(s.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
+
+    /// <summary>The element's fields whose names match one of the names (case, spaces and punctuation ignored), in the order of the names.</summary>
+    private static List<KeyValuePair<string, string?>> FindFields(IReadOnlyDictionary<string, string?> fields, List<string> names)
+    {
+        var result = new List<KeyValuePair<string, string?>>();
+        foreach (var n in names)
+        {
+            if (n.EndsWith("*"))
+            {
+                var prefix = FieldKey(n.TrimEnd('*'));
+                result.AddRange(fields.Where(kv => FieldKey(kv.Key).StartsWith(prefix, StringComparison.Ordinal)));
+            }
+            else
+            {
+                var key = FieldKey(n);
+                var hit = fields.FirstOrDefault(kv => FieldKey(kv.Key) == key);
+                if (hit.Key is not null) { result.Add(hit); break; }
+            }
+            if (result.Count > 0) break;
+        }
+        return result;
+    }
+
+    private static string Short(string property) =>
+        ProjectProfile.IsReference(property) ? ProjectProfile.Strip(property).Split('.').Last() : property;
+
+    private static string FieldsNotFound(List<string> wanted, List<SnapshotElement> targets)
+    {
+        var fields = targets.SelectMany(e => e.Props.Keys).Where(k => !k.StartsWith("_", StringComparison.Ordinal))
+            .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(k => k, StringComparer.OrdinalIgnoreCase).ToList();
+        return $"Field {string.Join(", ", wanted)} not found on the {targets[0].Kind}. Its fields are: " +
+               (fields.Count == 0 ? "(none)" : string.Join(", ", fields.Take(80)) + (fields.Count > 80 ? $" (+{fields.Count - 80} more)" : "")) +
+               ". Add the right name to the profile's field list.";
     }
 
     // ---------------- helpers ----------------

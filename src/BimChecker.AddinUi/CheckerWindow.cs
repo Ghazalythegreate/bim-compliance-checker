@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using System.Windows.Forms;
 using BimChecker.Core.Engine;
+using BimChecker.Core.Registers;
 using BimChecker.Core.Packages;
 using BimChecker.Core.Profiles;
 using BimChecker.Core.Rules;
@@ -25,6 +26,7 @@ namespace BimChecker.AddinUi
 
         private readonly ComboBox _rules = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 420 };
         private readonly ComboBox _profile = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 420 };
+        private readonly ComboBox _register = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 420 };
         private readonly CheckBox _proposed = new CheckBox { Text = "Include rules not yet approved", AutoSize = true };
         private readonly CheckBox _geometry = new CheckBox { Text = "Include geometry and connection checks", AutoSize = true, Checked = true };
         private readonly CheckBox _hidePassed = new CheckBox { Text = "Hide passed and not applicable", AutoSize = true };
@@ -116,6 +118,8 @@ namespace BimChecker.AddinUi
 
             var browseRules = new Button { Text = "Browse...", Width = 80 };
             var browseProfile = new Button { Text = "Browse...", Width = 80 };
+            var browseRegister = new Button { Text = "Browse...", Width = 80 };
+            browseRegister.Click += (s, e) => Browse(_register, "MIDP / register export (*.xlsx;*.csv)|*.xlsx;*.csv");
             browseRules.Click += (s, e) => Browse(_rules, "Rule sets (*.rules.json)|*.rules.json|JSON files (*.json)|*.json");
             browseProfile.Click += (s, e) => Browse(_profile, "Project profiles (*.json)|*.json");
 
@@ -131,6 +135,10 @@ namespace BimChecker.AddinUi
             toggles.Controls.Add(_proposed);
             toggles.Controls.Add(_hidePassed);
             top.Controls.Add(toggles, 3, 1);
+            top.Controls.Add(new Label { Text = "MIDP (register):", AutoSize = true, Anchor = AnchorStyles.Left }, 0, 2);
+            top.Controls.Add(_register, 1, 2);
+            top.Controls.Add(browseRegister, 2, 2);
+            top.Controls.Add(new Label { Text = "Optional. The MIDP Manager Excel export, for the splash screen / title block checks.", AutoSize = true, ForeColor = Color.DimGray, Anchor = AnchorStyles.Left }, 3, 2);
 
             var summaryRow = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8, 6, 8, 4), FlowDirection = FlowDirection.TopDown };
             summaryRow.Controls.Add(_summary);
@@ -214,6 +222,17 @@ namespace BimChecker.AddinUi
             _profile.Items.Add("(none)");
             foreach (var f in files.Where(f => !IsRuleSet(f) && !f.EndsWith(".proposals.json", StringComparison.OrdinalIgnoreCase))) _profile.Items.Add(new FileChoice(f));
 
+            _register.Items.Add("(none)");
+            foreach (var f in Directory.Exists(folder)
+                         ? Directory.GetFiles(folder, "*.*", SearchOption.AllDirectories)
+                             .Where(f => f.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
+                             .Where(f => !f.EndsWith(".review.xlsx", StringComparison.OrdinalIgnoreCase) && !f.EndsWith(".scope.xlsx", StringComparison.OrdinalIgnoreCase))
+                             .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+                         : Enumerable.Empty<string>())
+                _register.Items.Add(new FileChoice(f));
+            Pick(_register, _session.RegisterPath ?? _settings.RegisterPath);
+            if (_register.SelectedIndex < 0) _register.SelectedIndex = 0;
+
             Pick(_rules, _session.RulesPath ?? _settings.RulesPath);
             if (_rules.SelectedIndex < 0 && _rules.Items.Count > 0) _rules.SelectedIndex = 0;
             Pick(_profile, _session.ProfilePath ?? _settings.ProfilePath);
@@ -255,11 +274,13 @@ namespace BimChecker.AddinUi
 
         private string? RulesPath => (_rules.SelectedItem as FileChoice)?.Path;
         private string? ProfilePath => (_profile.SelectedItem as FileChoice)?.Path;
+        private string? RegisterPath => (_register.SelectedItem as FileChoice)?.Path;
 
         private void RememberChoices()
         {
             _settings.RulesPath = RulesPath;
             _settings.ProfilePath = ProfilePath;
+            _settings.RegisterPath = RegisterPath;
             _settings.IncludeProposed = _proposed.Checked;
             _settings.IncludeGeometry = _geometry.Checked;
             _settings.HidePassed = _hidePassed.Checked;
@@ -280,6 +301,18 @@ namespace BimChecker.AddinUi
                 var rules = RuleSetLoader.Load(RulesPath);
                 if (_geometry.Checked) rules = BuiltInRules.WithGeometry(rules);
                 var profile = ProfilePath is null ? new ProjectProfile(new JsonObject()) : ProjectProfile.Load(ProfilePath);
+                DocumentRegister? register = null;
+                if (RegisterPath is not null)
+                {
+                    SetStatus("Reading the MIDP export...");
+                    try { register = DocumentRegister.Load(RegisterPath, Setting(profile, "$profile.register.sheet"), Setting(profile, "$profile.register.keyColumn")); }
+                    catch (Exception ex)
+                    {
+                        AddinSettings.Log("MIDP: " + ex);
+                        MessageBox.Show(this, "The MIDP file could not be read, so the checks that need it will show as not checked:\n\n" + ex.Message,
+                            Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+                }
                 var parameters = RuleNeeds.ParameterNames(rules, profile);
                 var tolerances = GeometryTolerances.From(profile);
 
@@ -289,13 +322,15 @@ namespace BimChecker.AddinUi
                 var readSeconds = (DateTime.Now - started).TotalSeconds;
 
                 SetStatus("Checking...");
-                var runner = new CheckRunner(rules, profile, new CheckOptions { IncludeProposed = _proposed.Checked });
+                var runner = new CheckRunner(rules, profile, new CheckOptions { IncludeProposed = _proposed.Checked, Register = register });
+                _registerUsed = register;
                 _report = runner.Run(model, ProfilePath is null ? null : Path.GetFileNameWithoutExtension(ProfilePath));
 
                 _session.Report = _report;
                 _session.ModelPath = _host.ModelPath;
                 _session.RulesPath = RulesPath;
                 _session.ProfilePath = ProfilePath;
+                _session.RegisterPath = RegisterPath;
                 RememberChoices();
 
                 FillResults();
@@ -320,6 +355,11 @@ namespace BimChecker.AddinUi
                 UpdateButtons();
             }
         }
+
+        private DocumentRegister? _registerUsed;
+
+        private static string? Setting(ProjectProfile profile, string key) =>
+            profile.HasValue(key) ? profile.ResolveString(key) : null;
 
         private void SetStatus(string text)
         {
@@ -523,6 +563,7 @@ namespace BimChecker.AddinUi
                         pkg.Pictures[f.ElementId!] = Convert.FromBase64String(img.Substring("data:image/png;base64,".Length));
                 if (RulesPath is not null && File.Exists(RulesPath)) pkg.RuleFiles[Path.GetFileName(RulesPath)] = File.ReadAllText(RulesPath);
                 if (ProfilePath is not null && File.Exists(ProfilePath)) pkg.RuleFiles[Path.GetFileName(ProfilePath)] = File.ReadAllText(ProfilePath);
+                if (_registerUsed is not null) pkg.RuleFiles[ModelPackage.RegisterFileName] = _registerUsed.ToCsv();
                 pkg.Manifest.ReadBy = _host.ProductName;
                 pkg.Manifest.Platform = _host.Platform;
                 pkg.Manifest.ModelFile = _host.ModelName;
