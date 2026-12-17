@@ -295,6 +295,25 @@ namespace BimChecker.AddinUi
 
         private void RunCheck()
         {
+            // The work is in its own method so that a load problem (a missing or mismatched DLL, found when that method
+            // is compiled) is caught and explained here instead of crashing Revit / Civil 3D's message loop.
+            try { RunCheckCore(); }
+            catch (Exception ex)
+            {
+                AddinSettings.Log($"ERROR (load) {_host.ProductName} | {_host.ModelName} | {ex}");
+                MessageBox.Show(this,
+                    "The checker could not start:\n\n" + ex.Message +
+                    "\n\nClose " + _host.ProductName + ", run Install.cmd again from the latest zip, then reopen." +
+                    "\nDetails are in " + Path.Combine(AddinSettings.Folder, "log.txt") + ".",
+                    Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Cursor = Cursors.Default;
+                _run.Enabled = true;
+            }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void RunCheckCore()
+        {
             if (RulesPath is null) { MessageBox.Show(this, "Pick a rule set first.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
             var started = DateTime.Now;
             Cursor = Cursors.WaitCursor;
