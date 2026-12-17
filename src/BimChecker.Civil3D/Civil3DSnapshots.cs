@@ -51,8 +51,7 @@ namespace BimChecker.Civil3D
                     using var device = gsm.CreateAutoCADOffScreenDevice(kernel);
                     using var model = gsm.CreateAutoCADModel(kernel);
                     using var view = new GsView();
-                    // Layouts at twice the size, so the splash screen text can be read in the report.
-                    var (w, ht) = space.IsLayout ? (Width * 2, Height * 2) : (Width, Height);
+                    var (w, ht) = (Width, Height);
                     device.OnSize(new Size(w, ht));
                     device.Add(view);
                     view.Add(space, model);
@@ -64,10 +63,22 @@ namespace BimChecker.Civil3D
                         try
                         {
                             var c = new Point3d((ex.MinPoint.X + ex.MaxPoint.X) / 2, (ex.MinPoint.Y + ex.MaxPoint.Y) / 2, 0);
-                            // A title block is shown whole, with a small margin; other objects zoomed out around a red ring.
-                            var sheet = !space.IsLayout ? 1.5 : 0.55;
-                            var half = Math.Max(Math.Max(ex.MaxPoint.X - ex.MinPoint.X, ex.MaxPoint.Y - ex.MinPoint.Y), 1.0) * sheet;
-                            view.ZoomExtents(new Point3d(c.X - half, c.Y - half, ex.MinPoint.Z), new Point3d(c.X + half, c.Y + half, ex.MaxPoint.Z));
+                            if (space.IsLayout)
+                            {
+                                // A title block (splash screen) fills the whole picture, 2000 px wide, picture edges = block extents,
+                                // so field positions (fractions of the block) map straight onto the picture for markups.
+                                double bw = Math.Max(ex.MaxPoint.X - ex.MinPoint.X, 1e-6), bh = Math.Max(ex.MaxPoint.Y - ex.MinPoint.Y, 1e-6);
+                                (w, ht) = (2000, (int)Math.Max(200, Math.Min(4000, Math.Round(2000 * bh / bw))));
+                                device.OnSize(new Size(w, ht));
+                                view.ZoomExtents(ex.MinPoint, ex.MaxPoint);
+                            }
+                            else
+                            {
+                                (w, ht) = (Width, Height);
+                                device.OnSize(new Size(w, ht));
+                                var half = Math.Max(Math.Max(ex.MaxPoint.X - ex.MinPoint.X, ex.MaxPoint.Y - ex.MinPoint.Y), 1.0) * 1.5;
+                                view.ZoomExtents(new Point3d(c.X - half, c.Y - half, ex.MinPoint.Z), new Point3d(c.X + half, c.Y + half, ex.MaxPoint.Z));
+                            }
                             view.Update();
                             using var bitmap = view.GetSnapshot(new Rectangle(0, 0, w, ht));
                             if (!space.IsLayout)

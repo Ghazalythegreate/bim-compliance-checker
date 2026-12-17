@@ -1234,6 +1234,14 @@
       "confidence": "low",
       "status": "proposed",
       "date": "2026-12-16"
+    },
+    "markup.boxes": {
+      "document": "Ghazaly's splash screen screenshot (2026-12-16)",
+      "location": "HSR Civil 3D splash screen, A1 layout",
+      "quote": "Typical field positions as fractions of the sheet from its top-left corner; used only when the model does not give the real position (Revit).",
+      "confidence": "low",
+      "status": "proposed",
+      "date": "2026-12-17"
     }
   },
   "exports": {
@@ -2667,5 +2675,93 @@
         "CURRENT REVISION DATE"
       ]
     }
+  },
+  "markup": {
+    "boxes": {
+      "MODEL TITLE": [
+        0.296,
+        0.789,
+        0.281,
+        0.024
+      ],
+      "MODEL NUMBER": [
+        0.577,
+        0.785,
+        0.166,
+        0.029
+      ],
+      "PROJECT STAGE": [
+        0.296,
+        0.83,
+        0.281,
+        0.022
+      ],
+      "DISCIPLINE": [
+        0.743,
+        0.785,
+        0.161,
+        0.026
+      ],
+      "C3D VERSION": [
+        0.907,
+        0.785,
+        0.09,
+        0.026
+      ],
+      "REVIT VERSION": [
+        0.907,
+        0.785,
+        0.09,
+        0.026
+      ],
+      "AUTHOR": [
+        0.577,
+        0.83,
+        0.083,
+        0.022
+      ],
+      "CHECKED BY": [
+        0.66,
+        0.83,
+        0.083,
+        0.022
+      ],
+      "APPROVED BY": [
+        0.743,
+        0.83,
+        0.083,
+        0.022
+      ],
+      "DATE": [
+        0.826,
+        0.83,
+        0.081,
+        0.022
+      ],
+      "REVISION": [
+        0.907,
+        0.83,
+        0.09,
+        0.022
+      ],
+      "PACKAGE NUMBER": [
+        0.012,
+        0.978,
+        0.11,
+        0.022
+      ],
+      "REVISION TABLE": [
+        0.741,
+        0.606,
+        0.254,
+        0.021
+      ]
+    }
+  },
+  "review": {
+    "categories": [
+      "Splash Screen"
+    ],
+    "title": "Splash screen review"
   }
 }

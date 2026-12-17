@@ -37,6 +37,8 @@ public sealed class Finding
     public string? FixProperty { get; set; }
     /// <summary>Snapshot picture of the problem (PNG as a data: URI), added when the report is saved.</summary>
     public string? Image { get; set; }
+    /// <summary>Where the wrong field is on the element's picture / sheet (title block checks), for markups.</summary>
+    public FieldBox? Box { get; set; }
 }
 
 public sealed class RuleResult

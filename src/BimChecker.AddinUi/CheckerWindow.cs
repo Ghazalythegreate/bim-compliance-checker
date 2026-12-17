@@ -8,6 +8,7 @@ using System.Text.Json.Nodes;
 using System.Windows.Forms;
 using BimChecker.Core.Engine;
 using BimChecker.Core.Registers;
+using BimChecker.Core.Review;
 using BimChecker.Core.Packages;
 using BimChecker.Core.Profiles;
 using BimChecker.Core.Rules;
@@ -40,6 +41,7 @@ namespace BimChecker.AddinUi
         private readonly Button _saveReport = new Button { Text = "Save report...", Width = 120, Height = 28 };
         private readonly Button _saveData = new Button { Text = "Save model data...", Width = 130, Height = 28 };
         private readonly Button _export = new Button { Text = "Export package for BIM Agent...", Width = 210, Height = 28 };
+        private readonly Button _review = new Button { Text = "Review comments for ACC...", Width = 190, Height = 28 };
         private readonly Button _close = new Button { Text = "Close", Width = 90, Height = 28, DialogResult = DialogResult.Cancel };
 
         private CheckReport? _report;
@@ -74,6 +76,7 @@ namespace BimChecker.AddinUi
             _saveReport.Click += (s, e) => SaveReport();
             _saveData.Click += (s, e) => SaveModelData();
             _export.Click += (s, e) => ExportPackage();
+            _review.Click += (s, e) => SaveReviewComments();
             _findings.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) ShowSelected(); };
             FormClosing += (s, e) => RememberChoices();
 
@@ -183,6 +186,7 @@ namespace BimChecker.AddinUi
             buttons.Controls.Add(_close);
             buttons.Controls.Add(_saveData);
             buttons.Controls.Add(_export);
+            buttons.Controls.Add(_review);
             buttons.Controls.Add(_saveReport);
             buttons.Controls.Add(_show);
             var note = new Label
@@ -324,6 +328,7 @@ namespace BimChecker.AddinUi
                 SetStatus("Checking...");
                 var runner = new CheckRunner(rules, profile, new CheckOptions { IncludeProposed = _proposed.Checked, Register = register });
                 _registerUsed = register;
+                _profileUsed = profile;
                 _report = runner.Run(model, ProfilePath is null ? null : Path.GetFileNameWithoutExtension(ProfilePath));
 
                 _session.Report = _report;
@@ -357,6 +362,7 @@ namespace BimChecker.AddinUi
         }
 
         private DocumentRegister? _registerUsed;
+        private ProjectProfile? _profileUsed;
 
         private static string? Setting(ProjectProfile profile, string key) =>
             profile.HasValue(key) ? profile.ResolveString(key) : null;
@@ -442,6 +448,7 @@ namespace BimChecker.AddinUi
             _saveReport.Enabled = _report is not null;
             _saveData.Enabled = _report is not null;
             _export.Enabled = _report is not null;
+            _review.Enabled = _report is not null;
             _show.Enabled = SelectedResult?.Findings.Any(f => !string.IsNullOrEmpty(f.ElementId)) ?? false;
         }
 
@@ -586,6 +593,71 @@ namespace BimChecker.AddinUi
                 AddinSettings.Log("Package: " + ex);
                 MessageBox.Show(this, "Could not save the package: " + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
+        }
+
+        /// <summary>
+        /// Saves the failed checks as review comments for an ACC review: ready-to-paste text, the splash screen picture
+        /// with each wrong field circled and its correct value, a findings file, and instructions for Claude in Chrome.
+        /// Nothing is posted anywhere.
+        /// </summary>
+        private void SaveReviewComments()
+        {
+            if (_report is null) return;
+            using var dlg = new SaveFileDialog
+            {
+                Filter = "Review comments (*.txt)|*.txt",
+                FileName = Safe(DefaultName("review comments")),
+                InitialDirectory = ReportFolder(),
+            };
+            if (dlg.ShowDialog(this) != DialogResult.OK) return;
+            Cursor = Cursors.WaitCursor;
+            try
+            {
+                var basePath = Path.Combine(Path.GetDirectoryName(dlg.FileName) ?? "", Path.GetFileNameWithoutExtension(dlg.FileName));
+                var row = _registerUsed?.Find(_report.Model.FileName);
+                var docNumber = row is null ? null : row[_registerUsed!.KeyColumn];
+                var registerName = _profileUsed?.HasValue("$profile.register.name") == true ? _profileUsed.ResolveString("$profile.register.name") : (_registerUsed is null ? null : "register");
+                var rc = ReviewComments.From(_report, _profileUsed, docNumber, registerName);
+
+                // Pictures of the title blocks with problems: the plain picture and one with the markups drawn on it.
+                var ids = rc.Comments.Where(c => c.Markup is not null && !string.IsNullOrEmpty(c.ElementId)).Select(c => c.ElementId!).Distinct().ToList();
+                if (ids.Count > 0)
+                {
+                    SetStatus("Making the splash screen picture...");
+                    var pictures = _host.Snapshots(ids, SetStatus);
+                    int k = 0;
+                    foreach (var id in ids)
+                    {
+                        if (!pictures.TryGetValue(id, out var png) || png.Length == 0) continue;
+                        var el = _report.Model.Elements.FirstOrDefault(e => e.Id == id);
+                        var name = el?.Get("Layout") ?? el?.Get("SheetName") ?? el?.Name ?? "sheet";
+                        var suffix = ids.Count > 1 ? $" {++k}" : "";
+                        var plain = $"{basePath} - {Safe(name)}{suffix}.png";
+                        var marked = $"{basePath} - {Safe(name)}{suffix} marked up.png";
+                        File.WriteAllBytes(plain, png);
+                        File.WriteAllBytes(marked, MarkupPicture.Draw(png, rc.Comments.Where(c => c.ElementId == id)));
+                        rc.Sheets[id] = new ReviewSheet { Name = name, Image = Path.GetFileName(plain), MarkedUpImage = Path.GetFileName(marked) };
+                    }
+                }
+
+                var txt = basePath + ".txt";
+                var json = basePath + ".json";
+                var md = basePath + " - for Claude in Chrome.md";
+                var utf8 = new System.Text.UTF8Encoding(true);
+                File.WriteAllText(txt, rc.ToText(), utf8);
+                File.WriteAllText(json, rc.ToJson(), new System.Text.UTF8Encoding(false));
+                File.WriteAllText(md, rc.AgentInstructions(Path.GetFileName(json), Path.GetFileName(txt)), new System.Text.UTF8Encoding(false));
+                try { Clipboard.SetText(rc.ToText()); } catch (Exception) { }
+                SetStatus($"{rc.Comments.Count} review comment(s) saved and copied to the clipboard: {txt}");
+                AddinSettings.Log($"Review comments | {_host.ModelName} | {rc.Comments.Count} | {txt}");
+                Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + txt + "\"") { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                AddinSettings.Log("Review comments: " + ex);
+                MessageBox.Show(this, "Could not save the review comments: " + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally { Cursor = Cursors.Default; }
         }
 
         private string ReportFolder()

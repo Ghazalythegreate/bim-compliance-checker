@@ -30,6 +30,7 @@ public static class RevisionTable
         var byColumn = new Dictionary<string, Dictionary<int, string>>(StringComparer.OrdinalIgnoreCase);
         foreach (var kv in fields)
         {
+            if (kv.Key.StartsWith("_", StringComparison.Ordinal)) continue;
             var m = Numbered.Match(kv.Key.Trim());
             if (!m.Success) continue;
             var col = m.Groups["col"].Value.Trim(' ', '_', '-', '.');
@@ -61,8 +62,12 @@ public static class RevisionTable
     /// The fields plus the derived "RevisionTable.LatestRev" (empty when the table has no filled row) and
     /// "RevisionTable.LatestRow.&lt;column&gt;" for each column of that row. Unchanged when there is no table.
     /// </summary>
-    public static Dictionary<string, string?> WithLatestRow(IReadOnlyDictionary<string, string?> fields)
+    public static Dictionary<string, string?> WithLatestRow(IReadOnlyDictionary<string, string?> fields) => WithLatestRow(fields, out _);
+
+    /// <summary>As <see cref="WithLatestRow(IReadOnlyDictionary{string, string?})"/>; <paramref name="sources"/> maps each derived field to the real field it came from (REV3...).</summary>
+    public static Dictionary<string, string?> WithLatestRow(IReadOnlyDictionary<string, string?> fields, out Dictionary<string, string> sources)
     {
+        sources = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var result = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         foreach (var kv in fields) result[kv.Key] = kv.Value;
         var rows = Rows(fields);
@@ -70,9 +75,25 @@ public static class RevisionTable
         var latest = Latest(rows);
         result[LatestRev] = latest?.Rev ?? "";
         var columns = rows.FirstOrDefault()?.Cells.Keys ?? Enumerable.Empty<string>();
-        foreach (var c in columns) result[LatestRowPrefix + c] = latest is null ? "" : latest.Cells[c];
+        // With no filled row, point at the first row: that is where the revision should be written.
+        var at = latest ?? rows[0];
+        foreach (var c in columns)
+        {
+            result[LatestRowPrefix + c] = latest is null ? "" : latest.Cells[c];
+            var src = Source(fields, c, at.Number);
+            if (src is not null) sources[LatestRowPrefix + c] = src;
+        }
+        var revCol = columns.FirstOrDefault(c => RevColumn.IsMatch(Upper(c)));
+        if (revCol is not null && Source(fields, revCol, at.Number) is { } rs) sources[LatestRev] = rs;
         return result;
     }
+
+    private static string? Source(IReadOnlyDictionary<string, string?> fields, string column, int number) =>
+        fields.Keys.FirstOrDefault(k =>
+        {
+            var m = Numbered.Match(k.Trim());
+            return m.Success && int.Parse(m.Groups["n"].Value) == number && string.Equals(m.Groups["col"].Value.Trim(' ', '_', '-', '.'), column, StringComparison.OrdinalIgnoreCase);
+        });
 
     private static string Upper(string s) => new string(s.ToUpperInvariant().Where(ch => char.IsLetterOrDigit(ch) || ch == ' ').ToArray()).Replace(" ", "_");
 }

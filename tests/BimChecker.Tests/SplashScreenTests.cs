@@ -1,6 +1,7 @@
 using BimChecker.Core.Engine;
 using BimChecker.Core.Profiles;
 using BimChecker.Core.Registers;
+using BimChecker.Core.Review;
 using BimChecker.Core.Rules;
 using ClosedXML.Excel;
 
@@ -15,7 +16,7 @@ public class SplashScreenTests
     private const string Number = "P2426-1B1-ECH-DD-08001";
 
     /// <summary>An export laid out like MIDP Manager's: a Documents sheet with the full header, and an options sheet.</summary>
-    private static string Midp(string dir, string stage = "DCP2", string stageName = "DETAIL DESIGN CONTROL POINT 2")
+    internal static string Midp(string dir, string stage = "DCP2", string stageName = "DETAIL DESIGN CONTROL POINT 2")
     {
         var path = Path.Combine(dir, "midp.xlsx");
         using var wb = new XLWorkbook();
@@ -38,7 +39,7 @@ public class SplashScreenTests
     }
 
     /// <summary>A Civil 3D drawing whose SPLASH SCREEN layout holds the title block as attributes, revision table rows 1-10.</summary>
-    private static ModelSnapshot Model(Action<Dictionary<string, string?>>? change = null, string fileName = Number)
+    internal static ModelSnapshot Model(Action<Dictionary<string, string?>>? change = null, string fileName = Number)
     {
         var tb = new SnapshotElement { Id = "2A1", Kind = "TitleBlock", Category = "Title Blocks", Name = "JCB-HSR-SPLASH" };
         var p = tb.Props;
@@ -204,5 +205,56 @@ public class SplashScreenTests
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "BimComplianceChecker.sln"))) dir = dir.Parent;
         return dir?.FullName ?? throw new DirectoryNotFoundException("repo root");
+    }
+}
+
+internal static class SplashModel
+{
+    public static ModelSnapshot Make() => SplashScreenTests.Model();
+    public static string Midp(string dir) => SplashScreenTests.Midp(dir);
+}
+
+public class ReviewCommentsTests
+{
+    [Fact]
+    public void Failed_splash_fields_become_numbered_comments_with_markup_boxes()
+    {
+        var dir = Path.Combine(Root(), "rulesets", "hsr");
+        var rules = RuleSetLoader.Load(Path.Combine(dir, "hsr-qa.rules.json"));
+        var profile = ProjectProfile.Load(Path.Combine(dir, "hsr.project-profile.json"));
+        var model = SplashModel.Make();
+        var tb = model.Elements.Single(e => e.Kind == "TitleBlock");
+        tb.Props["REVISION"] = "AB";
+        tb.Props["AUTHOR"] = "";
+        // Civil 3D gives the real position of each attribute.
+        tb.FieldBoxes = new() { ["REVISION"] = new FieldBox { X = 0.9, Y = 0.83, W = 0.05, H = 0.02 } };
+        var register = DocumentRegister.Load(SplashModel.Midp(Fixtures.TempDir()));
+        var report = new CheckRunner(rules, profile, new CheckOptions { Register = register }).Run(model);
+
+        var rc = ReviewComments.From(report, profile, "P2426-1B1-ECH-DD-08001", "MIDP");
+        Assert.All(rc.Comments, c => Assert.StartsWith("HSR-SPLASH", c.RuleId)); // review.categories keeps the splash screen only
+        var rev = rc.Comments.Single(c => c.Field == "REVISION");
+        Assert.Equal("REVISION shows 'AB'; it should be 'AA' (as per MIDP).", rev.Text);
+        Assert.False(rev.Markup!.Box.Approximate);
+        Assert.Equal("AA", rev.Markup.Note);
+        var author = rc.Comments.Single(c => c.Field == "AUTHOR");
+        Assert.Equal("AUTHOR is not filled in.", author.Text);
+        Assert.True(author.Markup!.Box.Approximate); // typical position from the profile
+        Assert.Equal(Enumerable.Range(1, rc.Comments.Count), rc.Comments.Select(c => c.Number));
+
+        var text = rc.ToText();
+        Assert.Contains("1. ", text);
+        Assert.Contains("P2426-1B1-ECH-DD-08001", text);
+        var json = System.Text.Json.JsonDocument.Parse(rc.ToJson()).RootElement;
+        Assert.Equal(ReviewComments.Schema, json.GetProperty("schema").GetString());
+        Assert.Equal(rc.Comments.Count, json.GetProperty("comments").GetArrayLength());
+        Assert.Contains("explicit OK", rc.AgentInstructions("x.json", "x.txt"));
+    }
+
+    private static string Root()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "BimComplianceChecker.sln"))) dir = dir.Parent;
+        return dir!.FullName;
     }
 }

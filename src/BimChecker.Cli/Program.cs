@@ -248,6 +248,17 @@ static int Check(string rulesPath, string modelJson, Dictionary<string, string> 
     foreach (var r in BimChecker.Core.Engine.HtmlReport.Order(report.Results))
         Console.WriteLine($"{BimChecker.Core.Engine.HtmlReport.Label(r.Status),-14} {r.Rule.Id,-24} {r.Message}");
     Console.WriteLine($"\nScore {report.Score?.ToString() ?? "-"}% · pass {report.Count(BimChecker.Core.Engine.ResultStatus.Pass)} · fail {report.Count(BimChecker.Core.Engine.ResultStatus.Fail)} · review {report.Count(BimChecker.Core.Engine.ResultStatus.Review)} · not checked {report.Count(BimChecker.Core.Engine.ResultStatus.NotChecked)} · manual {report.Count(BimChecker.Core.Engine.ResultStatus.Manual)} · n/a {report.Count(BimChecker.Core.Engine.ResultStatus.NotApplicable)}");
+    if (o.TryGetValue("review", out var reviewBase))
+    {
+        // Review comments for an ACC review: text to paste, findings file and instructions for a browser agent.
+        var doc = register?.Find(model.FileName) is { } row ? row[register.KeyColumn] : null;
+        var regName = profile.HasValue("$profile.register.name") ? profile.ResolveString("$profile.register.name") : register is null ? null : "register";
+        var rc = BimChecker.Core.Review.ReviewComments.From(report, profile, doc, regName);
+        File.WriteAllText(reviewBase + ".txt", rc.ToText());
+        File.WriteAllText(reviewBase + ".json", rc.ToJson());
+        File.WriteAllText(reviewBase + " - for Claude in Chrome.md", rc.AgentInstructions(Path.GetFileName(reviewBase) + ".json", Path.GetFileName(reviewBase) + ".txt"));
+        Console.WriteLine($"Review comments ({rc.Comments.Count}): {reviewBase}.txt, .json, - for Claude in Chrome.md");
+    }
     if (o.TryGetValue("out", out var outPath))
     {
         File.WriteAllText(outPath, BimChecker.Core.Engine.HtmlReport.Build(report));
@@ -345,7 +356,7 @@ static int Usage()
           bimcheck coverage <rules.json> --profile project-profile.json [--out coverage.xlsx]
               Gap report: which rules have every value they need, which are missing, which are in conflict.
 
-          bimcheck check <rules.json> <model-data.json> [--profile project-profile.json] [--out report.html] [--approved-only] [--register midp-export.xlsx]
+          bimcheck check <rules.json> <model-data.json> [--profile project-profile.json] [--out report.html] [--approved-only] [--register midp-export.xlsx] [--review <base name>]
               Run the checks on model data saved by the Revit / Civil 3D add-in ("Save model data").
         """);
     return 1;

@@ -465,22 +465,29 @@ public sealed class CheckRunner
             var notFound = new List<string>();
             foreach (var e in targets)
             {
-                var fields = RevisionTable.WithLatestRow(e.Props);
-                var empty = new List<string>();
+                var fields = RevisionTable.WithLatestRow(e.Props, out var sources);
+                var empty = new List<(string Field, List<string> Names)>();
                 foreach (var p in (c.Properties ?? []).Append(c.Property).Where(p => p is not null))
                 {
-                    var hits = FindFields(fields, Names(p!));
+                    var aliases = Names(p!);
+                    var hits = FindFields(fields, aliases);
                     if (hits.Count == 0) { notFound.Add(Short(p!)); continue; }
                     found++;
-                    empty.AddRange(hits.Where(h => string.IsNullOrWhiteSpace(h.Value)).Select(h => h.Key));
+                    empty.AddRange(hits.Where(h => string.IsNullOrWhiteSpace(h.Value)).Select(h => (h.Key, aliases)));
                 }
                 if (empty.Count == 0) continue;
                 fails++;
-                if (r.Findings.Count >= _options.MaxFindingsPerRule) continue;
-                var f = NewFinding(e, rule);
-                f.Problem = "Not filled in: " + string.Join(", ", empty.Distinct(StringComparer.OrdinalIgnoreCase)) + ".";
-                f.FixProperty = string.Join(", ", empty);
-                r.Findings.Add(f);
+                // One finding per empty field, so each can be marked on the splash screen.
+                foreach (var (field, aliases) in empty)
+                {
+                    if (r.Findings.Count >= _options.MaxFindingsPerRule) break;
+                    var f = NewFinding(e, rule);
+                    f.Problem = $"{field} is not filled in.";
+                    f.Found = "";
+                    f.FixProperty = field;
+                    f.Box = BoxFor(e, field, sources, aliases);
+                    r.Findings.Add(f);
+                }
             }
             if (found == 0) { Set(r, ResultStatus.NotChecked, FieldsNotFound(notFound.Distinct().ToList(), targets)); return; }
             Summarise(r, targets.Count, fails, "title blocks with empty fields");
@@ -512,7 +519,7 @@ public sealed class CheckRunner
         string lastField = "", lastValue = "";
         foreach (var e in targets)
         {
-            var hits = FindFields(RevisionTable.WithLatestRow(e.Props), names);
+            var hits = FindFields(RevisionTable.WithLatestRow(e.Props, out var sources), names);
             if (hits.Count == 0) continue;
             checkedCount++;
             var (field, value) = (hits[0].Key, hits[0].Value?.Trim() ?? "");
@@ -530,6 +537,7 @@ public sealed class CheckRunner
             f.FixProperty = field;
             f.Problem = string.Join(" ", problems);
             f.Suggested = expected ?? (allowed is { Count: 1 } ? allowed[0] : null);
+            f.Box = BoxFor(e, field, sources, names);
             r.Findings.Add(f);
         }
         if (checkedCount == 0) { Set(r, ResultStatus.NotChecked, FieldsNotFound([Short(c.Property!)], targets)); return; }
@@ -548,6 +556,32 @@ public sealed class CheckRunner
         var e = DocumentRegister.Normal(expected);
         if (v == e) return true;
         return e.Length > 0 && v.Length > e.Length && v.EndsWith(e, StringComparison.Ordinal) && v[v.Length - e.Length - 1] is '.' or ':';
+    }
+
+    /// <summary>
+    /// Where a field is on the title block: its real position read from the model (derived revision table fields point
+    /// at the cell they came from), else the typical position for that field name in the profile's markup.boxes.
+    /// </summary>
+    private FieldBox? BoxFor(SnapshotElement e, string field, Dictionary<string, string> sources, List<string> names)
+    {
+        var real = sources.TryGetValue(field, out var src) ? src : field;
+        if (e.FieldBoxes is { Count: > 0 } boxes)
+        {
+            var key = FieldKey(real);
+            var hit = boxes.FirstOrDefault(kv => FieldKey(kv.Key) == key);
+            if (hit.Value is not null) return hit.Value;
+        }
+        if (_profile.Get("$profile.markup.boxes") is not JsonObject typical) return null;
+        var wanted = new List<string> { real, field };
+        wanted.AddRange(names);
+        if (field.StartsWith("RevisionTable.", StringComparison.OrdinalIgnoreCase)) wanted.Add("REVISION TABLE");
+        foreach (var w in wanted)
+        {
+            var k = FieldKey(w);
+            var hit = typical.FirstOrDefault(kv => FieldKey(kv.Key) == k);
+            if (hit.Value is not null && FieldBox.From(hit.Value, approximate: true) is { } box) return box;
+        }
+        return null;
     }
 
     private static bool UsesRegister(string? template) =>

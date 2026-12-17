@@ -165,15 +165,51 @@ namespace BimChecker.Civil3D
                     e.Props["Container"] = lay.LayoutName;
                     e.Props["Layout"] = lay.LayoutName;
                     e.Props["BlockName"] = name;
+                    Extents3d? outer = null;
+                    try { outer = br.GeometricExtents; } catch (System.Exception) { }
                     foreach (ObjectId aid in br.AttributeCollection)
                     {
                         if (tr.GetObject(aid, OpenMode.ForRead) is not AttributeReference a || string.IsNullOrEmpty(a.Tag)) continue;
                         var text = a.IsMTextAttribute ? a.MTextAttribute.Text : a.TextString;
                         e.Props[a.Tag] = (text ?? "").Replace("\r", " ").Replace('\n', ' ').Trim();
+                        if (outer is { } o && Box(a, o) is { } box)
+                        {
+                            e.FieldBoxes ??= new Dictionary<string, FieldBox>(StringComparer.OrdinalIgnoreCase);
+                            e.FieldBoxes[a.Tag] = box;
+                        }
                     }
                     m.Elements.Add(e);
                 }
             }
+        }
+
+        /// <summary>
+        /// Where an attribute sits on its block, as fractions of the block's extents from the top-left corner.
+        /// An empty attribute has no extents: its insertion point gets a small box.
+        /// </summary>
+        private static FieldBox? Box(AttributeReference a, Extents3d block)
+        {
+            double w = block.MaxPoint.X - block.MinPoint.X, h = block.MaxPoint.Y - block.MinPoint.Y;
+            if (w <= 0 || h <= 0) return null;
+            double x0, y0, x1, y1;
+            try
+            {
+                var ex = a.GeometricExtents;
+                (x0, y0, x1, y1) = (ex.MinPoint.X, ex.MinPoint.Y, ex.MaxPoint.X, ex.MaxPoint.Y);
+            }
+            catch (System.Exception)
+            {
+                var p = a.Position;
+                var size = Math.Max(a.Height, h * 0.01);
+                (x0, y0, x1, y1) = (p.X, p.Y, p.X + size * 6, p.Y + size);
+            }
+            return new FieldBox
+            {
+                X = Math.Round((x0 - block.MinPoint.X) / w, 4),
+                Y = Math.Round((block.MaxPoint.Y - y1) / h, 4),
+                W = Math.Round((x1 - x0) / w, 4),
+                H = Math.Round((y1 - y0) / h, 4),
+            };
         }
 
         private static string BlockName(BlockReference br, Transaction tr)

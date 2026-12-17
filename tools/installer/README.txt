@@ -1,4 +1,4 @@
-BIM COMPLIANCE CHECKER - TEST VERSION 3 (work PC add-ins)
+BIM COMPLIANCE CHECKER - TEST VERSION 4 (work PC add-ins)
 =========================================================
 
 What it does
@@ -54,6 +54,21 @@ Splash screen check (HSR) - new in test version 3
   4. If a rule says "Field ... not found", it lists the field names it did
      find on the splash screen. Send that line (or "Save model data") so the
      field names can be set in the HSR profile.
+
+Review comments for ACC (new in test version 4)
+  After a check, click "Review comments for ACC...". It saves, next to
+  the model (or where you choose):
+  - <name>.txt: one numbered line per problem, ready to paste into the
+    ACC review comment (also copied to the clipboard).
+  - <name> - SPLASH SCREEN marked up.png: the splash screen with each wrong
+    field circled, numbered like the comments, and the correct value
+    beside it. Attach it to your review comment.
+  - <name>.json and "<name> - for Claude in Chrome.md": for Claude in
+    Chrome on your own computer, to place the comments and markups in the
+    ACC review for you. It shows you everything first and posts only after
+    you say OK. It never approves, rejects or submits the review.
+  ACC has no way yet for programs to add review comments directly, so
+  nothing is posted by the checker itself.
 
 Remove
   Double-click Uninstall.cmd. Your rule sets and settings are kept in
