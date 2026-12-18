@@ -25,3 +25,20 @@ Case and extra spaces are ignored. The field names in `splashScreen.fields` are 
 real model lists the names it found when one is missing.
 
 General patterns (register checks, revision table) live in the shared engine (`field_match`) for other projects.
+
+## Review of test version 6 (agreed with Ghazaly 2026-12-18)
+
+- **Model checks only.** Checks on the submission package (formats submitted, federated NWD, clash report, CRS,
+  NWC/IFC exports: 1.1.1-1.1.6, 1.5.3, 1.5.5, 1.6.3, 1.6.4) moved to `hsr-submission.rules.json`, for a separate
+  submission checker to be built. 1.5.2 was removed: splash checks 04-06 cover it.
+- **Every check fits its platform.** Revit checks show "Not applicable" on Civil 3D models, and Civil 3D has its own
+  version: 1.3.2-C3D (duplicated linework), 1.6.2-C3D (Uniclass in property sets), 1.3.3-C3D and 1.7.2-C3D (purgeable
+  blocks, layers, linetypes, text and dimension styles).
+- **Layers (1.7.5)** are checked against the HSR Layer Naming Tool Guide v2 list. Each flagged layer says what to do:
+  purge it (nothing uses it), move its objects to a named approved layer (chosen by what is on the layer and the
+  Layer Database description, same discipline and major group), or move/log it when no layer clearly fits.
+- **Civil 3D object names** use "_" as in the C3D Object Naming Convention R2. Profiles and profile views named with
+  their alignment (Civil 3D default) are listed for the team to accept or reject.
+- **Explanation box:** clicking a finding shows why it is flagged, what is expected and why the fix was chosen.
+- Open, with defaults: logos are checked by eye; SPLASH-13 (C3D version) waits until Ghazaly says where the version is
+  written; 1.7.10 file size waits for the DAIR limit.

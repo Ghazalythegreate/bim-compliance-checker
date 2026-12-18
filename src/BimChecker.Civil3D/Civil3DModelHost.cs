@@ -142,6 +142,7 @@ namespace BimChecker.Civil3D
                 e.Props["Color"] = l.Color.ColorNameForDisplay;
                 m.Elements.Add(e);
             }
+            CountLayerUse(m, tr);
             var layouts = m.Collection("layouts");
             var dict = (DBDictionary)tr.GetObject(db.LayoutDictionaryId, OpenMode.ForRead);
             foreach (DBDictionaryEntry entry in dict)
@@ -150,6 +151,86 @@ namespace BimChecker.Civil3D
                 if (lay.ModelType) continue;
                 layouts.Add(new SnapshotItem { Name = lay.LayoutName, Id = Id(entry.Value) });
             }
+        }
+
+        /// <summary>
+        /// For each layer: how many objects sit on it (model space, layouts and block definitions) and whether
+        /// AutoCAD could purge it (nothing uses it, styles included). Lets a "layer not allowed" finding say
+        /// "purge it" or "move its N objects". Read-only: Purge only filters the list, it deletes nothing.
+        /// </summary>
+        private void CountLayerUse(ModelSnapshot m, Transaction tr)
+        {
+            try
+            {
+                var counts = new Dictionary<ObjectId, int>();
+                var types = new Dictionary<ObjectId, Dictionary<string, int>>();
+                var bt = (BlockTable)tr.GetObject(Db.BlockTableId, OpenMode.ForRead);
+                foreach (ObjectId btrId in bt)
+                {
+                    var btr = (BlockTableRecord)tr.GetObject(btrId, OpenMode.ForRead);
+                    if (btr.IsFromExternalReference || btr.IsDependent) continue;
+                    foreach (ObjectId id in btr)
+                    {
+                        if (tr.GetObject(id, OpenMode.ForRead, false, true) is not AcEntity ent) continue;
+                        counts[ent.LayerId] = counts.TryGetValue(ent.LayerId, out var n) ? n + 1 : 1;
+                        if (!types.TryGetValue(ent.LayerId, out var t)) types[ent.LayerId] = t = new Dictionary<string, int>();
+                        var tn = ent.GetType().Name;
+                        t[tn] = t.TryGetValue(tn, out var tc) ? tc + 1 : 1;
+                    }
+                }
+                var layers = (LayerTable)tr.GetObject(Db.LayerTableId, OpenMode.ForRead);
+                var all = new ObjectIdCollection();
+                foreach (ObjectId id in layers) all.Add(id);
+                Db.Purge(all);
+                var purgeable = new HashSet<string>(all.Cast<ObjectId>().Select(Id));
+                foreach (ObjectId id in layers)
+                {
+                    var e = m.Elements.FirstOrDefault(x => x.Kind == "Layer" && x.Id == Id(id));
+                    if (e is null) continue;
+                    e.Props["ObjectCount"] = (counts.TryGetValue(id, out var n) ? n : 0).ToString(Inv);
+                    e.Props["CanPurge"] = purgeable.Contains(e.Id) ? "true" : "false";
+                    if (types.TryGetValue(id, out var t)) e.Props["ObjectTypes"] = string.Join(";", t.OrderByDescending(kv => kv.Value).Take(8).Select(kv => kv.Key + ":" + kv.Value.ToString(Inv)));
+                }
+            }
+            catch (System.Exception ex) { m.ReadNotes.Add("Layer use: " + ex.Message); }
+            ReadPurgeable(m, tr);
+        }
+
+        /// <summary>
+        /// What AutoCAD's PURGE would remove: unused blocks, layers, linetypes, text styles and dimension styles
+        /// ("purgeable" collection). Read-only: Database.Purge only filters the list it is given.
+        /// </summary>
+        private void ReadPurgeable(ModelSnapshot m, Transaction tr)
+        {
+            var list = m.Collection("purgeable");
+            void Table(ObjectId tableId, string what)
+            {
+                try
+                {
+                    var table = (SymbolTable)tr.GetObject(tableId, OpenMode.ForRead);
+                    var ids = new ObjectIdCollection();
+                    foreach (ObjectId id in table)
+                    {
+                        var rec = (SymbolTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                        if (rec.IsDependent) continue;
+                        if (rec is BlockTableRecord b && (b.IsLayout || b.IsFromExternalReference || b.IsAnonymous)) continue;
+                        if (rec is LayerTableRecord && (rec.Name == "0" || rec.Name.Equals("Defpoints", StringComparison.OrdinalIgnoreCase))) continue;
+                        ids.Add(id);
+                    }
+                    Db.Purge(ids);
+                    foreach (ObjectId id in ids)
+                    {
+                        var rec = (SymbolTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                        list.Add(new SnapshotItem { Id = Id(id), Category = what, ElementName = rec.Name, Name = $"{what} '{rec.Name}' is not used.", Suggested = "Purge" });
+                    }
+                }
+                catch (System.Exception ex) { m.ReadNotes.Add($"Purgeable {what.ToLowerInvariant()}s: " + ex.Message); }
+            }
+            Table(Db.BlockTableId, "Block");
+            Table(Db.LayerTableId, "Layer");
+            Table(Db.LinetypeTableId, "Linetype");
+            Table(Db.TextStyleTableId, "Text style");
+            Table(Db.DimStyleTableId, "Dimension style");
         }
 
         /// <summary>

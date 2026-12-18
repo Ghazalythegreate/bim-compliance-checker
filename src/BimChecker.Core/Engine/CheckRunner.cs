@@ -64,7 +64,16 @@ public sealed class CheckRunner
         {
             if (rule.Status == RuleStatus.Rejected) continue;
             if (rule.Status == RuleStatus.Proposed && !_options.IncludeProposed) continue;
-            if (rule.Platform != Platform.Any && rule.Platform != platform) continue;
+            if (rule.Platform != Platform.Any && rule.Platform != platform)
+            {
+                // Shown, not hidden: each platform has its own version of the check.
+                report.Results.Add(new RuleResult
+                {
+                    Rule = rule, Status = ResultStatus.NotApplicable, Expected = RuleDescriber.Describe(rule), FixInstruction = RuleDescriber.Describe(rule.Fix),
+                    Message = $"For {(rule.Platform == Platform.Revit ? "Revit" : "Civil 3D")} models only; this model is checked by the {(platform == Platform.Revit ? "Revit" : "Civil 3D")} version of the check.",
+                });
+                continue;
+            }
             report.Results.Add(RunRule(rule, model));
         }
         return report;
@@ -122,6 +131,7 @@ public sealed class CheckRunner
         }
 
         if (r.Status == ResultStatus.Fail && rule.Automation == Automation.Assisted) r.Status = ResultStatus.Review;
+        foreach (var f in r.Findings) f.Explanation ??= DefaultExplanation(f, r);
         return r;
     }
 
@@ -238,7 +248,19 @@ public sealed class CheckRunner
                 if (c.ReviewSuggest is { } tpl)
                 {
                     var sug = Regex.Replace(tpl, @"\{(\w+)\}", g => rm.Groups[g.Groups[1].Value].Value);
-                    if (regex.IsMatch(sug)) rf.Suggested = sug;
+                    if (regex.IsMatch(sug))
+                    {
+                        rf.Suggested = sug;
+                        var groups = Regex.Matches(tpl, @"\{(\w+)\}").Cast<Match>().Select(g => $"'{rm.Groups[g.Groups[1].Value].Value}'");
+                        rf.Explanation =
+                        [
+                            value,
+                            "Why it is listed: " + (c.ReviewNote ?? "it does not follow the convention."),
+                            "Expected: " + (rule.Description ?? RuleDescriber.Describe(c)),
+                            $"Suggestion (the team decides): {sug}, built from the parts already in the name: {string.Join(" + ", groups)}.",
+                            "Your decision: accept the name as it is, or rename it to the suggestion.",
+                        ];
+                    }
                 }
                 r.Findings.Add(rf);
                 continue;
@@ -316,6 +338,7 @@ public sealed class CheckRunner
         var listName = listRef is null ? "the allowed list" : RuleDescriber.Friendly(listRef).Replace("a layer in ", "");
         var targets = Targets(c.Target, model, prop, out var why);
         if (targets is null) { Set(r, ResultStatus.NotChecked, why!); return; }
+        LayerAdvisor? advisor = null;
         int fails = 0, checkedCount = 0;
         foreach (var e in targets)
         {
@@ -336,11 +359,20 @@ public sealed class CheckRunner
                     : $"{prop} is {(value == "" ? "empty" : $"'{value}'")}; allowed: {Shorten(values)}.";
             if (mustBeIn && values.Count == 1) f.Suggested = values.First();
             else if (rule.Fix?.Value is { } fv) f.Suggested = _profile.ResolveString(fv);
+            else if (mustBeIn && e.Kind.Equals("Layer", StringComparison.OrdinalIgnoreCase))
+            {
+                advisor ??= new LayerAdvisor(_profile, _standards, values);
+                var advice = advisor.Advise(e, value, listName);
+                f.Suggested = advice.Suggested;
+                f.Explanation = advice.Explanation;
+            }
             else if (mustBeIn && Closest(value, values) is { } near) f.Suggested = near;
             r.Findings.Add(f);
         }
         if (checkedCount == 0 && targets.Count > 0) { Set(r, ResultStatus.NotChecked, $"No element has a '{prop}' value to check."); return; }
-        Summarise(r, checkedCount, fails, mustBeIn ? $"items where {prop} is not an allowed value" : $"items where {prop} is not allowed");
+        var things = Plural(c.Target?.Kind ?? "item").ToLowerInvariant();
+        Summarise(r, checkedCount, fails, !mustBeIn ? $"{things} where {prop} is not allowed"
+            : values.Count > 10 ? $"{things} not in {listName}" : $"{things} where {prop} is not an allowed value");
     }
 
     /// <summary>
@@ -379,6 +411,19 @@ public sealed class CheckRunner
             Found = code, Suggested = expectedText, FixType = r.Rule.Fix?.Type, FixProperty = c.Property,
         };
         Fail(r, f, 1, message);
+    }
+
+    /// <summary>The finding in plain lines: what was found, why it is flagged, what is expected and what to do.</summary>
+    private static List<string> DefaultExplanation(Finding f, RuleResult r)
+    {
+        var x = new List<string>();
+        if (!string.IsNullOrEmpty(f.ElementName)) x.Add(f.ElementName + (string.IsNullOrEmpty(f.Category) ? "" : $" ({f.Category})"));
+        x.Add((f.ForReview ? "Why it is listed: " : "Why it is flagged: ") + f.Problem);
+        if (!string.IsNullOrEmpty(r.Expected)) x.Add("Expected: " + r.Expected);
+        if (!string.IsNullOrEmpty(f.Suggested))
+            x.Add((f.ForReview ? "Suggestion (the team decides): " : "Suggested fix: ") + f.Suggested);
+        else if (!string.IsNullOrEmpty(r.FixInstruction)) x.Add("How to fix: " + r.FixInstruction);
+        return x;
     }
 
     /// <summary>The allowed value that differs from <paramref name="value"/> by one or two letters (a likely typo), or null.</summary>

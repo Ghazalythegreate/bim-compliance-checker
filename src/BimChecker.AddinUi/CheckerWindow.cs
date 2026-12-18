@@ -78,6 +78,7 @@ namespace BimChecker.AddinUi
             _export.Click += (s, e) => ExportPackage();
             _review.Click += (s, e) => SaveReviewComments();
             _findings.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) ShowSelected(); };
+            _findings.SelectionChanged += (s, e) => ShowDetail();
             FormClosing += (s, e) => RememberChoices();
 
             // Reopening the window on the same model shows the last check again.
@@ -444,13 +445,31 @@ namespace BimChecker.AddinUi
             }
             _findings.ClearSelection();
 
+            ShowDetail();
+            UpdateButtons();
+        }
+
+        /// <summary>
+        /// The box at the bottom right. With one finding selected: that finding explained (why it is flagged, what is
+        /// expected, why this fix, other options), then the rule. With none: the rule's outcome and expectation.
+        /// </summary>
+        private void ShowDetail()
+        {
+            var res = SelectedResult;
+            if (res is null) { _detail.Text = ""; return; }
             var rule = res.Rule;
-            var lines = new List<string>
+            var lines = new List<string>();
+            var picked = _findings.SelectedRows.Cast<DataGridViewRow>().Select(r => r.Tag).OfType<Finding>().ToList();
+            if (picked.Count == 1 && picked[0].Explanation is { Count: > 0 } why)
             {
-                rule.Id + "  " + rule.Title,
-                "",
-                "Outcome: " + res.Message,
-            };
+                lines.AddRange(why);
+                lines.Add("");
+                lines.Add("────────");
+                lines.Add("");
+            }
+            lines.Add(rule.Id + "  " + rule.Title);
+            lines.Add("");
+            lines.Add("Outcome: " + res.Message);
             if (!string.IsNullOrEmpty(res.Expected)) { lines.Add(""); lines.Add("Expected: " + res.Expected); }
             if (!string.IsNullOrEmpty(res.FixInstruction)) { lines.Add(""); lines.Add("How to fix: " + res.FixInstruction); }
             if (res.FailCount > res.Findings.Count && res.Findings.Count > 0) { lines.Add(""); lines.Add($"Showing the first {res.Findings.Count} of {res.FailCount}."); }
@@ -458,8 +477,9 @@ namespace BimChecker.AddinUi
             lines.Add($"Source: {rule.Source.Checklist}{(rule.Source.Ref is null ? "" : " " + rule.Source.Ref)}");
             lines.Add(rule.Source.Text);
             if (rule.Status == RuleStatus.Proposed) { lines.Add(""); lines.Add("This rule is not yet approved in the review sheet."); }
+            if (picked.Count == 0 && res.Findings.Count > 0) { lines.Add(""); lines.Add("Click a line above to see why that item is flagged and why its fix was chosen."); }
             _detail.Text = string.Join(Environment.NewLine, lines);
-            UpdateButtons();
+            _detail.SelectionStart = 0; _detail.ScrollToCaret();
         }
 
         private void UpdateButtons()

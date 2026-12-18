@@ -122,7 +122,7 @@ public class EngineTests
         var twoD = R("2d", new CheckSpec { Type = CheckTypes.DocumentValue, Property = "CoordinateSystem", Expected = "", DocumentWhere = new() { ["ModelKind"] = "^2D$" } });
         Assert.Equal(ResultStatus.NotApplicable, Run(twoD).Status);
         var c3d = R("c3d", new CheckSpec { Type = CheckTypes.DocumentValue, Property = "LengthUnit", Expected = "m" }, Platform.Civil3D);
-        Assert.Empty(new CheckRunner(new RuleSet { Name = "T", Rules = [c3d] }, Profile()).Run(Model()).Results);
+        Assert.Equal(ResultStatus.NotApplicable, new CheckRunner(new RuleSet { Name = "T", Rules = [c3d] }, Profile()).Run(Model()).Results.Single().Status);
     }
 
     [Fact]

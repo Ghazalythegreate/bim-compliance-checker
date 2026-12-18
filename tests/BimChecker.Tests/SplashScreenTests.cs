@@ -88,7 +88,7 @@ public class SplashScreenTests
             .Select(r => $"{r.Rule.Id} {r.Status}: {r.Message}").ToList();
         Assert.Empty(notPass);
         Assert.Equal(ResultStatus.NotApplicable, results.GetValueOrDefault("HSR-SPLASH-03")?.Status ?? ResultStatus.NotApplicable); // Revit only: not run
-        Assert.DoesNotContain("HSR-SPLASH-14", results.Keys);
+        Assert.Equal(ResultStatus.NotApplicable, results["HSR-SPLASH-14"].Status); // Revit version: shown as not applicable
     }
 
     [Fact]

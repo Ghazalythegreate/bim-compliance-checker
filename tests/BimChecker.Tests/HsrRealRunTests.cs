@@ -49,6 +49,36 @@ public class HsrRealRunTests
     }
 
     [Fact]
+    public void Layers_not_in_the_list_say_what_to_do()
+    {
+        var m = Model();
+        void Use(string name, int count, bool purge) { var e = m.Elements.Single(x => x.Name == name); e.Props["ObjectCount"] = count.ToString(); e.Props["CanPurge"] = purge ? "true" : "false"; }
+        Use("A-DETL-THIN", 0, true);
+        Use("GN-ANNO-TTLB", 12, false);
+        Use("C-ROAD-AV3D", 0, false);
+        m.Elements.Add(new SnapshotElement { Id = "99", Kind = "Layer", Name = "C-ANNO-MTCH", Props = { ["Name"] = "C-ANNO-MTCH", ["ObjectCount"] = "3", ["CanPurge"] = "false", ["ObjectTypes"] = "MatchLine:3" } });
+        m.Elements.Add(new SnapshotElement { Id = "98", Kind = "Layer", Name = "C-ROAD-ASPT", Props = { ["Name"] = "C-ROAD-ASPT", ["ObjectCount"] = "14", ["CanPurge"] = "false", ["ObjectTypes"] = "Subassembly:12;Line:2" } });
+        m.Elements.Add(new SnapshotElement { Id = "97", Kind = "Layer", Name = "C-ROAD-QQQQ", Props = { ["Name"] = "C-ROAD-QQQQ", ["ObjectCount"] = "5", ["CanPurge"] = "false", ["ObjectTypes"] = "Line:5" } });
+        var r = Run(m, "HSR-CHECKLIST-1.7.5")["HSR-CHECKLIST-1.7.5"];
+        var aspt = r.Findings.Single(f => f.Found == "C-ROAD-ASPT");
+        Assert.Equal("Move its 14 objects to C-ROAD-ASSM, then purge this layer.", aspt.Suggested);
+        var text = string.Join("\n", aspt.Explanation!);
+        File.WriteAllText(Path.Combine(Path.GetTempPath(), "aspt-explanation.txt"), text);
+        Assert.Contains("ASPT = not a minor group 1 code in the guide", text);
+        Assert.Contains("C = Civil (OK), ROAD = Roadways (OK)", text);
+        Assert.Contains("Subassembly 12, Line 2", text);
+        Assert.Contains("'Civil-Roadways-Assemblies and subassemblies'", text);
+        Assert.Contains("Other options: C-ROAD-ASSM-", text);
+        // Plain linework says nothing about the layer: no layer is named.
+        Assert.StartsWith("Move its 5 objects to an approved layer (e.g. one of the C-ROAD layers)", r.Findings.Single(f => f.Found == "C-ROAD-QQQQ").Suggested);
+        var fix = r.Findings.ToDictionary(f => f.Found!, f => f.Suggested);
+        Assert.Equal("Purge this layer (nothing uses it).", fix["A-DETL-THIN"]);
+        Assert.StartsWith("Move its 12 objects to an approved layer and purge", fix["GN-ANNO-TTLB"]);
+        Assert.StartsWith("No objects, but a style or block uses it", fix["C-ROAD-AV3D"]);
+        Assert.Equal("Move its 3 objects to C-ANNO-MATC, then purge this layer.", fix["C-ANNO-MTCH"]);
+    }
+
+    [Fact]
     public void Civil3D_object_names_use_underscores_as_in_R2()
     {
         var r = Run(Model(), "HSR-CHECKLIST-1.7.5-NAME")["HSR-CHECKLIST-1.7.5-NAME"];

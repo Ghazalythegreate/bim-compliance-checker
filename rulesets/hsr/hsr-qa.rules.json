@@ -6,120 +6,6 @@
   "description": "Imported from the HSR P2426 BIM QA/QC (Appendix D) checklist. All rules start as Proposed until reviewed. Splash screen rules (HSR-SPLASH-*) were taught by Ghazaly and replace checklist items 1.2.1 and 1.2.2.",
   "rules": [
     {
-      "id": "HSR-CHECKLIST-1.1.1",
-      "title": "Native file formats submitted",
-      "platform": "any",
-      "category": "Submission BIM Deliverables",
-      "severity": "high",
-      "automation": "manual",
-      "status": "proposed",
-      "source": {
-        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
-        "sheet": "CHECKLIST",
-        "ref": "1.1.1",
-        "text": "All required Native File Formats are submitted (i.e. RVT for Revit, DWG for Civil3D and DGN for Bentley tools)"
-      },
-      "fix": {
-        "type": "instruction",
-        "instruction": "Confirm RVT, DWG and DGN natives are in the submission.",
-        "snapshot": false
-      },
-      "rationale": "Submission contents are outside the model."
-    },
-    {
-      "id": "HSR-CHECKLIST-1.1.2",
-      "title": "Exchange file formats submitted",
-      "platform": "any",
-      "category": "Submission BIM Deliverables",
-      "severity": "high",
-      "automation": "manual",
-      "status": "proposed",
-      "bimUses": [
-        "openBimExchange"
-      ],
-      "source": {
-        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
-        "sheet": "CHECKLIST",
-        "ref": "1.1.2",
-        "text": "All required Exchange File Formats are submitted. (i.e. IFC, NWC, XML for Alignment)"
-      },
-      "fix": {
-        "type": "instruction",
-        "instruction": "Confirm IFC, NWC and alignment XML exports are in the submission.",
-        "snapshot": false
-      },
-      "rationale": "Submission contents are outside the model."
-    },
-    {
-      "id": "HSR-CHECKLIST-1.1.3",
-      "title": "Federated NWD submitted, geolocated",
-      "platform": "any",
-      "category": "Submission BIM Deliverables",
-      "severity": "high",
-      "automation": "manual",
-      "status": "proposed",
-      "bimUses": [
-        "3dCoordination"
-      ],
-      "source": {
-        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
-        "sheet": "CHECKLIST",
-        "ref": "1.1.3",
-        "text": "Federated NWD Model is submitted including: 1-All the individual discipline models related to the submission as per the TIDP geolocated & referenced to the Project Coordinate System: “WGS 84 / UTM - 40N”, Datum is NAAD 2-Master plan showing sections, Main buildings, alignment…etc. 3-Clear Chainages and viewpoint at key chainages 4-Any required interface model. 5-The start/ end chainages of the models are correct without extra or missing areas. 6- Existing surface model “topography” is appended with proper Model Number"
-      },
-      "fix": {
-        "type": "instruction",
-        "instruction": "Open the NWD and confirm every discipline model in the TIDP is present and aligned.",
-        "snapshot": false
-      },
-      "rationale": "Federated model is a separate file; a later Navisworks agent can automate this."
-    },
-    {
-      "id": "HSR-CHECKLIST-1.1.5",
-      "title": "Previous comments closed in the CRS",
-      "platform": "any",
-      "category": "Submission BIM Deliverables",
-      "severity": "medium",
-      "automation": "manual",
-      "status": "proposed",
-      "source": {
-        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
-        "sheet": "CHECKLIST",
-        "ref": "1.1.5",
-        "text": "All the previous Engineer`s comments are included in the CRS and responded."
-      },
-      "fix": {
-        "type": "instruction",
-        "instruction": "Check the comment response sheet.",
-        "snapshot": false
-      },
-      "rationale": "The CRS is a document, not model content."
-    },
-    {
-      "id": "HSR-CHECKLIST-1.1.6",
-      "title": "Clash report submitted in Excel",
-      "platform": "any",
-      "category": "Submission BIM Deliverables",
-      "severity": "medium",
-      "automation": "manual",
-      "status": "proposed",
-      "bimUses": [
-        "3dCoordination"
-      ],
-      "source": {
-        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
-        "sheet": "CHECKLIST",
-        "ref": "1.1.6",
-        "text": "The Clash Report is submitted in Excel format from DCP2. 1-fully extracted from the clash detections tests performed in the federated BIM Model included in the submission. 2- All the active Clashes are grouped as per the Clash severity defined in the DAIEP (i.e. High, Medium, low…etc.) 3- The clash status is well defined (i.e. New, Active, Reviewed, Approved & Resolved,) 4- the clash tolerance is as defined in DAIEP 5- The clash test Type is indicated” i.e. Hard clash, Clearance (soft) clash” & Duplicate clash” 6- The clash tests are fully in line with the clash detection matrix within the DAIEP. 7. All models used for clash detection to be listed with well defined model Number & Revision. 8-The active clashes to be resolved 8- Justification against all the approved clashes and validation from Discipline Engineer"
-      },
-      "fix": {
-        "type": "instruction",
-        "instruction": "Confirm the clash report Excel is in the submission from DCP2.",
-        "snapshot": false
-      },
-      "rationale": "Outside the model."
-    },
-    {
       "id": "HSR-SPLASH-01",
       "title": "Splash screen layout exists",
       "platform": "civil3D",
@@ -689,7 +575,7 @@
     {
       "id": "HSR-CHECKLIST-1.3.2",
       "title": "No duplicated or overlapping elements",
-      "platform": "any",
+      "platform": "revit",
       "category": "Compliance with Scope of Work",
       "severity": "high",
       "automation": "automated",
@@ -718,9 +604,40 @@
       "rationale": "Identical-instance warnings and a bounding-box test find duplicates."
     },
     {
+      "id": "HSR-CHECKLIST-1.3.2-C3D",
+      "title": "No duplicated or overlapping elements",
+      "platform": "civil3D",
+      "category": "Compliance with Scope of Work",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring",
+        "3dCoordination"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.3.2",
+        "text": "The BIM model doesn’t include Duplicated or overlapping elements (Native & Exchange Files)"
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "duplicateLinework",
+        "max": 0
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Delete one of each duplicated pair (keep the one on the right layer).",
+        "snapshot": true
+      },
+      "rationale": "Civil 3D version of 1.3.2 (agreed 2026-12-18: every check fits its platform). Uses the add-in's duplicate linework test.",
+      "description": "Civil 3D: no duplicated lines, arcs or polylines lying on top of each other in model space."
+    },
+    {
       "id": "HSR-CHECKLIST-1.3.3",
       "title": "Model cleaned of extraneous items",
-      "platform": "any",
+      "platform": "revit",
       "category": "Compliance with Scope of Work",
       "severity": "medium",
       "automation": "assisted",
@@ -745,6 +662,36 @@
         "snapshot": true
       },
       "rationale": "Unused families/styles are countable; 'extraneous' modelled items need a person."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.3.3-C3D",
+      "title": "Model cleaned of extraneous items",
+      "platform": "civil3D",
+      "category": "Compliance with Scope of Work",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.3.3",
+        "text": "The BIM Models have been cleaned of extraneous components and miscellaneous items (Native & Exchange Files)"
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "purgeable",
+        "max": 0
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Run PURGE (Purge All, nested items) and save.",
+        "snapshot": false
+      },
+      "rationale": "Civil 3D version (agreed 2026-12-18). Items in use by Civil 3D styles are not listed, because AutoCAD does not purge them.",
+      "description": "Civil 3D: no unused blocks, layers, linetypes, text styles or dimension styles (what PURGE would remove)."
     },
     {
       "id": "HSR-CHECKLIST-1.3.4",
@@ -1071,75 +1018,6 @@
       "rationale": "Workflow 2 only (general rule, Ghazaly 2026-12-12): main QC reviews files without the revision."
     },
     {
-      "id": "HSR-CHECKLIST-1.5.2",
-      "title": "Model title and number as per TIDP/MIDP",
-      "platform": "any",
-      "category": "Naming and Numbering Convention",
-      "severity": "medium",
-      "automation": "manual",
-      "status": "proposed",
-      "source": {
-        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
-        "sheet": "CHECKLIST",
-        "ref": "1.5.2",
-        "text": "Model Title and Numbers are compliant with the latest submitted TIDP/MIDP"
-      },
-      "fix": {
-        "type": "instruction",
-        "instruction": "Check the model appears in the latest TIDP/MIDP with this title.",
-        "snapshot": false
-      },
-      "rationale": "The MIDP is an external register; automatable later from the MIDP Excel."
-    },
-    {
-      "id": "HSR-CHECKLIST-1.5.3",
-      "title": "Federated model names as per TIDP/MIDP",
-      "platform": "any",
-      "category": "Naming and Numbering Convention",
-      "severity": "low",
-      "automation": "manual",
-      "status": "proposed",
-      "bimUses": [
-        "3dCoordination"
-      ],
-      "source": {
-        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
-        "sheet": "CHECKLIST",
-        "ref": "1.5.3",
-        "text": "Federated Models Names and Numbers are as per the submitted TIDP/MIDP"
-      },
-      "fix": {
-        "type": "instruction",
-        "instruction": "Check federated model names against the MIDP.",
-        "snapshot": false
-      },
-      "rationale": "Federated files are outside the authoring model."
-    },
-    {
-      "id": "HSR-CHECKLIST-1.5.5",
-      "title": "Clash report names as per TIDP/MIDP",
-      "platform": "any",
-      "category": "Naming and Numbering Convention",
-      "severity": "low",
-      "automation": "manual",
-      "status": "proposed",
-      "bimUses": [
-        "3dCoordination"
-      ],
-      "source": {
-        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
-        "sheet": "CHECKLIST",
-        "ref": "1.5.5",
-        "text": "Clash Report Names and Numbers are as per the submitted TIDP/MIDP"
-      },
-      "fix": {
-        "type": "instruction",
-        "instruction": "Check the clash report name against the MIDP.",
-        "snapshot": false
-      },
-      "rationale": "Outside the model."
-    },
-    {
       "id": "HSR-CHECKLIST-1.5.6",
       "title": "Family / object names follow DAIEP",
       "platform": "revit",
@@ -1330,7 +1208,7 @@
     {
       "id": "HSR-CHECKLIST-1.6.2",
       "title": "LOI parameters populated (Uniclass, IFC)",
-      "platform": "any",
+      "platform": "revit",
       "category": "BIM Models LOD",
       "severity": "high",
       "automation": "automated",
@@ -1363,52 +1241,39 @@
       "rationale": "Each element's required LOI parameters are checked for values."
     },
     {
-      "id": "HSR-CHECKLIST-1.6.3",
-      "title": "LOI exported to NWC and IFC",
-      "platform": "any",
+      "id": "HSR-CHECKLIST-1.6.2-C3D",
+      "title": "LOI parameters populated (Uniclass, IFC)",
+      "platform": "civil3D",
       "category": "BIM Models LOD",
-      "severity": "medium",
-      "automation": "manual",
+      "severity": "high",
+      "automation": "automated",
       "status": "proposed",
       "bimUses": [
-        "openBimExchange"
+        "designAuthoring",
+        "assetManagement"
       ],
       "source": {
         "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
         "sheet": "CHECKLIST",
-        "ref": "1.6.3",
-        "text": "-Ensure the agreed LOI “Parameters’ are properly exported to the exchange files (i.e. NWC & IFC). -Ensure the IFC elements contain the required attributes, classifications, asset information, property sets “Pset” & correct IFC class mapping"
+        "ref": "1.6.2",
+        "text": "BIM Model Level of Information LOI “Parameters/attributes” is compliant with DAIEP: 1-Uniclass Classification Codes (System & Product) & description are populated for all objects. 2-Asset Codes and attributes are populated in the model for all assets in line with asset register and MMIS Document once available. 3-Project Information parameters are populated"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "Civil3DObject"
+        },
+        "properties": [
+          "$profile.classification.parameters"
+        ]
       },
       "fix": {
-        "type": "instruction",
-        "instruction": "Open the IFC/NWC and confirm the LOI properties are present.",
+        "type": "set_property",
+        "instruction": "Attach the project property set and fill in the Uniclass codes and titles.",
         "snapshot": false
       },
-      "rationale": "Exports are separate files; a later exchange checker can automate this."
-    },
-    {
-      "id": "HSR-CHECKLIST-1.6.4",
-      "title": "Geometry consistent between native and exports",
-      "platform": "any",
-      "category": "BIM Models LOD",
-      "severity": "medium",
-      "automation": "manual",
-      "status": "proposed",
-      "bimUses": [
-        "openBimExchange"
-      ],
-      "source": {
-        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
-        "sheet": "CHECKLIST",
-        "ref": "1.6.4",
-        "text": "Verify that geometry is preserved and consistent between the native models and the exported NWC & IFC files"
-      },
-      "fix": {
-        "type": "instruction",
-        "instruction": "Compare native and NWC/IFC visually.",
-        "snapshot": false
-      },
-      "rationale": "Needs the exported files."
+      "rationale": "Civil 3D version of 1.6.2 (agreed 2026-12-18). DAIEP 6.3.2 asks for Uniclass codes on all objects; in Civil 3D they live in property sets.",
+      "description": "Civil 3D: surfaces, corridors, alignments, pipe networks and other Civil 3D objects carry the Uniclass codes and titles (Ss and Pr) in their property sets."
     },
     {
       "id": "HSR-CHECKLIST-1.7.1",
@@ -1442,7 +1307,7 @@
     {
       "id": "HSR-CHECKLIST-1.7.2",
       "title": "Models purged",
-      "platform": "any",
+      "platform": "revit",
       "category": "BIM Models major check",
       "severity": "low",
       "automation": "automated",
@@ -1467,6 +1332,36 @@
         "snapshot": false
       },
       "rationale": "Unused content is countable."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.7.2-C3D",
+      "title": "Models purged",
+      "platform": "civil3D",
+      "category": "BIM Models major check",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.7.2",
+        "text": "Are the models purged?"
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "purgeable",
+        "max": 0
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Run PURGE (Purge All, nested items) and save.",
+        "snapshot": false
+      },
+      "rationale": "Civil 3D version (agreed 2026-12-18). Items in use by Civil 3D styles are not listed, because AutoCAD does not purge them.",
+      "description": "Civil 3D: no unused blocks, layers, linetypes, text styles or dimension styles (what PURGE would remove)."
     },
     {
       "id": "HSR-CHECKLIST-1.7.3",
