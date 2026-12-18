@@ -1,0 +1,104 @@
+using BimChecker.Core.Engine;
+using BimChecker.Core.Profiles;
+using BimChecker.Core.Registers;
+using BimChecker.Core.Rules;
+
+namespace BimChecker.Tests;
+
+/// <summary>
+/// Fixes from Ghazaly's first real Civil 3D 2024 run (P2426-1B1-ERN-DD-08051, test version 5):
+/// layers from the HSR layer list, C3D object names with "_", the UTM84-40N code, the real splash block tags and
+/// plain wording in the explanation box.
+/// </summary>
+public class HsrRealRunTests
+{
+    private static Dictionary<string, RuleResult> Run(ModelSnapshot model, params string[] ids)
+    {
+        var dir = Path.Combine(SplashScreenTests.RepoRoot(), "rulesets", "hsr");
+        var rules = RuleSetLoader.Load(Path.Combine(dir, "hsr-qa.rules.json"));
+        rules = rules with { Rules = rules.Rules.Where(r => ids.Contains(r.Id)).ToList() };
+        var profile = ProjectProfile.Load(Path.Combine(dir, "hsr.project-profile.json"));
+        var register = DocumentRegister.Load(SplashScreenTests.Midp(Fixtures.TempDir()), "Documents", "Number");
+        var report = new CheckRunner(rules, profile, new CheckOptions { Register = register, IncludeProposed = true }).Run(model);
+        return report.Results.ToDictionary(r => r.Rule.Id);
+    }
+
+    private static ModelSnapshot Model()
+    {
+        var m = new ModelSnapshot { Platform = "civil3D", FileName = "P2426-1B1-ECH-DD-08001" };
+        m.Document["FileName"] = m.FileName;
+        m.Document["ModelKind"] = "3D";
+        m.Document["CoordinateSystem"] = "UTM84-40N";
+        m.Collection("kinds.TitleBlock");
+        int id = 1;
+        void Add(string kind, string name) => m.Elements.Add(new SnapshotElement { Id = (id++).ToString("X"), Kind = kind, Name = name, Props = { ["Name"] = name } });
+        foreach (var l in new[] { "0", "Defpoints", "C-ANNO-TABL-PATT", "A-DETL-THIN", "c-road-prof-text", "G-PROF-GRID-MAJR", "GN-ANNO-TTLB", "C-ROAD-AV3D" }) Add("Layer", l);
+        foreach (var n in new[] { "JCB_TRN_SU_EX_EGL_1B1_031", "JCB_TRN_M_PR_R_1B1_203", "JCB_UTI_N_PR_PW-TRAN_1B1_001", "JCB-TRN-SU-EX-EGL-1B1-031" }) Add("Civil3DObject", n);
+        return m;
+    }
+
+    [Fact]
+    public void Layers_in_the_HSR_layer_list_pass_and_others_are_named_plainly()
+    {
+        var r = Run(Model(), "HSR-CHECKLIST-1.7.5")["HSR-CHECKLIST-1.7.5"];
+        Assert.Equal(ResultStatus.Fail, r.Status);
+        var bad = r.Findings.Select(f => f.Found).ToList();
+        Assert.Equal(new[] { "A-DETL-THIN", "GN-ANNO-TTLB", "C-ROAD-AV3D" }, bad);
+        Assert.All(r.Findings, f => Assert.DoesNotContain("$profile", f.Problem));
+        Assert.Contains("approved layer list", r.Findings[0].Problem);
+    }
+
+    [Fact]
+    public void Civil3D_object_names_use_underscores_as_in_R2()
+    {
+        var r = Run(Model(), "HSR-CHECKLIST-1.7.5-NAME")["HSR-CHECKLIST-1.7.5-NAME"];
+        var f = Assert.Single(r.Findings);
+        Assert.Equal("JCB-TRN-SU-EX-EGL-1B1-031", f.Found);
+        Assert.Equal("JCB_TRN_SU_EX_EGL_1B1_031", f.Suggested);
+    }
+
+    [Fact]
+    public void UTM84_40N_is_the_project_coordinate_system()
+    {
+        Assert.Equal(ResultStatus.Pass, Run(Model(), "HSR-CHECKLIST-1.4.2")["HSR-CHECKLIST-1.4.2"].Status);
+        Assert.Equal("40N", CheckRunner.Utm("UTM-WGS84 Zone 40 North (vertical datum NAAD)"));
+        Assert.Equal("40N", CheckRunner.Utm("WGS 84 / UTM zone 40N"));
+    }
+
+    [Fact]
+    public void The_real_splash_block_tags_are_read()
+    {
+        // Tags of the JCB HSR splash block as read from the real drawing; a second block sits on the same layout.
+        var m = SplashModel.Make();
+        var tb = m.Elements.Single(e => e.Kind == "TitleBlock");
+        foreach (var k in tb.Props.Keys.Where(k => k.Contains("REV") || k.Contains("DATE") || k.Contains("DESCR") || k.Contains("DRAW") || k.Contains("CHKD") || k.Contains("APPD") || k is "AUTHOR" or "CHECKED_BY" or "APPROVED_BY").ToList())
+            tb.Props.Remove(k);
+        tb.Props["REVISION"] = "AA"; tb.Props["REV_DATE"] = "11/12/2026";
+        for (int i = 0; i <= 8; i++)
+        {
+            tb.Props[$"REV{i}"] = i == 0 ? "AA" : ""; tb.Props[$"DAY{i}"] = i == 0 ? "11/12/2026" : ""; tb.Props[$"DESCR{i}"] = i == 0 ? "ISSUED FOR REVIEW" : "";
+            tb.Props[$"DWR{i}"] = i == 0 ? "GLS" : ""; tb.Props[$"CHK{i}"] = i == 0 ? "JRR" : ""; tb.Props[$"APP{i}"] = i == 0 ? "" : "";
+        }
+        m.Elements.Add(new SnapshotElement { Id = "2B0", Kind = "TitleBlock", Name = "TTLB ATTRB-HS", Props = { ["Container"] = "SPLASH SCREEN", ["Layout"] = "SPLASH SCREEN", ["NOTE"] = "x" } });
+        var r = Run(m, "HSR-SPLASH-11", "HSR-SPLASH-12", "HSR-SPLASH-15");
+        Assert.Equal(ResultStatus.Pass, r["HSR-SPLASH-11"].Status);
+        Assert.DoesNotContain("Not found", r["HSR-SPLASH-12"].Message);
+        Assert.Equal("APP0", Assert.Single(r["HSR-SPLASH-12"].Findings).FixProperty);
+        var who = r["HSR-SPLASH-15"];
+        Assert.Equal(ResultStatus.Fail, who.Status);
+        Assert.DoesNotContain("Not found", who.Message);
+    }
+
+    [Fact]
+    public void Explanation_text_has_no_profile_references_or_templates()
+    {
+        var rules = RuleSetLoader.Load(Path.Combine(SplashScreenTests.RepoRoot(), "rulesets", "hsr", "hsr-qa.rules.json"));
+        foreach (var rule in rules.Rules)
+        {
+            var text = RuleDescriber.Describe(rule) + " " + RuleDescriber.Describe(rule.Fix);
+            Assert.False(text.Contains("$profile") || text.Contains("{") || text.Contains("^("), $"{rule.Id}: {text}");
+        }
+        var splash = rules.Rules.Single(r => r.Id == "HSR-SPLASH-05");
+        Assert.StartsWith("Splash screen: the ", RuleDescriber.Describe(splash));
+    }
+}

@@ -200,7 +200,7 @@ public class SplashScreenTests
         Assert.DoesNotContain(issues, i => i.RuleId == "(profile)" && i.Message.Contains("splashScreen"));
     }
 
-    private static string RepoRoot()
+    internal static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "BimComplianceChecker.sln"))) dir = dir.Parent;

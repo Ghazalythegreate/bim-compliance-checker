@@ -149,7 +149,8 @@
         "snapshot": false
       },
       "rationale": "The splash screen is a paper space layout named SPLASH SCREEN in the HSR Civil 3D template.",
-      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A)."
+      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A).",
+      "description": "The drawing must have a layout called SPLASH SCREEN."
     },
     {
       "id": "HSR-SPLASH-02",
@@ -179,7 +180,8 @@
         "snapshot": false
       },
       "rationale": "Read while the drawing is open, so it shows the tab open now, not necessarily the one at the last save: a person confirms.",
-      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A)."
+      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A).",
+      "description": "The drawing must be saved with the SPLASH SCREEN layout open, so it opens on the splash screen."
     },
     {
       "id": "HSR-SPLASH-03",
@@ -209,7 +211,8 @@
         "snapshot": false
       },
       "rationale": "Revit stores the starting view in the model.",
-      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A)."
+      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A).",
+      "description": "The model's starting view must be the splash screen sheet."
     },
     {
       "id": "HSR-SPLASH-04",
@@ -496,7 +499,8 @@
         "snapshot": true
       },
       "rationale": "Latest row = the highest revision code in the table (AA < AB < ...). Only the revision has to match (Option A).",
-      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A)."
+      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A).",
+      "description": "The latest row of the splash screen's revision table must be the MIDP revision to be issued."
     },
     {
       "id": "HSR-SPLASH-12",
@@ -573,7 +577,8 @@
         "snapshot": true
       },
       "rationale": "BEP PL-00004 rev AB, 5.3 Table 16. The version box must also match the Civil 3D version running the check.",
-      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A)."
+      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A).",
+      "description": "The splash screen must show the Civil 3D version the model is saved in, and the BEP must allow it (Civil 3D 2024)."
     },
     {
       "id": "HSR-SPLASH-14",
@@ -613,7 +618,8 @@
         "snapshot": true
       },
       "rationale": "BEP PL-00004 rev AB, 5.3 Table 16 (2026 upgrade phased in from DCP2).",
-      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A)."
+      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A).",
+      "description": "The splash screen must show the Revit version the model is saved in, and the BEP must allow it (Revit 2024; 2026 from DCP2)."
     },
     {
       "id": "HSR-SPLASH-15",
@@ -649,11 +655,12 @@
       },
       "fix": {
         "type": "instruction",
-        "instruction": "Fill in Author, Checked by, Approved by and Date on the splash screen.",
+        "instruction": "Fill in Drawn, Checked, Approved and Date in the latest revision row of the splash screen.",
         "snapshot": true
       },
       "rationale": "Names are not compared with the revision table initials.",
-      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A)."
+      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A).",
+      "description": "The splash screen's latest revision row must show who drew, checked and approved the model, and the date."
     },
     {
       "id": "HSR-CHECKLIST-1.3.1",
@@ -881,7 +888,8 @@
         "instruction": "Assign the project coordinate system; never move the model to fix this.",
         "snapshot": true
       },
-      "rationale": "The model's coordinate system can be compared directly. 3D models only (general rule, Ghazaly 2026-12-12)."
+      "rationale": "The model's coordinate system can be compared directly. 3D models only (general rule, Ghazaly 2026-12-12).",
+      "description": "3D models must use the project coordinate system: WGS 84 / UTM zone 40N (Civil 3D code UTM84-40N)."
     },
     {
       "id": "HSR-CHECKLIST-1.4.2-2D",
@@ -1521,7 +1529,7 @@
     },
     {
       "id": "HSR-CHECKLIST-1.7.5",
-      "title": "Civil 3D objects: name, layer and properties",
+      "title": "Civil 3D layers are in the HSR layer list",
       "platform": "civil3D",
       "category": "BIM Models major check",
       "severity": "high",
@@ -1537,20 +1545,22 @@
         "text": "Objects in Civil3D are Modelled under the correct Name, Layer and properties"
       },
       "check": {
-        "type": "property_pattern",
+        "type": "property_in_list",
         "target": {
           "kind": "Layer"
         },
         "property": "Name",
-        "pattern": "$profile.naming.layer"
+        "values": [
+          "$profile.naming.layerList"
+        ]
       },
       "fix": {
-        "type": "rename",
-        "template": "$profile.naming.layerTemplate",
-        "instruction": "Move objects to a layer from the layer database / rename to the layer convention.",
+        "type": "instruction",
+        "instruction": "Move the objects to a layer from the Layer Database. If a new layer is really needed, build it with the naming tool and log it in the New Layers Log.",
         "snapshot": false
       },
-      "rationale": "Layer names are tested against the HSR layer scheme; object names use naming.c3dObject."
+      "rationale": "Changed 2026-12-18 after the first real run: the code lists in the guide are not complete (codes can be added), so matching a code pattern flagged 118 layers that are in the Layer Database. The guide's own rule is to use a listed layer or log a new one.",
+      "description": "Every layer must be in the HSR Layer Naming Tool Guide v2: the Layer Database, the New Layers Log or the Sample Layers. 0 and Defpoints are always allowed."
     },
     {
       "id": "HSR-CHECKLIST-1.7.5-NAME",
@@ -1580,10 +1590,11 @@
       "fix": {
         "type": "rename",
         "template": "$profile.naming.c3dObjectTemplate",
-        "instruction": "Rename the surface, alignment, profile, assembly, corridor or pipe network to the convention.",
+        "instruction": "Rename the object as in the C3D Object Naming Convention R2.",
         "snapshot": false
       },
-      "rationale": "Split from 1.7.5: object names (surfaces, alignments, profiles, assemblies, corridors, pipe networks) are tested against the C3D object naming scheme; 1.7.5 keeps the layer check."
+      "rationale": "Split from 1.7.5: object names (surfaces, alignments, profiles, assemblies, corridors, pipe networks) are tested against the C3D object naming scheme; 1.7.5 keeps the layer check.",
+      "description": "Surfaces, alignments, profiles, profile views, assemblies, corridors and pipe networks must be named as in the HSR Civil 3D Object Naming Convention R2: Originator_Discipline_Type_Status_Function_Location_Number, e.g. JCB_TRN_SU_EX_EGL_1B1_001."
     },
     {
       "id": "HSR-CHECKLIST-1.7.6",

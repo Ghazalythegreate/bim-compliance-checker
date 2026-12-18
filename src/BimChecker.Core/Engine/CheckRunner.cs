@@ -75,7 +75,7 @@ public sealed class CheckRunner
         var r = new RuleResult
         {
             Rule = rule,
-            Expected = RuleDescriber.Describe(rule.Check),
+            Expected = RuleDescriber.Describe(rule),
             FixInstruction = RuleDescriber.Describe(rule.Fix),
         };
 
@@ -284,6 +284,8 @@ public sealed class CheckRunner
         var prop = RealProperty(c.Property ?? "Name", out var aliasMissing);
         if (aliasMissing is not null) { NotInProfile(r, aliasMissing); return; }
 
+        var listRef = (c.Values ?? []).FirstOrDefault(ProjectProfile.IsReference);
+        var listName = listRef is null ? "the allowed list" : RuleDescriber.Friendly(listRef).Replace("a layer in ", "");
         var targets = Targets(c.Target, model, prop, out var why);
         if (targets is null) { Set(r, ResultStatus.NotChecked, why!); return; }
         int fails = 0, checkedCount = 0;
@@ -299,15 +301,47 @@ public sealed class CheckRunner
             var f = NewFinding(e, rule);
             f.Found = value;
             f.FixProperty = prop;
-            f.Problem = mustBeIn
-                ? $"{prop} is {(value == "" ? "empty" : $"'{value}'")}; allowed: {Shorten(values)}."
-                : $"{prop} is '{value}', which is not allowed.";
+            f.Problem = !mustBeIn
+                ? $"{prop} is '{value}', which is not allowed."
+                : values.Count > 10
+                    ? $"{(value == "" ? $"{prop} is empty" : $"'{value}'")} is not in {listName}."
+                    : $"{prop} is {(value == "" ? "empty" : $"'{value}'")}; allowed: {Shorten(values)}.";
             if (mustBeIn && values.Count == 1) f.Suggested = values.First();
             else if (rule.Fix?.Value is { } fv) f.Suggested = _profile.ResolveString(fv);
+            else if (mustBeIn && Closest(value, values) is { } near) f.Suggested = near;
             r.Findings.Add(f);
         }
         if (checkedCount == 0 && targets.Count > 0) { Set(r, ResultStatus.NotChecked, $"No element has a '{prop}' value to check."); return; }
         Summarise(r, checkedCount, fails, mustBeIn ? $"items where {prop} is not an allowed value" : $"items where {prop} is not allowed");
+    }
+
+    /// <summary>The allowed value that differs from <paramref name="value"/> by one or two letters (a likely typo), or null.</summary>
+    internal static string? Closest(string value, IEnumerable<string> allowed)
+    {
+        if (value.Length < 3) return null;
+        string? best = null; int bestD = 3;
+        foreach (var a in allowed)
+        {
+            if (Math.Abs(a.Length - value.Length) >= bestD) continue;
+            var d = Distance(value.ToUpperInvariant(), a.ToUpperInvariant());
+            if (d < bestD) { bestD = d; best = a; }
+        }
+        return best;
+    }
+
+    private static int Distance(string a, string b)
+    {
+        var prev = new int[b.Length + 1];
+        var cur = new int[b.Length + 1];
+        for (int j = 0; j <= b.Length; j++) prev[j] = j;
+        for (int i = 1; i <= a.Length; i++)
+        {
+            cur[0] = i;
+            for (int j = 1; j <= b.Length; j++)
+                cur[j] = Math.Min(Math.Min(cur[j - 1] + 1, prev[j] + 1), prev[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
+            (prev, cur) = (cur, prev);
+        }
+        return prev[b.Length];
     }
 
     private void LayerMapping(RuleResult r, Rule rule, CheckSpec c, ModelSnapshot model)
@@ -482,16 +516,24 @@ public sealed class CheckRunner
                 {
                     if (r.Findings.Count >= _options.MaxFindingsPerRule) break;
                     var f = NewFinding(e, rule);
-                    f.Problem = $"{field} is not filled in.";
+                    var tag = sources.TryGetValue(field, out var real) ? real : field;
+                    f.Problem = field.StartsWith(RevisionTable.LatestRowPrefix, StringComparison.Ordinal)
+                        ? $"{tag} (latest revision row) is not filled in." : $"{tag} is not filled in.";
                     f.Found = "";
-                    f.FixProperty = field;
+                    f.FixProperty = tag;
                     f.Box = BoxFor(e, field, sources, aliases);
                     r.Findings.Add(f);
                 }
             }
             if (found == 0) { Set(r, ResultStatus.NotChecked, FieldsNotFound(notFound.Distinct().ToList(), targets)); return; }
-            Summarise(r, targets.Count, fails, "title blocks with empty fields");
-            if (notFound.Count > 0) r.Message += " Not found (not checked): " + string.Join(", ", notFound.Distinct()) + ".";
+            // Several blocks can sit on the splash layout; only blocks that carry at least one of the fields are counted,
+            // and a field is "not found" only when no block has it.
+            var withFields = targets.Count(e => (c.Properties ?? []).Append(c.Property).Where(p => p is not null)
+                .Any(p => FindFields(RevisionTable.WithLatestRow(e.Props, out _), Names(p!)).Count > 0));
+            var missingEverywhere = notFound.Distinct().Where(p => targets.All(e =>
+                FindFields(RevisionTable.WithLatestRow(e.Props, out _), Names(FullName(p, c))).Count == 0)).ToList();
+            Summarise(r, Math.Max(1, withFields), fails, "title blocks with empty fields");
+            if (missingEverywhere.Count > 0) r.Message += " Not found (not checked): " + string.Join(", ", missingEverywhere.Select(RuleDescriberField)) + ".";
             return;
         }
 
@@ -659,6 +701,11 @@ public sealed class CheckRunner
         return result;
     }
 
+    private static string FullName(string shortName, CheckSpec c) =>
+        (c.Properties ?? []).Append(c.Property).FirstOrDefault(p => p is not null && Short(p) == shortName) ?? shortName;
+
+    private static string RuleDescriberField(string p) => p == "RevisionTable.LatestRow.*" ? "the revision table" : p;
+
     private static string Short(string property) =>
         ProjectProfile.IsReference(property) ? ProjectProfile.Strip(property).Split('.').Last() : property;
 
@@ -666,9 +713,10 @@ public sealed class CheckRunner
     {
         var fields = targets.SelectMany(e => e.Props.Keys).Where(k => !k.StartsWith("_", StringComparison.Ordinal))
             .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(k => k, StringComparer.OrdinalIgnoreCase).ToList();
-        return $"Field {string.Join(", ", wanted)} not found on the {targets[0].Kind}. Its fields are: " +
-               (fields.Count == 0 ? "(none)" : string.Join(", ", fields.Take(80)) + (fields.Count > 80 ? $" (+{fields.Count - 80} more)" : "")) +
-               ". Add the right name to the profile's field list.";
+        var label = targets[0].Kind == "TitleBlock" ? "title block" : targets[0].Kind;
+        return $"No field for {string.Join(", ", wanted.Select(w => RuleDescriber.Words(RuleDescriberField(w))))} was found on the {label}, so this was not checked. " +
+               "Fields on it: " +
+               (fields.Count == 0 ? "(none)" : string.Join(", ", fields.Where(k => k is not "Container" and not "Layout" and not "BlockName").Take(80)) + (fields.Count > 80 ? $" (+{fields.Count - 80} more)" : "")) + ".";
     }
 
     // ---------------- helpers ----------------
@@ -767,9 +815,12 @@ public sealed class CheckRunner
     }
 
     /// <summary>"UTM84-38N", "EPSG:32638", "WGS 84 / UTM zone 38N" all mean zone 38 north.</summary>
-    internal static string? Utm(string s)
+    public static string? Utm(string s)
     {
         var m = Regex.Match(s, @"UTM\s*(?:84)?[-\s]*(?:zone\s*)?(\d{1,2})\s*([NS])\b", RegexOptions.IgnoreCase);
+        if (m.Success) return m.Groups[1].Value.TrimStart('0') + m.Groups[2].Value.ToUpperInvariant();
+        // "UTM-WGS84 Zone 40 North", "WGS 84 / UTM zone 40 North"
+        m = Regex.Match(s, @"UTM\b.*?\bzone\s*(\d{1,2})\s*(N|S)(?:orth|outh)?\b", RegexOptions.IgnoreCase);
         if (m.Success) return m.Groups[1].Value.TrimStart('0') + m.Groups[2].Value.ToUpperInvariant();
         m = Regex.Match(s, @"(?:EPSG\s*:?\s*)?\b32([67])(\d{2})\b", RegexOptions.IgnoreCase);
         if (m.Success) return m.Groups[2].Value.TrimStart('0') + (m.Groups[1].Value == "6" ? "N" : "S");
