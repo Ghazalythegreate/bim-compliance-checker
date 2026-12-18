@@ -9,6 +9,8 @@ namespace BimChecker.AddinUi
     {
         public string? RulesPath { get; set; }
         public string? ProfilePath { get; set; }
+        /// <summary>The project's deliverables register (MIDP Excel export) last used.</summary>
+        public string? RegisterPath { get; set; }
         public bool IncludeProposed { get; set; } = true;
         public bool HidePassed { get; set; }
         public bool IncludeGeometry { get; set; } = true;

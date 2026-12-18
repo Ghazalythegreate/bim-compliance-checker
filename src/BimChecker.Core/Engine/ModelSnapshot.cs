@@ -116,4 +116,30 @@ public sealed class SnapshotElement
         string.Equals(property, "Category", StringComparison.OrdinalIgnoreCase);
 
     public string Label => string.IsNullOrEmpty(Name) ? $"{Kind} {Id}" : Name!;
+
+    /// <summary>
+    /// Where each field sits on this element (title block attributes): field name → box, as fractions of the element's
+    /// extents from its top-left corner. Used to circle wrong fields on the splash screen picture and for review markups.
+    /// </summary>
+    public Dictionary<string, FieldBox>? FieldBoxes { get; set; }
+}
+
+/// <summary>
+/// A rectangle on a sheet or title block, as fractions (0-1) of its width and height measured from the top-left corner.
+/// </summary>
+public sealed class FieldBox
+{
+    public double X { get; set; }
+    public double Y { get; set; }
+    public double W { get; set; }
+    public double H { get; set; }
+    /// <summary>True when the position comes from the profile (typical template layout), not from the model itself.</summary>
+    public bool Approximate { get; set; }
+
+    public static FieldBox? From(System.Text.Json.Nodes.JsonNode? node, bool approximate)
+    {
+        if (node is not System.Text.Json.Nodes.JsonArray a || a.Count < 4) return null;
+        try { return new FieldBox { X = (double)a[0]!, Y = (double)a[1]!, W = (double)a[2]!, H = (double)a[3]!, Approximate = approximate }; }
+        catch (Exception) { return null; }
+    }
 }

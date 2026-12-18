@@ -7,6 +7,8 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using System.Windows.Forms;
 using BimChecker.Core.Engine;
+using BimChecker.Core.Registers;
+using BimChecker.Core.Review;
 using BimChecker.Core.Packages;
 using BimChecker.Core.Profiles;
 using BimChecker.Core.Rules;
@@ -25,6 +27,7 @@ namespace BimChecker.AddinUi
 
         private readonly ComboBox _rules = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 420 };
         private readonly ComboBox _profile = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 420 };
+        private readonly ComboBox _register = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 420 };
         private readonly CheckBox _proposed = new CheckBox { Text = "Include rules not yet approved", AutoSize = true };
         private readonly CheckBox _geometry = new CheckBox { Text = "Include geometry and connection checks", AutoSize = true, Checked = true };
         private readonly CheckBox _hidePassed = new CheckBox { Text = "Hide passed and not applicable", AutoSize = true };
@@ -38,6 +41,7 @@ namespace BimChecker.AddinUi
         private readonly Button _saveReport = new Button { Text = "Save report...", Width = 120, Height = 28 };
         private readonly Button _saveData = new Button { Text = "Save model data...", Width = 130, Height = 28 };
         private readonly Button _export = new Button { Text = "Export package for BIM Agent...", Width = 210, Height = 28 };
+        private readonly Button _review = new Button { Text = "Review comments for ACC...", Width = 190, Height = 28 };
         private readonly Button _close = new Button { Text = "Close", Width = 90, Height = 28, DialogResult = DialogResult.Cancel };
 
         private CheckReport? _report;
@@ -72,7 +76,9 @@ namespace BimChecker.AddinUi
             _saveReport.Click += (s, e) => SaveReport();
             _saveData.Click += (s, e) => SaveModelData();
             _export.Click += (s, e) => ExportPackage();
+            _review.Click += (s, e) => SaveReviewComments();
             _findings.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) ShowSelected(); };
+            _findings.SelectionChanged += (s, e) => ShowDetail();
             FormClosing += (s, e) => RememberChoices();
 
             // Reopening the window on the same model shows the last check again.
@@ -116,6 +122,8 @@ namespace BimChecker.AddinUi
 
             var browseRules = new Button { Text = "Browse...", Width = 80 };
             var browseProfile = new Button { Text = "Browse...", Width = 80 };
+            var browseRegister = new Button { Text = "Browse...", Width = 80 };
+            browseRegister.Click += (s, e) => Browse(_register, "MIDP / register export (*.xlsx;*.csv)|*.xlsx;*.csv");
             browseRules.Click += (s, e) => Browse(_rules, "Rule sets (*.rules.json)|*.rules.json|JSON files (*.json)|*.json");
             browseProfile.Click += (s, e) => Browse(_profile, "Project profiles (*.json)|*.json");
 
@@ -131,6 +139,10 @@ namespace BimChecker.AddinUi
             toggles.Controls.Add(_proposed);
             toggles.Controls.Add(_hidePassed);
             top.Controls.Add(toggles, 3, 1);
+            top.Controls.Add(new Label { Text = "MIDP (register):", AutoSize = true, Anchor = AnchorStyles.Left }, 0, 2);
+            top.Controls.Add(_register, 1, 2);
+            top.Controls.Add(browseRegister, 2, 2);
+            top.Controls.Add(new Label { Text = "Optional. The MIDP Manager Excel export, for the splash screen / title block checks.", AutoSize = true, ForeColor = Color.DimGray, Anchor = AnchorStyles.Left }, 3, 2);
 
             var summaryRow = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8, 6, 8, 4), FlowDirection = FlowDirection.TopDown };
             summaryRow.Controls.Add(_summary);
@@ -175,6 +187,7 @@ namespace BimChecker.AddinUi
             buttons.Controls.Add(_close);
             buttons.Controls.Add(_saveData);
             buttons.Controls.Add(_export);
+            buttons.Controls.Add(_review);
             buttons.Controls.Add(_saveReport);
             buttons.Controls.Add(_show);
             var note = new Label
@@ -213,6 +226,17 @@ namespace BimChecker.AddinUi
             foreach (var f in files.Where(IsRuleSet)) _rules.Items.Add(new FileChoice(f));
             _profile.Items.Add("(none)");
             foreach (var f in files.Where(f => !IsRuleSet(f) && !f.EndsWith(".proposals.json", StringComparison.OrdinalIgnoreCase))) _profile.Items.Add(new FileChoice(f));
+
+            _register.Items.Add("(none)");
+            foreach (var f in Directory.Exists(folder)
+                         ? Directory.GetFiles(folder, "*.*", SearchOption.AllDirectories)
+                             .Where(f => f.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
+                             .Where(f => !f.EndsWith(".review.xlsx", StringComparison.OrdinalIgnoreCase) && !f.EndsWith(".scope.xlsx", StringComparison.OrdinalIgnoreCase))
+                             .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+                         : Enumerable.Empty<string>())
+                _register.Items.Add(new FileChoice(f));
+            Pick(_register, _session.RegisterPath ?? _settings.RegisterPath);
+            if (_register.SelectedIndex < 0) _register.SelectedIndex = 0;
 
             Pick(_rules, _session.RulesPath ?? _settings.RulesPath);
             if (_rules.SelectedIndex < 0 && _rules.Items.Count > 0) _rules.SelectedIndex = 0;
@@ -255,11 +279,13 @@ namespace BimChecker.AddinUi
 
         private string? RulesPath => (_rules.SelectedItem as FileChoice)?.Path;
         private string? ProfilePath => (_profile.SelectedItem as FileChoice)?.Path;
+        private string? RegisterPath => (_register.SelectedItem as FileChoice)?.Path;
 
         private void RememberChoices()
         {
             _settings.RulesPath = RulesPath;
             _settings.ProfilePath = ProfilePath;
+            _settings.RegisterPath = RegisterPath;
             _settings.IncludeProposed = _proposed.Checked;
             _settings.IncludeGeometry = _geometry.Checked;
             _settings.HidePassed = _hidePassed.Checked;
@@ -269,6 +295,25 @@ namespace BimChecker.AddinUi
         // ---------------- running ----------------
 
         private void RunCheck()
+        {
+            // The work is in its own method so that a load problem (a missing or mismatched DLL, found when that method
+            // is compiled) is caught and explained here instead of crashing Revit / Civil 3D's message loop.
+            try { RunCheckCore(); }
+            catch (Exception ex)
+            {
+                AddinSettings.Log($"ERROR (load) {_host.ProductName} | {_host.ModelName} | {ex}");
+                MessageBox.Show(this,
+                    "The checker could not start:\n\n" + ex.Message +
+                    "\n\nClose " + _host.ProductName + ", run Install.cmd again from the latest zip, then reopen." +
+                    "\nDetails are in " + Path.Combine(AddinSettings.Folder, "log.txt") + ".",
+                    Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Cursor = Cursors.Default;
+                _run.Enabled = true;
+            }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void RunCheckCore()
         {
             if (RulesPath is null) { MessageBox.Show(this, "Pick a rule set first.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
             var started = DateTime.Now;
@@ -280,6 +325,18 @@ namespace BimChecker.AddinUi
                 var rules = RuleSetLoader.Load(RulesPath);
                 if (_geometry.Checked) rules = BuiltInRules.WithGeometry(rules);
                 var profile = ProfilePath is null ? new ProjectProfile(new JsonObject()) : ProjectProfile.Load(ProfilePath);
+                DocumentRegister? register = null;
+                if (RegisterPath is not null)
+                {
+                    SetStatus("Reading the MIDP export...");
+                    try { register = DocumentRegister.Load(RegisterPath, Setting(profile, "$profile.register.sheet"), Setting(profile, "$profile.register.keyColumn")); }
+                    catch (Exception ex)
+                    {
+                        AddinSettings.Log("MIDP: " + ex);
+                        MessageBox.Show(this, "The MIDP file could not be read, so the checks that need it will show as not checked:\n\n" + ex.Message,
+                            Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+                }
                 var parameters = RuleNeeds.ParameterNames(rules, profile);
                 var tolerances = GeometryTolerances.From(profile);
 
@@ -289,13 +346,16 @@ namespace BimChecker.AddinUi
                 var readSeconds = (DateTime.Now - started).TotalSeconds;
 
                 SetStatus("Checking...");
-                var runner = new CheckRunner(rules, profile, new CheckOptions { IncludeProposed = _proposed.Checked });
+                var runner = new CheckRunner(rules, profile, new CheckOptions { IncludeProposed = _proposed.Checked, Register = register });
+                _registerUsed = register;
+                _profileUsed = profile;
                 _report = runner.Run(model, ProfilePath is null ? null : Path.GetFileNameWithoutExtension(ProfilePath));
 
                 _session.Report = _report;
                 _session.ModelPath = _host.ModelPath;
                 _session.RulesPath = RulesPath;
                 _session.ProfilePath = ProfilePath;
+                _session.RegisterPath = RegisterPath;
                 RememberChoices();
 
                 FillResults();
@@ -320,6 +380,12 @@ namespace BimChecker.AddinUi
                 UpdateButtons();
             }
         }
+
+        private DocumentRegister? _registerUsed;
+        private ProjectProfile? _profileUsed;
+
+        private static string? Setting(ProjectProfile profile, string key) =>
+            profile.HasValue(key) ? profile.ResolveString(key) : null;
 
         private void SetStatus(string text)
         {
@@ -349,7 +415,8 @@ namespace BimChecker.AddinUi
             var r = _report;
             var score = r.Score is { } sc ? $"Score {sc:0.#}%   " : "";
             _summary.Text = $"{score}Pass {r.Count(ResultStatus.Pass)}   Fail {r.Count(ResultStatus.Fail)}   Review {r.Count(ResultStatus.Review)}   " +
-                            $"Not checked {r.Count(ResultStatus.NotChecked)}   Manual {r.Count(ResultStatus.Manual)}   Not applicable {r.Count(ResultStatus.NotApplicable)}";
+                            $"Not checked {r.Count(ResultStatus.NotChecked)}   Manual {r.Count(ResultStatus.Manual)}   Not applicable {r.Count(ResultStatus.NotApplicable)}" +
+                            (r.SkippedNote is { } skipped ? "   ·   " + skipped : "");
 
             foreach (var res in HtmlReport.Order(r.Results))
             {
@@ -379,13 +446,31 @@ namespace BimChecker.AddinUi
             }
             _findings.ClearSelection();
 
+            ShowDetail();
+            UpdateButtons();
+        }
+
+        /// <summary>
+        /// The box at the bottom right. With one finding selected: that finding explained (why it is flagged, what is
+        /// expected, why this fix, other options), then the rule. With none: the rule's outcome and expectation.
+        /// </summary>
+        private void ShowDetail()
+        {
+            var res = SelectedResult;
+            if (res is null) { _detail.Text = ""; return; }
             var rule = res.Rule;
-            var lines = new List<string>
+            var lines = new List<string>();
+            var picked = _findings.SelectedRows.Cast<DataGridViewRow>().Select(r => r.Tag).OfType<Finding>().ToList();
+            if (picked.Count == 1 && picked[0].Explanation is { Count: > 0 } why)
             {
-                rule.Id + "  " + rule.Title,
-                "",
-                "Outcome: " + res.Message,
-            };
+                lines.AddRange(why);
+                lines.Add("");
+                lines.Add("────────");
+                lines.Add("");
+            }
+            lines.Add(rule.Id + "  " + rule.Title);
+            lines.Add("");
+            lines.Add("Outcome: " + res.Message);
             if (!string.IsNullOrEmpty(res.Expected)) { lines.Add(""); lines.Add("Expected: " + res.Expected); }
             if (!string.IsNullOrEmpty(res.FixInstruction)) { lines.Add(""); lines.Add("How to fix: " + res.FixInstruction); }
             if (res.FailCount > res.Findings.Count && res.Findings.Count > 0) { lines.Add(""); lines.Add($"Showing the first {res.Findings.Count} of {res.FailCount}."); }
@@ -393,8 +478,9 @@ namespace BimChecker.AddinUi
             lines.Add($"Source: {rule.Source.Checklist}{(rule.Source.Ref is null ? "" : " " + rule.Source.Ref)}");
             lines.Add(rule.Source.Text);
             if (rule.Status == RuleStatus.Proposed) { lines.Add(""); lines.Add("This rule is not yet approved in the review sheet."); }
+            if (picked.Count == 0 && res.Findings.Count > 0) { lines.Add(""); lines.Add("Click a line above to see why that item is flagged and why its fix was chosen."); }
             _detail.Text = string.Join(Environment.NewLine, lines);
-            UpdateButtons();
+            _detail.SelectionStart = 0; _detail.ScrollToCaret();
         }
 
         private void UpdateButtons()
@@ -402,6 +488,7 @@ namespace BimChecker.AddinUi
             _saveReport.Enabled = _report is not null;
             _saveData.Enabled = _report is not null;
             _export.Enabled = _report is not null;
+            _review.Enabled = _report is not null;
             _show.Enabled = SelectedResult?.Findings.Any(f => !string.IsNullOrEmpty(f.ElementId)) ?? false;
         }
 
@@ -523,6 +610,7 @@ namespace BimChecker.AddinUi
                         pkg.Pictures[f.ElementId!] = Convert.FromBase64String(img.Substring("data:image/png;base64,".Length));
                 if (RulesPath is not null && File.Exists(RulesPath)) pkg.RuleFiles[Path.GetFileName(RulesPath)] = File.ReadAllText(RulesPath);
                 if (ProfilePath is not null && File.Exists(ProfilePath)) pkg.RuleFiles[Path.GetFileName(ProfilePath)] = File.ReadAllText(ProfilePath);
+                if (_registerUsed is not null) pkg.RuleFiles[ModelPackage.RegisterFileName] = _registerUsed.ToCsv();
                 pkg.Manifest.ReadBy = _host.ProductName;
                 pkg.Manifest.Platform = _host.Platform;
                 pkg.Manifest.ModelFile = _host.ModelName;
@@ -545,6 +633,71 @@ namespace BimChecker.AddinUi
                 AddinSettings.Log("Package: " + ex);
                 MessageBox.Show(this, "Could not save the package: " + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
+        }
+
+        /// <summary>
+        /// Saves the failed checks as review comments for an ACC review: ready-to-paste text, the splash screen picture
+        /// with each wrong field circled and its correct value, a findings file, and instructions for Claude in Chrome.
+        /// Nothing is posted anywhere.
+        /// </summary>
+        private void SaveReviewComments()
+        {
+            if (_report is null) return;
+            using var dlg = new SaveFileDialog
+            {
+                Filter = "Review comments (*.txt)|*.txt",
+                FileName = Safe(DefaultName("review comments")),
+                InitialDirectory = ReportFolder(),
+            };
+            if (dlg.ShowDialog(this) != DialogResult.OK) return;
+            Cursor = Cursors.WaitCursor;
+            try
+            {
+                var basePath = Path.Combine(Path.GetDirectoryName(dlg.FileName) ?? "", Path.GetFileNameWithoutExtension(dlg.FileName));
+                var row = _registerUsed?.Find(_report.Model.FileName);
+                var docNumber = row is null ? null : row[_registerUsed!.KeyColumn];
+                var registerName = _profileUsed?.HasValue("$profile.register.name") == true ? _profileUsed.ResolveString("$profile.register.name") : (_registerUsed is null ? null : "register");
+                var rc = ReviewComments.From(_report, _profileUsed, docNumber, registerName);
+
+                // Pictures of the title blocks with problems: the plain picture and one with the markups drawn on it.
+                var ids = rc.Comments.Where(c => c.Markup is not null && !string.IsNullOrEmpty(c.ElementId)).Select(c => c.ElementId!).Distinct().ToList();
+                if (ids.Count > 0)
+                {
+                    SetStatus("Making the splash screen picture...");
+                    var pictures = _host.Snapshots(ids, SetStatus);
+                    int k = 0;
+                    foreach (var id in ids)
+                    {
+                        if (!pictures.TryGetValue(id, out var png) || png.Length == 0) continue;
+                        var el = _report.Model.Elements.FirstOrDefault(e => e.Id == id);
+                        var name = el?.Get("Layout") ?? el?.Get("SheetName") ?? el?.Name ?? "sheet";
+                        var suffix = ids.Count > 1 ? $" {++k}" : "";
+                        var plain = $"{basePath} - {Safe(name)}{suffix}.png";
+                        var marked = $"{basePath} - {Safe(name)}{suffix} marked up.png";
+                        File.WriteAllBytes(plain, png);
+                        File.WriteAllBytes(marked, MarkupPicture.Draw(png, rc.Comments.Where(c => c.ElementId == id)));
+                        rc.Sheets[id] = new ReviewSheet { Name = name, Image = Path.GetFileName(plain), MarkedUpImage = Path.GetFileName(marked) };
+                    }
+                }
+
+                var txt = basePath + ".txt";
+                var json = basePath + ".json";
+                var md = basePath + " - for Claude in Chrome.md";
+                var utf8 = new System.Text.UTF8Encoding(true);
+                File.WriteAllText(txt, rc.ToText(), utf8);
+                File.WriteAllText(json, rc.ToJson(), new System.Text.UTF8Encoding(false));
+                File.WriteAllText(md, rc.AgentInstructions(Path.GetFileName(json), Path.GetFileName(txt)), new System.Text.UTF8Encoding(false));
+                try { Clipboard.SetText(rc.ToText()); } catch (Exception) { }
+                SetStatus($"{rc.Comments.Count} review comment(s) saved and copied to the clipboard: {txt}");
+                AddinSettings.Log($"Review comments | {_host.ModelName} | {rc.Comments.Count} | {txt}");
+                Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + txt + "\"") { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                AddinSettings.Log("Review comments: " + ex);
+                MessageBox.Show(this, "Could not save the review comments: " + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally { Cursor = Cursors.Default; }
         }
 
         private string ReportFolder()

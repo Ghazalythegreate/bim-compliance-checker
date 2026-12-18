@@ -47,6 +47,7 @@ In template specs, naming items check the template's naming formats: `target.kin
 | `document_value` | `property`, `expected` or `pattern` | Units, coordinate system, file name, `FileSizeMb` `<= $profile.limits.fileSizeMb` |
 | `collection_contains` | `collection`, `values` | Template has the required pipe styles |
 | `collection_max_count` | `collection`, `max` | Fewer than 50 warnings, no views off sheets |
+| `field_match` | `target`, `property` or `properties`, `expected`, `values` | Splash screen model number = MIDP number + stage ending |
 
 `target` is `{ "kind": "Pipe", "category": null, "where": { "NetworkName": "*Storm*" } }`.
 
@@ -86,3 +87,21 @@ A client checklist often covers more than a project delivers. The project profil
 
 `bimcheck scope` writes an Excel tick sheet (BIM uses + every rule); `bimcheck scope-apply` saves it into the profile.
 Only ticks you change, or rows where you type a reason, become per-rule overrides.
+
+## Register checks (`field_match`)
+
+Compares what a title block or splash screen shows with the project's deliverables register (the MIDP Manager
+Excel export), loaded in the checker window or with `bimcheck check ... --register midp.xlsx`.
+
+- The model's row is found by file name = the register's key column (`$profile.register.keyColumn`, default `Number`).
+  A local copy (`<number>_user`) still finds its row.
+- `property` names the field. A profile list (`$profile.splashScreen.fields.modelNumber`) gives alternative names;
+  case, spaces and punctuation in names are ignored. When none is found, the result lists the fields it did find.
+- `expected` is a template: `{Column}` from the register row, `{doc:SoftwareVersion}` from the model,
+  `{Column|$profile.table}` looked up in a profile table (`{"DCP2": "-2"}`). A value missing from the table goes to Review.
+- `values`: allowed values (e.g. `$profile.software.civil3d`), checked as well as `expected`.
+- No `expected` and no `values`: the fields in `properties` must be filled in (`Name.*` matches every field starting with Name).
+- No `property`: the model must be listed in the register.
+- Values are compared ignoring case and spaces; a label in front (`PKG. B1_SB1_HYW_002`) is allowed.
+- `RevisionTable.LatestRev` and `RevisionTable.LatestRow.<column>` come from numbered fields (REV1, DATE1...):
+  the latest row is the highest revision code.

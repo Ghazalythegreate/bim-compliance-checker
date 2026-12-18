@@ -40,5 +40,6 @@ namespace BimChecker.AddinUi
         public string? ModelPath { get; set; }
         public string? RulesPath { get; set; }
         public string? ProfilePath { get; set; }
+        public string? RegisterPath { get; set; }
     }
 }

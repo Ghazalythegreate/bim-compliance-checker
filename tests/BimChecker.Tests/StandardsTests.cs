@@ -292,7 +292,7 @@ public class QcStageTests
         Assert.Contains("$profile.naming.drawingFile", RuleSetLoader.ProfileReferences(rule));
         var text = RuleDescriber.Describe(rule.Check);
         Assert.Contains("empty (not set)", text);
-        Assert.Contains("Only for files where ModelKind matches ^2D$", text);
+        Assert.Contains("Only for files where the model kind is 2D and the file name follows the project's drawing file naming convention.", text);
     }
 }
 

@@ -92,7 +92,7 @@ public sealed class RunChecksTool : AgentTool
         var (profilePath, profile) = ResolveProfile(ctx, pkg, Str(input, "profile"), rulesPath);
         if (Bool(input, "include_geometry", true)) rules = BuiltInRules.WithGeometry(rules);
 
-        var runner = new CheckRunner(rules, profile, new CheckOptions { IncludeProposed = Bool(input, "include_proposed", true) });
+        var runner = new CheckRunner(rules, profile, new CheckOptions { IncludeProposed = Bool(input, "include_proposed", true), Register = Register(pkg, profile) });
         var report = runner.Run(pkg.Model, profilePath is null ? null : Path.GetFileNameWithoutExtension(profilePath));
         ctx.Checks[path] = new CheckRun(path, rulesPath, profilePath, report);
 
@@ -114,6 +114,7 @@ public sealed class RunChecksTool : AgentTool
             profile = profilePath is null ? null : Path.GetFileName(profilePath),
             score = report.Score,
             counts = Enum.GetValues<ResultStatus>().ToDictionary(s => s.ToString(), report.Count),
+            skipped = report.SkippedNote,
             results = rows,
             couldNotRead = pkg.Model.ReadNotes,
         }));
@@ -136,6 +137,15 @@ public sealed class RunChecksTool : AgentTool
         }
         var all = ctx.Workspace.List(Workspace.Area.Rules).Where(f => f.Name.EndsWith(".rules.json", StringComparison.OrdinalIgnoreCase)).Select(f => f.Name).ToList();
         throw new AgentToolException($"Which rule set? None was chosen on the work PC. Rule sets available: {(all.Count == 0 ? "(none yet)" : string.Join(", ", all))}.");
+    }
+
+    /// <summary>The MIDP / register the work PC used (saved in the package as CSV), for the splash screen checks.</summary>
+    internal static BimChecker.Core.Registers.DocumentRegister? Register(ModelPackage pkg, ProjectProfile profile)
+    {
+        if (!pkg.RuleFiles.TryGetValue(ModelPackage.RegisterFileName, out var csv)) return null;
+        var key = profile.HasValue("$profile.register.keyColumn") ? profile.ResolveString("$profile.register.keyColumn") : null;
+        try { return BimChecker.Core.Registers.DocumentRegister.FromCsv(csv, "MIDP (from the package)", key); }
+        catch (Exception) { return null; }
     }
 
     internal static (string? Path, ProjectProfile Profile) ResolveProfile(AgentContext ctx, ModelPackage pkg, string? name, string rulesPath)
@@ -334,8 +344,8 @@ public sealed class ComparePackagesTool : AgentTool
         var (rulesPath, rules) = RunChecksTool.ResolveRules(ctx, newPkg, Str(input, "rule_set"));
         var (profilePath, profile) = RunChecksTool.ResolveProfile(ctx, newPkg, Str(input, "profile"), rulesPath);
         rules = BuiltInRules.WithGeometry(rules);
-        var oldRep = new CheckRunner(rules, profile, new CheckOptions { IncludeProposed = true }).Run(oldPkg.Model);
-        var newRep = new CheckRunner(rules, profile, new CheckOptions { IncludeProposed = true }).Run(newPkg.Model);
+        var oldRep = new CheckRunner(rules, profile, new CheckOptions { IncludeProposed = true, Register = RunChecksTool.Register(oldPkg, profile) }).Run(oldPkg.Model);
+        var newRep = new CheckRunner(rules, profile, new CheckOptions { IncludeProposed = true, Register = RunChecksTool.Register(newPkg, profile) }).Run(newPkg.Model);
         ctx.Checks[newPath] = new CheckRun(newPath, rulesPath, profilePath, newRep);
 
         static string Key(Finding f) => $"{f.ElementId}|{f.Problem}";

@@ -68,6 +68,7 @@ namespace BimChecker.Civil3D
             Step(m, "drawing settings", () => ReadDocument(m, civil), progress);
             Step(m, "layers and layouts", () => ReadLayersAndLayouts(m, tr), progress);
             Step(m, "drawing properties", () => ReadDrawingProperties(m), progress);
+            Step(m, "title blocks on layouts", () => ReadTitleBlocks(m, tr), progress);
             Step(m, "surfaces, alignments and corridors", () => ReadCivilObjects(ctx, civil), progress);
             Step(m, "pipe networks", () => ReadGravityNetworks(ctx, civil), progress);
             Step(m, "pressure networks", () => ReadPressureNetworks(ctx, civil), progress);
@@ -109,6 +110,20 @@ namespace BimChecker.Civil3D
             var zone = civil.Settings.DrawingSettings.UnitZoneSettings;
             d["LengthUnit"] = zone.DrawingUnits.ToString();
             d["CoordinateSystem"] = zone.CoordinateSystemCode ?? "";
+            if (!string.IsNullOrEmpty(zone.CoordinateSystemCode))
+            {
+                // The definition behind the code (Drawing Settings > Units and Zone), so the check can compare
+                // datum, projection, zone and units with the BEP instead of matching the code text.
+                try
+                {
+                    var cs = Autodesk.Civil.Settings.SettingsUnitZone.GetCoordinateSystemByCode(zone.CoordinateSystemCode);
+                    d["CoordinateSystemDescription"] = cs.Description ?? "";
+                    d["CoordinateSystemDatum"] = cs.Datum ?? "";
+                    d["CoordinateSystemProjection"] = cs.Projection ?? "";
+                    d["CoordinateSystemUnit"] = cs.Unit.ToString();
+                }
+                catch (Exception ex) { m.ReadNotes.Add("Coordinate system definition: " + ex.Message); }
+            }
             d["Insunits"] = Db.Insunits.ToString();
         }
 
@@ -127,6 +142,7 @@ namespace BimChecker.Civil3D
                 e.Props["Color"] = l.Color.ColorNameForDisplay;
                 m.Elements.Add(e);
             }
+            CountLayerUse(m, tr);
             var layouts = m.Collection("layouts");
             var dict = (DBDictionary)tr.GetObject(db.LayoutDictionaryId, OpenMode.ForRead);
             foreach (DBDictionaryEntry entry in dict)
@@ -135,6 +151,170 @@ namespace BimChecker.Civil3D
                 if (lay.ModelType) continue;
                 layouts.Add(new SnapshotItem { Name = lay.LayoutName, Id = Id(entry.Value) });
             }
+        }
+
+        /// <summary>
+        /// For each layer: how many objects sit on it (model space, layouts and block definitions) and whether
+        /// AutoCAD could purge it (nothing uses it, styles included). Lets a "layer not allowed" finding say
+        /// "purge it" or "move its N objects". Read-only: Purge only filters the list, it deletes nothing.
+        /// </summary>
+        private void CountLayerUse(ModelSnapshot m, Transaction tr)
+        {
+            try
+            {
+                var counts = new Dictionary<ObjectId, int>();
+                var types = new Dictionary<ObjectId, Dictionary<string, int>>();
+                var bt = (BlockTable)tr.GetObject(Db.BlockTableId, OpenMode.ForRead);
+                foreach (ObjectId btrId in bt)
+                {
+                    var btr = (BlockTableRecord)tr.GetObject(btrId, OpenMode.ForRead);
+                    if (btr.IsFromExternalReference || btr.IsDependent) continue;
+                    foreach (ObjectId id in btr)
+                    {
+                        if (tr.GetObject(id, OpenMode.ForRead, false, true) is not AcEntity ent) continue;
+                        counts[ent.LayerId] = counts.TryGetValue(ent.LayerId, out var n) ? n + 1 : 1;
+                        if (!types.TryGetValue(ent.LayerId, out var t)) types[ent.LayerId] = t = new Dictionary<string, int>();
+                        var tn = ent.GetType().Name;
+                        t[tn] = t.TryGetValue(tn, out var tc) ? tc + 1 : 1;
+                    }
+                }
+                var layers = (LayerTable)tr.GetObject(Db.LayerTableId, OpenMode.ForRead);
+                var all = new ObjectIdCollection();
+                foreach (ObjectId id in layers) all.Add(id);
+                Db.Purge(all);
+                var purgeable = new HashSet<string>(all.Cast<ObjectId>().Select(Id));
+                foreach (ObjectId id in layers)
+                {
+                    var e = m.Elements.FirstOrDefault(x => x.Kind == "Layer" && x.Id == Id(id));
+                    if (e is null) continue;
+                    e.Props["ObjectCount"] = (counts.TryGetValue(id, out var n) ? n : 0).ToString(Inv);
+                    e.Props["CanPurge"] = purgeable.Contains(e.Id) ? "true" : "false";
+                    if (types.TryGetValue(id, out var t)) e.Props["ObjectTypes"] = string.Join(";", t.OrderByDescending(kv => kv.Value).Take(8).Select(kv => kv.Key + ":" + kv.Value.ToString(Inv)));
+                }
+            }
+            catch (System.Exception ex) { m.ReadNotes.Add("Layer use: " + ex.Message); }
+            ReadPurgeable(m, tr);
+        }
+
+        /// <summary>
+        /// What AutoCAD's PURGE would remove: unused blocks, layers, linetypes, text styles and dimension styles
+        /// ("purgeable" collection). Read-only: Database.Purge only filters the list it is given.
+        /// </summary>
+        private void ReadPurgeable(ModelSnapshot m, Transaction tr)
+        {
+            var list = m.Collection("purgeable");
+            void Table(ObjectId tableId, string what)
+            {
+                try
+                {
+                    var table = (SymbolTable)tr.GetObject(tableId, OpenMode.ForRead);
+                    var ids = new ObjectIdCollection();
+                    foreach (ObjectId id in table)
+                    {
+                        var rec = (SymbolTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                        if (rec.IsDependent) continue;
+                        if (rec is BlockTableRecord b && (b.IsLayout || b.IsFromExternalReference || b.IsAnonymous)) continue;
+                        if (rec is LayerTableRecord && (rec.Name == "0" || rec.Name.Equals("Defpoints", StringComparison.OrdinalIgnoreCase))) continue;
+                        ids.Add(id);
+                    }
+                    Db.Purge(ids);
+                    foreach (ObjectId id in ids)
+                    {
+                        var rec = (SymbolTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                        list.Add(new SnapshotItem { Id = Id(id), Category = what, ElementName = rec.Name, Name = $"{what} '{rec.Name}' is not used.", Suggested = "Purge" });
+                    }
+                }
+                catch (System.Exception ex) { m.ReadNotes.Add($"Purgeable {what.ToLowerInvariant()}s: " + ex.Message); }
+            }
+            Table(Db.BlockTableId, "Block");
+            Table(Db.LayerTableId, "Layer");
+            Table(Db.LinetypeTableId, "Linetype");
+            Table(Db.TextStyleTableId, "Text style");
+            Table(Db.DimStyleTableId, "Dimension style");
+        }
+
+        /// <summary>
+        /// Blocks with attributes on paper space layouts (splash screen, title blocks): one "TitleBlock" element each,
+        /// with every attribute as a field (tag → text). "Container" is the layout name, so rules can pick the splash screen layout.
+        /// Also records the layout open now (CurrentLayout).
+        /// </summary>
+        private void ReadTitleBlocks(ModelSnapshot m, Transaction tr)
+        {
+            m.Collection("kinds.TitleBlock");
+            try { m.Document["CurrentLayout"] = LayoutManager.Current.CurrentLayout; }
+            catch (System.Exception ex) { m.ReadNotes.Add("Current layout: " + ex.Message); }
+
+            var dict = (DBDictionary)tr.GetObject(Db.LayoutDictionaryId, OpenMode.ForRead);
+            foreach (DBDictionaryEntry entry in dict)
+            {
+                var lay = (Layout)tr.GetObject(entry.Value, OpenMode.ForRead);
+                if (lay.ModelType) continue;
+                var space = (BlockTableRecord)tr.GetObject(lay.BlockTableRecordId, OpenMode.ForRead);
+                foreach (ObjectId id in space)
+                {
+                    if (!id.ObjectClass.IsDerivedFrom(Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference)))) continue;
+                    var br = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
+                    if (br.AttributeCollection.Count == 0) continue;
+                    var name = BlockName(br, tr);
+                    var e = new SnapshotElement { Id = Id(id), Kind = "TitleBlock", Category = "Title Blocks", Name = name };
+                    e.Props["Container"] = lay.LayoutName;
+                    e.Props["Layout"] = lay.LayoutName;
+                    e.Props["BlockName"] = name;
+                    Extents3d? outer = null;
+                    try { outer = br.GeometricExtents; } catch (System.Exception) { }
+                    foreach (ObjectId aid in br.AttributeCollection)
+                    {
+                        if (tr.GetObject(aid, OpenMode.ForRead) is not AttributeReference a || string.IsNullOrEmpty(a.Tag)) continue;
+                        var text = a.IsMTextAttribute ? a.MTextAttribute.Text : a.TextString;
+                        e.Props[a.Tag] = (text ?? "").Replace("\r", " ").Replace('\n', ' ').Trim();
+                        if (outer is { } o && Box(a, o) is { } box)
+                        {
+                            e.FieldBoxes ??= new Dictionary<string, FieldBox>(StringComparer.OrdinalIgnoreCase);
+                            e.FieldBoxes[a.Tag] = box;
+                        }
+                    }
+                    m.Elements.Add(e);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Where an attribute sits on its block, as fractions of the block's extents from the top-left corner.
+        /// An empty attribute has no extents: its insertion point gets a small box.
+        /// </summary>
+        private static FieldBox? Box(AttributeReference a, Extents3d block)
+        {
+            double w = block.MaxPoint.X - block.MinPoint.X, h = block.MaxPoint.Y - block.MinPoint.Y;
+            if (w <= 0 || h <= 0) return null;
+            double x0, y0, x1, y1;
+            try
+            {
+                var ex = a.GeometricExtents;
+                (x0, y0, x1, y1) = (ex.MinPoint.X, ex.MinPoint.Y, ex.MaxPoint.X, ex.MaxPoint.Y);
+            }
+            catch (System.Exception)
+            {
+                var p = a.Position;
+                var size = Math.Max(a.Height, h * 0.01);
+                (x0, y0, x1, y1) = (p.X, p.Y, p.X + size * 6, p.Y + size);
+            }
+            return new FieldBox
+            {
+                X = Math.Round((x0 - block.MinPoint.X) / w, 4),
+                Y = Math.Round((block.MaxPoint.Y - y1) / h, 4),
+                W = Math.Round((x1 - x0) / w, 4),
+                H = Math.Round((y1 - y0) / h, 4),
+            };
+        }
+
+        private static string BlockName(BlockReference br, Transaction tr)
+        {
+            try
+            {
+                var btrId = br.IsDynamicBlock ? br.DynamicBlockTableRecord : br.BlockTableRecord;
+                return ((BlockTableRecord)tr.GetObject(btrId, OpenMode.ForRead)).Name;
+            }
+            catch (System.Exception) { return br.Name; }
         }
 
         private void ReadDrawingProperties(ModelSnapshot m)
