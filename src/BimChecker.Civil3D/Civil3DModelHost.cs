@@ -110,6 +110,20 @@ namespace BimChecker.Civil3D
             var zone = civil.Settings.DrawingSettings.UnitZoneSettings;
             d["LengthUnit"] = zone.DrawingUnits.ToString();
             d["CoordinateSystem"] = zone.CoordinateSystemCode ?? "";
+            if (!string.IsNullOrEmpty(zone.CoordinateSystemCode))
+            {
+                // The definition behind the code (Drawing Settings > Units and Zone), so the check can compare
+                // datum, projection, zone and units with the BEP instead of matching the code text.
+                try
+                {
+                    var cs = Autodesk.Civil.Settings.SettingsUnitZone.GetCoordinateSystemByCode(zone.CoordinateSystemCode);
+                    d["CoordinateSystemDescription"] = cs.Description ?? "";
+                    d["CoordinateSystemDatum"] = cs.Datum ?? "";
+                    d["CoordinateSystemProjection"] = cs.Projection ?? "";
+                    d["CoordinateSystemUnit"] = cs.Unit.ToString();
+                }
+                catch (Exception ex) { m.ReadNotes.Add("Coordinate system definition: " + ex.Message); }
+            }
             d["Insunits"] = Db.Insunits.ToString();
         }
 

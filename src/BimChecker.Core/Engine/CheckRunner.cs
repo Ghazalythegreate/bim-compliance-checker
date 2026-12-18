@@ -180,19 +180,15 @@ public sealed class CheckRunner
             return;
         }
 
+        if (prop == "CoordinateSystem" && actual != "" && candidates.Count == 1 && CoordinateSystemParts.Parse(candidates[0]) is { Datum: not null } or { Zone: not null })
+        {
+            CompareCoordinateSystem(r, c, model, actual, candidates[0], expected.Trim());
+            return;
+        }
+
         ok = candidates.Any(e => SameValue(prop, actual, e));
         var shown = candidates.Count == 1 ? (candidates[0] == "" ? "empty (not set)" : candidates[0]) : string.Join(" or ", candidates);
-        if (ok && prop == "CoordinateSystem" && Utm(actual) is { } zone)
-        {
-            var datum = Regex.IsMatch(actual, @"UTM\s*84|WGS\s*-?\s*(19)?84", RegexOptions.IgnoreCase) ? "WGS 84, " : "";
-            var hemi = zone.EndsWith("N") ? "North" : "South";
-            var msg = $"Coordinate system is {actual} ({datum}UTM zone {zone.Substring(0, zone.Length - 1)} {hemi}), as required.";
-            var vertical = Regex.Match(string.Join(" ", candidates), @"vertical datum\s+([A-Za-z0-9 ]+)", RegexOptions.IgnoreCase);
-            if (vertical.Success)
-                msg += $" The vertical datum ({vertical.Groups[1].Value.Trim()}) is not stored in the Civil 3D zone setting, so check it by eye.";
-            Set(r, ResultStatus.Pass, msg);
-        }
-        else if (ok) Set(r, ResultStatus.Pass, $"{prop} is {(actual == "" ? "empty (not set)" : actual)}.");
+        if (ok) Set(r, ResultStatus.Pass, $"{prop} is {(actual == "" ? "empty (not set)" : actual)}.");
         else
         {
             var f = new Finding
@@ -345,6 +341,44 @@ public sealed class CheckRunner
         }
         if (checkedCount == 0 && targets.Count > 0) { Set(r, ResultStatus.NotChecked, $"No element has a '{prop}' value to check."); return; }
         Summarise(r, checkedCount, fails, mustBeIn ? $"items where {prop} is not an allowed value" : $"items where {prop} is not allowed");
+    }
+
+    /// <summary>
+    /// Coordinate system by its parts: the model's code and (Civil 3D) its definition are broken into datum,
+    /// projection, zone and units and compared with the same parts of the BEP value, part by part.
+    /// The vertical datum is not stored in the Civil 3D / Revit setting, so it is left for the reviewer.
+    /// </summary>
+    private void CompareCoordinateSystem(RuleResult r, CheckSpec c, ModelSnapshot model, string code, string expectedText, string expectedKey)
+    {
+        string? Doc(string k) => model.Document.TryGetValue(k, out var v) && !string.IsNullOrWhiteSpace(v) ? v : null;
+        var description = Doc("CoordinateSystemDescription");
+        var actual = CoordinateSystemParts.Parse(Doc("CoordinateSystemDatum"), Doc("CoordinateSystemProjection"), description, Doc("CoordinateSystemUnit"), code);
+        var wanted = CoordinateSystemParts.Parse(expectedText);
+        var rows = wanted.Compare(actual);
+
+        string bep = "the BEP";
+        if (ProjectProfile.IsReference(expectedKey) && _profile.Sources[ProjectProfile.Strip(expectedKey)] is JsonObject src)
+        {
+            var doc = src["document"]?.ToString();
+            var rev = src["revision"]?.ToString();
+            var loc = src["location"]?.ToString();
+            if (!string.IsNullOrEmpty(doc)) bep = doc + (string.IsNullOrEmpty(rev) ? "" : " rev " + rev) + (string.IsNullOrEmpty(loc) ? "" : ", " + loc);
+        }
+
+        var read = description is null ? $"{code} (read from the code only; the add-in could not read its definition)" : $"{code} ({description})";
+        var parts = string.Join(", ", rows.Select(x => x.Ok ? $"{x.Part} {x.Actual} matches" : $"{x.Part} is {x.Actual}, BEP says {x.Expected}"));
+        var vertical = wanted.VerticalDatum is { } vd
+            ? $" Vertical datum {vd}: not stored in the {(model.Platform.Equals("civil3D", StringComparison.OrdinalIgnoreCase) ? "Civil 3D zone setting" : "model's coordinate system")}, so check it by eye."
+            : "";
+        var message = $"Coordinate system is {read}. Compared with {bep}: {parts}.{vertical}";
+        var wrong = rows.Where(x => !x.Ok).ToList();
+        if (wrong.Count == 0) { Set(r, ResultStatus.Pass, message); return; }
+        var f = new Finding
+        {
+            Problem = "Coordinate system " + string.Join("; ", wrong.Select(x => $"{x.Part} is {x.Actual}, BEP says {x.Expected}")) + ".",
+            Found = code, Suggested = expectedText, FixType = r.Rule.Fix?.Type, FixProperty = c.Property,
+        };
+        Fail(r, f, 1, message);
     }
 
     /// <summary>The allowed value that differs from <paramref name="value"/> by one or two letters (a likely typo), or null.</summary>

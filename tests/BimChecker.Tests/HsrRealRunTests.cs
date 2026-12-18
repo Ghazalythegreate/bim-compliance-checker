@@ -80,7 +80,27 @@ public class HsrRealRunTests
     {
         var r = Run(Model(), "HSR-CHECKLIST-1.4.2")["HSR-CHECKLIST-1.4.2"];
         Assert.Equal(ResultStatus.Pass, r.Status);
-        Assert.Equal("Coordinate system is UTM84-40N (WGS 84, UTM zone 40 North), as required. The vertical datum (NAAD) is not stored in the Civil 3D zone setting, so check it by eye.", r.Message);
+        Assert.Contains("UTM84-40N (read from the code only", r.Message);
+        Assert.Contains("datum WGS84 matches, projection UTM matches, zone 40 North matches", r.Message);
+        Assert.Contains("P2426-AUH-GAM-PL-00004 rev AB", r.Message);
+        Assert.Contains("Vertical datum NAAD", r.Message);
+
+        // With the Civil 3D definition read, as in Drawing Settings > Units and Zone.
+        var m = Model();
+        m.Document["CoordinateSystemDescription"] = "UTM-WGS 1984 datum, Zone 40 North, Meter; Cent. Meridian 57d E";
+        m.Document["CoordinateSystemDatum"] = "WGS84"; m.Document["CoordinateSystemProjection"] = "UTM";
+        r = Run(m, "HSR-CHECKLIST-1.4.2")["HSR-CHECKLIST-1.4.2"];
+        Assert.Equal(ResultStatus.Pass, r.Status);
+        Assert.Contains("(UTM-WGS 1984 datum, Zone 40 North, Meter; Cent. Meridian 57d E)", r.Message);
+
+        // Wrong zone and datum are named part by part.
+        m.Document["CoordinateSystem"] = "UTM83-39N";
+        m.Document.Remove("CoordinateSystemDescription"); m.Document.Remove("CoordinateSystemDatum"); m.Document.Remove("CoordinateSystemProjection");
+        r = Run(m, "HSR-CHECKLIST-1.4.2")["HSR-CHECKLIST-1.4.2"];
+        Assert.Equal(ResultStatus.Fail, r.Status);
+        Assert.Equal("Coordinate system datum is NAD83, BEP says WGS84; zone is 39 North, BEP says 40 North.", r.Findings.Single().Problem);
+        Assert.Equal("WGS84", CoordinateSystemParts.Parse("EPSG:32640").Datum);
+        Assert.Equal(40, CoordinateSystemParts.Parse("WGS 84 / UTM zone 40N").Zone);
         Assert.Equal("40N", CheckRunner.Utm("UTM-WGS84 Zone 40 North (vertical datum NAAD)"));
         Assert.Equal("40N", CheckRunner.Utm("WGS 84 / UTM zone 40N"));
     }
