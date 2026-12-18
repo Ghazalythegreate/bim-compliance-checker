@@ -113,6 +113,16 @@ public sealed record CheckSpec
     /// </summary>
     public Dictionary<string, string>? DocumentWhere { get; init; }
     public double? Max { get; init; }
+
+    /// <summary>
+    /// property_pattern only: names that fail the pattern but match this regex are not failed; they are listed for the
+    /// team to accept or reject (status Review). E.g. Civil 3D's default profile names, which add the alignment name.
+    /// </summary>
+    public string? ReviewPattern { get; init; }
+    /// <summary>Suggested name for a ReviewPattern match, built from its named groups: "{pre}_{rest}".</summary>
+    public string? ReviewSuggest { get; init; }
+    /// <summary>Plain note for a ReviewPattern match, shown as the finding's problem.</summary>
+    public string? ReviewNote { get; init; }
     /// <summary>Named collection for collection checks, e.g. "styles.pipe", "views.notOnSheets", "warnings".</summary>
     public string? Collection { get; init; }
 }

@@ -1,4 +1,4 @@
-BIM COMPLIANCE CHECKER - TEST VERSION 5 (work PC add-ins)
+BIM COMPLIANCE CHECKER - TEST VERSION 6 (work PC add-ins)
 =========================================================
 
 What it does

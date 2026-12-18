@@ -216,11 +216,27 @@ public sealed class CheckRunner
             return;
         }
         targets = withProp;
-        int fails = 0;
+        int fails = 0, reviews = 0;
+        var reviewRegex = c.ReviewPattern is { Length: > 0 } rp ? new Regex(rp, RegexOptions.None, TimeSpan.FromSeconds(2)) : null;
         foreach (var e in targets)
         {
             var value = e.Get(prop) ?? "";
             if (regex.IsMatch(value)) continue;
+            if (reviewRegex?.Match(value) is { Success: true } rm)
+            {
+                reviews++;
+                if (r.Findings.Count >= _options.MaxFindingsPerRule) continue;
+                var rf = NewFinding(e, rule);
+                rf.Found = value; rf.FixProperty = prop; rf.ForReview = true;
+                rf.Problem = "For the team to decide: " + (c.ReviewNote ?? $"'{value}' does not follow the convention.");
+                if (c.ReviewSuggest is { } tpl)
+                {
+                    var sug = Regex.Replace(tpl, @"\{(\w+)\}", g => rm.Groups[g.Groups[1].Value].Value);
+                    if (regex.IsMatch(sug)) rf.Suggested = sug;
+                }
+                r.Findings.Add(rf);
+                continue;
+            }
             fails++;
             if (r.Findings.Count >= _options.MaxFindingsPerRule) continue;
             var f = NewFinding(e, rule);
@@ -231,6 +247,12 @@ public sealed class CheckRunner
             r.Findings.Add(f);
         }
         Summarise(r, targets.Count, fails, $"{Plural(c.Target?.Kind ?? "element")} where {prop} does not follow the convention");
+        if (reviews > 0)
+        {
+            var note = $"{reviews} name{(reviews == 1 ? "" : "s")} for the team to accept or reject.";
+            if (fails == 0) Set(r, ResultStatus.Review, note);
+            else r.Message += " Also " + note;
+        }
     }
 
     private void PropertyRequired(RuleResult r, Rule rule, CheckSpec c, ModelSnapshot model)
@@ -794,7 +816,8 @@ public sealed class CheckRunner
         {
             var d = scheme.Diagnose(value, _standards);
             if (d.Problems.Count > 0) f.Problem += " " + string.Join(" ", d.Problems);
-            if (!string.IsNullOrEmpty(d.SuggestedName) && d.SuggestedName != value) f.Suggested = d.SuggestedName;
+            // A suggestion with gaps (<D>, <S>...) is a guess, not a name: leave it out rather than mislead.
+            if (!string.IsNullOrEmpty(d.SuggestedName) && d.SuggestedName != value && d.SuggestedName!.IndexOf('<') < 0) f.Suggested = d.SuggestedName;
             return;
         }
         if (fix?.Template is { } t)

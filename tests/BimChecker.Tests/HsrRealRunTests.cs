@@ -58,6 +58,24 @@ public class HsrRealRunTests
     }
 
     [Fact]
+    public void Profiles_named_with_their_alignment_are_for_the_team_to_decide()
+    {
+        var m = new ModelSnapshot { Platform = "civil3D", FileName = "x" };
+        foreach (var (n, i) in new[] { "JCB_TRN_V_PR-JCB_TRN_M_PR_R_1B1_203", "JCB_TRN_PV_PR-JCB_TRN_M_PR_JN_1B1_205 (1)", "JCB_TRN_V_PR-JCB_TRN_FR_PR_R_1B1_201 (74)", "JCB_TRN_M_PR_R_1B1_203" }.Select((n, i) => (n, i)))
+            m.Elements.Add(new SnapshotElement { Id = i.ToString(), Kind = "Civil3DObject", Name = n, Props = { ["Name"] = n } });
+        var r = Run(m, "HSR-CHECKLIST-1.7.5-NAME")["HSR-CHECKLIST-1.7.5-NAME"];
+        Assert.Equal(ResultStatus.Review, r.Status);
+        Assert.All(r.Findings, f => Assert.True(f.ForReview));
+        Assert.Equal(new[] { "JCB_TRN_V_PR_R_1B1_203", "JCB_TRN_PV_PR_JN_1B1_205", "JCB_TRN_V_PR_R_1B1_201" }, r.Findings.Select(f => f.Suggested));
+        Assert.Contains("team", r.Findings[0].Problem);
+
+        m.Elements.Add(new SnapshotElement { Id = "9", Kind = "Civil3DObject", Name = "Rail Embankment", Props = { ["Name"] = "Rail Embankment" } });
+        r = Run(m, "HSR-CHECKLIST-1.7.5-NAME")["HSR-CHECKLIST-1.7.5-NAME"];
+        Assert.Equal(ResultStatus.Fail, r.Status);
+        Assert.Contains("3 names for the team", r.Message);
+    }
+
+    [Fact]
     public void UTM84_40N_is_the_project_coordinate_system()
     {
         Assert.Equal(ResultStatus.Pass, Run(Model(), "HSR-CHECKLIST-1.4.2")["HSR-CHECKLIST-1.4.2"].Status);

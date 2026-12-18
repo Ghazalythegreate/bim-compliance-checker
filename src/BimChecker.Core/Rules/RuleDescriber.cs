@@ -61,7 +61,7 @@ public static class RuleDescriber
     private static string DescribeTarget(Selector? s)
     {
         if (s is null) return "All elements";
-        if (s.Where is { } w && w.Values.Any(v => v.Contains("splash", StringComparison.OrdinalIgnoreCase))) return "Splash screen";
+        if (s.Where is { } w && w.Values.Any(v => v.IndexOf("splash", StringComparison.OrdinalIgnoreCase) >= 0)) return "Splash screen";
         var kind = s.Kind is null ? "Elements" : KindWords(s.Kind);
         return s.Category is null ? kind : $"{kind} in {s.Category}";
     }
@@ -96,7 +96,7 @@ public static class RuleDescriber
             return cmp.Groups[1].Value switch { "<=" => "at most ", ">=" => "at least ", "<" => "less than ", ">" => "more than ", _ => "" } + Friendly(cmp.Groups[2].Value);
         if (v.StartsWith("$profile.", StringComparison.Ordinal))
         {
-            var key = v["$profile.".Length..];
+            var key = v.Substring("$profile.".Length);
             return key switch
             {
                 "naming.layer" => "the project's layer naming convention",
@@ -125,9 +125,9 @@ public static class RuleDescriber
             var inner = m.Groups[1].Value;
             var bar = inner.IndexOf('|');
             if (inner.StartsWith("doc:", StringComparison.OrdinalIgnoreCase))
-                parts.Add("the model's " + Words(inner[4..]));
+                parts.Add("the model's " + Words(inner.Substring(4)));
             else if (bar > 0)
-                parts.Add($"the {Words(inner[(bar + 1)..].Split('.').Last())} for the MIDP '{inner[..bar]}'");
+                parts.Add($"the {Words(inner.Substring(bar + 1).Split('.').Last())} for the MIDP '{inner.Substring(0, bar)}'");
             else
                 parts.Add($"the MIDP '{inner}'");
         }
@@ -151,7 +151,7 @@ public static class RuleDescriber
     {
         if (p.StartsWith("RevisionTable.LatestRow.", StringComparison.Ordinal))
         {
-            var col = p["RevisionTable.LatestRow.".Length..];
+            var col = p.Substring("RevisionTable.LatestRow.".Length);
             return col == "*" ? "every cell of the latest revision row" : $"the latest revision row's {col}";
         }
         if (p == "RevisionTable.LatestRev") return "latest revision in the revision table";
@@ -162,12 +162,12 @@ public static class RuleDescriber
     private static string Join(IEnumerable<string> items, string last = "and")
     {
         var l = items.ToList();
-        return l.Count <= 1 ? string.Concat(l) : string.Join(", ", l.Take(l.Count - 1)) + $" {last} " + l[^1];
+        return l.Count <= 1 ? string.Concat(l) : string.Join(", ", l.Take(l.Count - 1)) + $" {last} " + l[l.Count - 1];
     }
 
     /// <summary>"softwareVersion" → "software version", "CoordinateSystem" → "coordinate system".</summary>
     internal static string Words(string s) =>
         Regex.Replace(s.Replace('_', ' '), "(?<=[a-z0-9])(?=[A-Z])", " ").ToLowerInvariant().Trim();
 
-    private static string Cap(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
+    private static string Cap(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
 }

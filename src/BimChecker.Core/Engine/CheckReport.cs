@@ -39,6 +39,8 @@ public sealed class Finding
     public string? Image { get; set; }
     /// <summary>Where the wrong field is on the element's picture / sheet (title block checks), for markups.</summary>
     public FieldBox? Box { get; set; }
+    /// <summary>Not a failure: listed for the team to accept or reject.</summary>
+    public bool ForReview { get; set; }
 }
 
 public sealed class RuleResult
