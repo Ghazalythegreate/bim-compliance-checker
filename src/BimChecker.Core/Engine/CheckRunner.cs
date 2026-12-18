@@ -182,7 +182,17 @@ public sealed class CheckRunner
 
         ok = candidates.Any(e => SameValue(prop, actual, e));
         var shown = candidates.Count == 1 ? (candidates[0] == "" ? "empty (not set)" : candidates[0]) : string.Join(" or ", candidates);
-        if (ok) Set(r, ResultStatus.Pass, $"{prop} is {(actual == "" ? "empty (not set)" : actual)}.");
+        if (ok && prop == "CoordinateSystem" && Utm(actual) is { } zone)
+        {
+            var datum = Regex.IsMatch(actual, @"UTM\s*84|WGS\s*-?\s*(19)?84", RegexOptions.IgnoreCase) ? "WGS 84, " : "";
+            var hemi = zone.EndsWith("N") ? "North" : "South";
+            var msg = $"Coordinate system is {actual} ({datum}UTM zone {zone.Substring(0, zone.Length - 1)} {hemi}), as required.";
+            var vertical = Regex.Match(string.Join(" ", candidates), @"vertical datum\s+([A-Za-z0-9 ]+)", RegexOptions.IgnoreCase);
+            if (vertical.Success)
+                msg += $" The vertical datum ({vertical.Groups[1].Value.Trim()}) is not stored in the Civil 3D zone setting, so check it by eye.";
+            Set(r, ResultStatus.Pass, msg);
+        }
+        else if (ok) Set(r, ResultStatus.Pass, $"{prop} is {(actual == "" ? "empty (not set)" : actual)}.");
         else
         {
             var f = new Finding
