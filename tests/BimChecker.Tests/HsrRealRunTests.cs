@@ -88,6 +88,76 @@ public class HsrRealRunTests
     }
 
     [Fact]
+    public void Uniclass_is_checked_on_alignments_and_physical_objects_and_suggested_from_the_LOIN_Matrix()
+    {
+        const string Id = "HSR-CHECKLIST-1.6.2-C3D";
+        var m = new ModelSnapshot { Platform = "civil3D", FileName = "x" };
+        m.Document["CustomPropertiesRead"] = "true";
+        int id = 1;
+        SnapshotElement Add(string kind, string name, string? ss = null, string? network = null)
+        {
+            var e = new SnapshotElement { Id = (id++).ToString("X"), Kind = kind, Name = name, Props = { ["Name"] = name } };
+            if (network is not null) e.Props["NetworkName"] = network;
+            if (ss is not null)
+            {
+                e.Props["Uniclass_2015_Ss_Code"] = ss; e.Props["Uniclass_2015_Ss_Title"] = "Team title";
+                e.Props["Uniclass_2015_Pr_Code"] = "Pr_99"; e.Props["Uniclass_2015_Pr_Title"] = "Team product";
+            }
+            m.Elements.Add(e);
+            return e;
+        }
+        Add("Alignment", "JCB_TRN_M_PR_R_1B1_201", "SL_80_35");
+        Add("Alignment", "JCB_TRN_M_PR_R_1B1_202", "SL_80_35");
+        Add("Profile", "JCB_TRN_V_PR_R_1B1_201");            // not checked: the codes sit on the alignment
+        Add("ProfileView", "JCB_TRN_PV_PR_R_1B1_201");       // not checked
+        Add("Site", "Site 1");                                // not checked
+        var surface = Add("Surface", "JCB_TRN_SU_EX_EGL_1B1_031");
+        var manhole = Add("Structure", "Structure - (4)", network: "JCB_DRA_N_PR_SW_1B1_001");
+        var alignment = Add("Alignment", "JCB_TRN_M_PR_R_1B1_203");
+        var unknown = Add("Alignment", "Rail alignment");
+
+        var r = Run(m, Id)[Id];
+        Assert.Equal(ResultStatus.Fail, r.Status);
+        Assert.Equal(6, r.CheckedCount);
+        Assert.Equal(new[] { surface.Id, manhole.Id, alignment.Id, unknown.Id }, r.Findings.Select(f => f.ElementId));
+        var f = r.Findings.ToDictionary(x => x.ElementId!);
+
+        Assert.Equal("Ss_15_10 Groundworks and earthworks systems; Pr_80_51_85_66 Precise levels", f[surface.Id].Suggested);
+        Assert.Contains(f[surface.Id].Explanation!, l => l.Contains("LOIN Matrix") && l.Contains("140"));
+        Assert.Equal("Ss_50_35_08_85 Surface water below-ground drainage pipeline systems; Pr_65_52_01_20 Concrete manhole base units", f[manhole.Id].Suggested);
+        Assert.Contains(f[manhole.Id].Explanation!, l => l.Contains("network name"));
+
+        // The LOIN Matrix row wins, but the reviewer is told what the team used on the other road alignments.
+        Assert.StartsWith("Ss_30_14_05", f[alignment.Id].Suggested);
+        Assert.Contains(f[alignment.Id].Explanation!, l => l.Contains("2 other alignments") && l.Contains("SL_80_35"));
+
+        // A name that says nothing: no suggestion.
+        Assert.Null(f[unknown.Id].Suggested);
+        Assert.Contains(f[unknown.Id].Explanation!, l => l.StartsWith("No suggestion"));
+    }
+
+    [Fact]
+    public void Uniclass_values_of_other_objects_are_suggested_when_the_LOIN_Matrix_has_no_row()
+    {
+        const string Id = "HSR-CHECKLIST-1.6.2-C3D";
+        var m = new ModelSnapshot { Platform = "civil3D", FileName = "x" };
+        m.Document["CustomPropertiesRead"] = "true";
+        foreach (var (n, i) in new[] { "JCB_TRN_C_PR_BR_1B1_001", "JCB_TRN_C_PR_BR_1B1_002", "JCB_TRN_C_PR_BR_1B1_003" }.Select((n, i) => (n, i)))
+        {
+            var e = new SnapshotElement { Id = i.ToString(), Kind = "Corridor", Name = n, Props = { ["Name"] = n } };
+            if (i < 2)
+            {
+                e.Props["Uniclass_2015_Ss_Code"] = "Ss_20_50_25"; e.Props["Uniclass_2015_Ss_Title"] = "Bridge deck systems";
+                e.Props["Uniclass_2015_Pr_Code"] = "Pr_20_85_14_16"; e.Props["Uniclass_2015_Pr_Title"] = "Concrete solid slabs";
+            }
+            m.Elements.Add(e);
+        }
+        var f = Assert.Single(Run(m, Id)[Id].Findings);
+        Assert.Equal("Ss_20_50_25 Bridge deck systems; Pr_20_85_14_16 Concrete solid slabs", f.Suggested);
+        Assert.Contains(f.Explanation!, l => l.Contains("2 other corridors") && l.Contains("already filled in"));
+    }
+
+    [Fact]
     public void Profiles_named_with_their_alignment_are_for_the_team_to_decide()
     {
         var m = new ModelSnapshot { Platform = "civil3D", FileName = "x" };

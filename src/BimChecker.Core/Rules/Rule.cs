@@ -78,6 +78,8 @@ public sealed record Selector
 {
     /// <summary>Element kind, e.g. "Pipe", "Structure", "PressureFitting", "FamilyInstance", "View", "Sheet", "Layer", "Alignment".</summary>
     public string? Kind { get; init; }
+    /// <summary>Several kinds: an element of any of them is checked, e.g. ["Surface", "Alignment", "Corridor"].</summary>
+    public List<string>? Kinds { get; init; }
     /// <summary>Revit category or Civil 3D object class filter, e.g. "Walls", "Pipe Networks".</summary>
     public string? Category { get; init; }
     /// <summary>Extra property equality filters, e.g. { "NetworkName": "Storm*" }. Values support * wildcards.</summary>
@@ -137,6 +139,11 @@ public sealed record FixSpec
     public string? Value { get; init; }
     /// <summary>Plain-language instruction shown to the reviewer.</summary>
     public string? Instruction { get; init; }
+    /// <summary>
+    /// property_required only: a profile table that suggests the missing values, e.g. "$profile.uniclass.civil3d"
+    /// (Uniclass Ss/Pr codes and titles by object kind and function code, from the LOIN Matrix).
+    /// </summary>
+    public string? SuggestFrom { get; init; }
     /// <summary>Capture a highlighted snapshot of failing elements as evidence.</summary>
     public bool Snapshot { get; init; }
 }

@@ -248,6 +248,7 @@ static int Check(string rulesPath, string modelJson, Dictionary<string, string> 
     foreach (var r in BimChecker.Core.Engine.HtmlReport.Order(report.Results))
         Console.WriteLine($"{BimChecker.Core.Engine.HtmlReport.Label(r.Status),-14} {r.Rule.Id,-24} {r.Message}");
     Console.WriteLine($"\nScore {report.Score?.ToString() ?? "-"}% · pass {report.Count(BimChecker.Core.Engine.ResultStatus.Pass)} · fail {report.Count(BimChecker.Core.Engine.ResultStatus.Fail)} · review {report.Count(BimChecker.Core.Engine.ResultStatus.Review)} · not checked {report.Count(BimChecker.Core.Engine.ResultStatus.NotChecked)} · manual {report.Count(BimChecker.Core.Engine.ResultStatus.Manual)} · n/a {report.Count(BimChecker.Core.Engine.ResultStatus.NotApplicable)}");
+    if (report.SkippedNote is { } skippedNote) Console.WriteLine(skippedNote);
     if (o.TryGetValue("review", out var reviewBase))
     {
         // Review comments for an ACC review: text to paste, findings file and instructions for a browser agent.

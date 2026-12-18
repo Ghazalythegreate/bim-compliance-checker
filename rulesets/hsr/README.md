@@ -42,3 +42,14 @@ General patterns (register checks, revision table) live in the shared engine (`f
 - **Explanation box:** clicking a finding shows why it is flagged, what is expected and why the fix was chosen.
 - Open, with defaults: logos are checked by eye; SPLASH-13 (C3D version) waits until Ghazaly says where the version is
   written; 1.7.10 file size waits for the DAIR limit.
+
+## Review of test version 7 (agreed with Ghazaly 2026-12-18)
+
+- **Other-platform checks are hidden.** Revit-only checks are left out of a Civil 3D run (and Civil 3D-only checks out
+  of a Revit run): not in the list, the counts or the score. One line says how many were skipped.
+- **Uniclass (1.6.2-C3D)** is checked on alignments, surfaces, corridors, pipe and pressure networks and their pipes and
+  structures. Profiles and profile views are not checked: the team puts the codes on the alignment itself.
+- **Uniclass suggestions** come from the LOIN Matrix (P2426-AUH-GAM-PL-00003 Appendix A), table `uniclass.civil3d` in
+  the profile, matched on object kind and the type and function codes of the object's name (or its network's name).
+  The explanation quotes the LOIN Matrix rows. When no row fits, the values the team already used on other objects of
+  the same kind and function are suggested, if they all agree. Otherwise nothing is suggested.

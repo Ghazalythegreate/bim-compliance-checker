@@ -1261,7 +1261,16 @@
       "check": {
         "type": "property_required",
         "target": {
-          "kind": "Civil3DObject"
+          "kinds": [
+            "Alignment",
+            "Surface",
+            "Corridor",
+            "PipeNetwork",
+            "Pipe",
+            "Structure",
+            "PressureNetwork",
+            "PressurePart"
+          ]
         },
         "properties": [
           "$profile.classification.parameters"
@@ -1270,10 +1279,11 @@
       "fix": {
         "type": "set_property",
         "instruction": "Attach the project property set and fill in the Uniclass codes and titles.",
+        "suggestFrom": "$profile.uniclass.civil3d",
         "snapshot": false
       },
-      "rationale": "Civil 3D version of 1.6.2 (agreed 2026-12-18). DAIEP 6.3.2 asks for Uniclass codes on all objects; in Civil 3D they live in property sets.",
-      "description": "Civil 3D: surfaces, corridors, alignments, pipe networks and other Civil 3D objects carry the Uniclass codes and titles (Ss and Pr) in their property sets."
+      "rationale": "Civil 3D version of 1.6.2 (agreed 2026-12-18). DAIEP 6.3.2 asks for Uniclass codes on all objects; in Civil 3D they live in property sets. Agreed in the review of test version 7: alignments and physical objects only; profiles and profile views are not checked, because the team puts the codes on the alignment itself. Missing codes are suggested from the LOIN Matrix (P2426-AUH-GAM-PL-00003 Appendix A).",
+      "description": "Civil 3D: alignments, surfaces, corridors, pipe and pressure networks and their pipes and structures carry the Uniclass codes and titles (Ss and Pr) in their property sets. Profiles and profile views are not checked (the codes sit on the alignment)."
     },
     {
       "id": "HSR-CHECKLIST-1.7.1",

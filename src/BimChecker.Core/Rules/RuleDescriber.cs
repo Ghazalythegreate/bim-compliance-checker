@@ -62,7 +62,9 @@ public static class RuleDescriber
     {
         if (s is null) return "All elements";
         if (s.Where is { } w && w.Values.Any(v => v.IndexOf("splash", StringComparison.OrdinalIgnoreCase) >= 0)) return "Splash screen";
-        var kind = s.Kind is null ? "Elements" : KindWords(s.Kind);
+        var kind = s.Kinds is { Count: > 0 } ks
+            ? string.Join(", ", ks.Select((k, i) => i == 0 ? KindWords(k) : KindWords(k).ToLowerInvariant()))
+            : s.Kind is null ? "Elements" : KindWords(s.Kind);
         return s.Category is null ? kind : $"{kind} in {s.Category}";
     }
 

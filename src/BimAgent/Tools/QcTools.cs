@@ -114,6 +114,7 @@ public sealed class RunChecksTool : AgentTool
             profile = profilePath is null ? null : Path.GetFileName(profilePath),
             score = report.Score,
             counts = Enum.GetValues<ResultStatus>().ToDictionary(s => s.ToString(), report.Count),
+            skipped = report.SkippedNote,
             results = rows,
             couldNotRead = pkg.Model.ReadNotes,
         }));

@@ -68,6 +68,13 @@ public sealed class CheckReport
     public DateTime RunAt { get; init; } = DateTime.Now;
     public bool IncludesProposedRules { get; init; }
     public List<RuleResult> Results { get; } = [];
+    /// <summary>Rules for the other platform (e.g. Revit-only rules on a Civil 3D drawing): not run, not listed, not scored.</summary>
+    public int SkippedOtherPlatform { get; set; }
+    /// <summary>"Revit" or "Civil 3D": the platform of the skipped rules.</summary>
+    public string? OtherPlatformName { get; set; }
+    /// <summary>One line for the report, e.g. "12 Revit-only checks skipped"; null when none were skipped.</summary>
+    public string? SkippedNote => SkippedOtherPlatform == 0 ? null
+        : $"{SkippedOtherPlatform} {OtherPlatformName}-only check{(SkippedOtherPlatform == 1 ? "" : "s")} skipped (this model is checked by the {(OtherPlatformName == "Revit" ? "Civil 3D" : "Revit")} versions).";
 
     public int Count(ResultStatus s) => Results.Count(r => r.Status == s);
 

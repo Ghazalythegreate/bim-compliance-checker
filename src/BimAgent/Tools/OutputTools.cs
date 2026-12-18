@@ -259,6 +259,7 @@ public static class QcReport
             ("Checked", report.RunAt.ToString("yyyy-MM-dd HH:mm")),
             ("Score", report.Score is { } s ? $"{s}%" : "-"),
             ("Result counts", string.Join(", ", Enum.GetValues<ResultStatus>().Select(st => $"{HtmlReport.Label(st)} {report.Count(st)}"))),
+            ("Skipped", report.SkippedNote ?? ""),
             ("Summary", summary),
         };
         for (int i = 0; i < rowsInfo.Length; i++) { info.Cell(i + 1, 1).Value = rowsInfo[i].Item1; info.Cell(i + 1, 2).Value = rowsInfo[i].Item2; }

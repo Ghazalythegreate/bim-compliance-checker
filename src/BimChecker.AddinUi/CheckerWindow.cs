@@ -415,7 +415,8 @@ namespace BimChecker.AddinUi
             var r = _report;
             var score = r.Score is { } sc ? $"Score {sc:0.#}%   " : "";
             _summary.Text = $"{score}Pass {r.Count(ResultStatus.Pass)}   Fail {r.Count(ResultStatus.Fail)}   Review {r.Count(ResultStatus.Review)}   " +
-                            $"Not checked {r.Count(ResultStatus.NotChecked)}   Manual {r.Count(ResultStatus.Manual)}   Not applicable {r.Count(ResultStatus.NotApplicable)}";
+                            $"Not checked {r.Count(ResultStatus.NotChecked)}   Manual {r.Count(ResultStatus.Manual)}   Not applicable {r.Count(ResultStatus.NotApplicable)}" +
+                            (r.SkippedNote is { } skipped ? "   ·   " + skipped : "");
 
             foreach (var res in HtmlReport.Order(r.Results))
             {

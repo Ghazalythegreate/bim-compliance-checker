@@ -2266,7 +2266,328 @@
     ],
     "pattern": "^(Ss|Pr|SL)_[0-9]{2}(_[0-9]{2}){1,3}$"
   },
+  "uniclass":{
+    "civil3d": {
+      "source": "LOIN Matrix (P2426-AUH-GAM-PL-00003 Appendix A, sheet LOIN Matrix)",
+      "note": "Matched in order on object kind, and on the type and function codes of the C3D Object Naming Convention R2 read from the object's name (or its network's name). The first matching row wins. Row numbers are the Excel rows of the LOIN Matrix sheet.",
+      "rows": [
+        {
+          "types": [
+            "EN"
+          ],
+          "ssCode": "Ss_37_16_90_28",
+          "ssTitle": "External underground service duct systems",
+          "row": "198 (Utility protection)"
+        },
+        {
+          "kinds": [
+            "Structure"
+          ],
+          "functions": [
+            "SW"
+          ],
+          "ssCode": "Ss_50_35_08_85",
+          "ssTitle": "Surface water below-ground drainage pipeline systems",
+          "prCode": "Pr_65_52_01_20",
+          "prTitle": "Concrete manhole base units",
+          "row": "159 (Surface Water Pipe); 164 (Concrete manhole base units)"
+        },
+        {
+          "functions": [
+            "SW"
+          ],
+          "ssCode": "Ss_50_35_08_85",
+          "ssTitle": "Surface water below-ground drainage pipeline systems",
+          "prCode": "Pr_65_52",
+          "prTitle": "Pipe, tube and fitting products",
+          "row": "159 (Surface Water Pipe); 163 (Pipe, tube and fitting products)"
+        },
+        {
+          "kinds": [
+            "Structure"
+          ],
+          "functions": [
+            "WW"
+          ],
+          "ssCode": "Ss_50_35_08_30",
+          "ssTitle": "Foul wastewater below-ground drainage pipeline systems",
+          "prCode": "Pr_65_52_01_20",
+          "prTitle": "Concrete manhole base units",
+          "row": "160 (Sewer Water Pipe); 164 (Concrete manhole base units)"
+        },
+        {
+          "functions": [
+            "WW"
+          ],
+          "ssCode": "Ss_50_35_08_30",
+          "ssTitle": "Foul wastewater below-ground drainage pipeline systems",
+          "prCode": "Pr_65_52",
+          "prTitle": "Pipe, tube and fitting products",
+          "row": "160 (Sewer Water Pipe); 163 (Pipe, tube and fitting products)"
+        },
+        {
+          "kinds": [
+            "Structure"
+          ],
+          "functions": [
+            "PW",
+            "PW-TRAN",
+            "PW-DIST"
+          ],
+          "ssCode": "Ss_55_70_95",
+          "ssTitle": "Water distribution network systems",
+          "prCode": "Pr_65_52_01_20",
+          "prTitle": "Concrete manhole base units",
+          "row": "190 (Wet Utility - Potable Water Network); 196 (Concrete manhole base units)"
+        },
+        {
+          "functions": [
+            "PW",
+            "PW-TRAN",
+            "PW-DIST"
+          ],
+          "ssCode": "Ss_55_70_95",
+          "ssTitle": "Water distribution network systems",
+          "prCode": "Pr_65_52_07_36",
+          "prTitle": "High-density polyethylene (HDPE) below-ground drainage pressure pipes and fittings",
+          "row": "190 (Wet Utility - Potable Water Network); 193 (High-density polyethylene (HDPE) below-ground drainage pressure pipes and fittings)"
+        },
+        {
+          "kinds": [
+            "Structure"
+          ],
+          "functions": [
+            "IR",
+            "IR-TRAN"
+          ],
+          "ssCode": "Ss_55_70_42",
+          "ssTitle": "Irrigation and aeration systems",
+          "prCode": "Pr_65_52_01_20",
+          "prTitle": "Concrete manhole base units",
+          "row": "192 (Wet Utility - Irrigation Water Network); 196 (Concrete manhole base units)"
+        },
+        {
+          "functions": [
+            "IR",
+            "IR-TRAN"
+          ],
+          "ssCode": "Ss_55_70_42",
+          "ssTitle": "Irrigation and aeration systems",
+          "prCode": "Pr_65_52_07_36",
+          "prTitle": "High-density polyethylene (HDPE) below-ground drainage pressure pipes and fittings",
+          "row": "192 (Wet Utility - Irrigation Water Network); 193 (High-density polyethylene (HDPE) below-ground drainage pressure pipes and fittings)"
+        },
+        {
+          "kinds": [
+            "Structure"
+          ],
+          "functions": [
+            "GS",
+            "GS-DOL",
+            "GS-ADN"
+          ],
+          "ssCode": "Ss_55_20_34",
+          "ssTitle": "Gas supply systems",
+          "prCode": "Pr_65_52_01_20",
+          "prTitle": "Concrete manhole base units",
+          "row": "191 (Wet Utility - Gas Network); 196 (Concrete manhole base units)"
+        },
+        {
+          "functions": [
+            "GS",
+            "GS-DOL",
+            "GS-ADN"
+          ],
+          "ssCode": "Ss_55_20_34",
+          "ssTitle": "Gas supply systems",
+          "prCode": "Pr_65_52_07_36",
+          "prTitle": "High-density polyethylene (HDPE) below-ground drainage pressure pipes and fittings",
+          "row": "191 (Wet Utility - Gas Network); 193 (High-density polyethylene (HDPE) below-ground drainage pressure pipes and fittings)"
+        },
+        {
+          "kinds": [
+            "Structure"
+          ],
+          "functions": [
+            "EL-TRAN"
+          ],
+          "ssCode": "Ss_70_30_35",
+          "ssTitle": "High-voltage systems",
+          "prCode": "Pr_65_52_01_20",
+          "prTitle": "Concrete manhole base units",
+          "row": "172 (Dry Utility High-voltage Network); 182 (Concrete manhole base units)"
+        },
+        {
+          "functions": [
+            "EL-TRAN"
+          ],
+          "ssCode": "Ss_70_30_35",
+          "ssTitle": "High-voltage systems",
+          "prCode": "Pr_65_70_36",
+          "prTitle": "High-voltage cables",
+          "row": "172 (Dry Utility High-voltage Network); 173 (High-voltage cables)"
+        },
+        {
+          "kinds": [
+            "Structure"
+          ],
+          "functions": [
+            "EL-DIST"
+          ],
+          "ssCode": "Ss_70_30_50",
+          "ssTitle": "Medium-voltage systems",
+          "prCode": "Pr_65_52_01_20",
+          "prTitle": "Concrete manhole base units",
+          "row": "175 (Dry Utility Medium-voltage Network); 182 (Concrete manhole base units)"
+        },
+        {
+          "functions": [
+            "EL-DIST"
+          ],
+          "ssCode": "Ss_70_30_50",
+          "ssTitle": "Medium-voltage systems",
+          "prCode": "Pr_65_70",
+          "prTitle": "Cables, conductors and fittings products",
+          "row": "175 (Dry Utility Medium-voltage Network); 180 (Cables, conductors and fittings products)"
+        },
+        {
+          "kinds": [
+            "Structure"
+          ],
+          "functions": [
+            "EL"
+          ],
+          "prCode": "Pr_65_52_01_20",
+          "prTitle": "Concrete manhole base units",
+          "row": "182 (Concrete manhole base units)"
+        },
+        {
+          "functions": [
+            "EL"
+          ],
+          "prCode": "Pr_65_70",
+          "prTitle": "Cables, conductors and fittings products",
+          "row": "180 (Cables, conductors and fittings products)"
+        },
+        {
+          "kinds": [
+            "Structure"
+          ],
+          "functions": [
+            "TL",
+            "TL-ETI",
+            "TL-DU",
+            "TL-DMT"
+          ],
+          "ssCode": "Ss_75_10_21",
+          "ssTitle": "Data distribution and telecommunications systems",
+          "prCode": "Pr_65_52_01_20",
+          "prTitle": "Concrete manhole base units",
+          "row": "184 (Dry Utility Telecom Network); 186 (Concrete manhole base units)"
+        },
+        {
+          "functions": [
+            "TL",
+            "TL-ETI",
+            "TL-DU",
+            "TL-DMT"
+          ],
+          "ssCode": "Ss_75_10_21",
+          "ssTitle": "Data distribution and telecommunications systems",
+          "prCode": "Pr_65_70_11_25",
+          "prTitle": "Duct banks",
+          "row": "184 (Dry Utility Telecom Network); 185 (Duct banks)"
+        },
+        {
+          "kinds": [
+            "Structure"
+          ],
+          "functions": [
+            "SL"
+          ],
+          "ssCode": "Ss_70_80_25_70",
+          "ssTitle": "Roadway lighting systems",
+          "prCode": "Pr_65_52_01_20",
+          "prTitle": "Concrete manhole base units",
+          "row": "152 (Roadway lighting systems); 155 (Concrete manhole base units)"
+        },
+        {
+          "functions": [
+            "SL"
+          ],
+          "ssCode": "Ss_70_80_25_70",
+          "ssTitle": "Roadway lighting systems",
+          "prCode": "Pr_70_70_48_73",
+          "prTitle": "Road and amenity lighting luminaires",
+          "row": "152 (Roadway lighting systems); 153 (Road and amenity lighting luminaires)"
+        },
+        {
+          "kinds": [
+            "Alignment",
+            "Corridor",
+            "Structure",
+            "Pipe",
+            "PipeNetwork"
+          ],
+          "functions": [
+            "CH"
+          ],
+          "ssCode": "Ss_50_70_80",
+          "ssTitle": "Storm water gravity drainage systems",
+          "prCode": "Pr_65_52_24",
+          "prTitle": "Drainage gullies and channels",
+          "row": "162 (Storm water gravity drainage systems); 166 (Drainage gullies and channels)"
+        },
+        {
+          "kinds": [
+            "Alignment",
+            "Corridor"
+          ],
+          "functions": [
+            "R",
+            "XL",
+            "XI",
+            "XR",
+            "JN",
+            "RBT",
+            "SR",
+            "RMP",
+            "CD",
+            "S"
+          ],
+          "ssCode": "Ss_30_14_05",
+          "ssTitle": "Asphalt road and paving systems",
+          "prCode": "Pr_35_31_05",
+          "prTitle": "Asphalt, bitumen and resin mixtures",
+          "row": "149 (Asphalt road and paving systems); 148 (Asphalt, bitumen and resin mixtures), under 142 Roads, Pavements & Kerb"
+        },
+        {
+          "kinds": [
+            "Surface"
+          ],
+          "functions": [
+            "EGL",
+            "FGL",
+            "G",
+            "SB",
+            "SFD",
+            "C"
+          ],
+          "ssCode": "Ss_15_10",
+          "ssTitle": "Groundworks and earthworks systems",
+          "prCode": "Pr_80_51_85_66",
+          "prTitle": "Precise levels",
+          "row": "140 (Cut and Fill); 138-139 (Site Levels, Formation Levels)"
+        }
+      ]
+    }
+  },
   "_sources": {
+    "uniclass.civil3d": {
+      "document": "P2426-AUH-GAM-PL-00003",
+      "location": "Appendix A LOIN Matrix, CIVIL Systems / Products rows 136-208",
+      "quote": "Uniclass Pr/Ss code and title apply to all elements, to object level where possible (LOI sheet)."
+    },
     "classification.parameters": {
       "document": "P2426-AUH-GAM-PL-00004",
       "revision": "AB",

@@ -33,6 +33,7 @@ public static class HtmlReport
         Tile("Manual", report.Count(ResultStatus.Manual).ToString(), "Manual");
         Tile("Not applicable", report.Count(ResultStatus.NotApplicable).ToString(), "NotApplicable");
         sb.Append("</div>");
+        if (report.SkippedNote is { } skipped) sb.Append("<div class=\"meta\">").Append(H(skipped)).Append("</div>");
 
         sb.Append("<table><tr><th>Rule</th><th>Status</th><th>Check</th><th>Result</th></tr>");
         foreach (var r in Order(report.Results))

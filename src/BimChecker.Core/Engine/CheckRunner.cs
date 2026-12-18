@@ -66,12 +66,9 @@ public sealed class CheckRunner
             if (rule.Status == RuleStatus.Proposed && !_options.IncludeProposed) continue;
             if (rule.Platform != Platform.Any && rule.Platform != platform)
             {
-                // Shown, not hidden: each platform has its own version of the check.
-                report.Results.Add(new RuleResult
-                {
-                    Rule = rule, Status = ResultStatus.NotApplicable, Expected = RuleDescriber.Describe(rule), FixInstruction = RuleDescriber.Describe(rule.Fix),
-                    Message = $"For {(rule.Platform == Platform.Revit ? "Revit" : "Civil 3D")} models only; this model is checked by the {(platform == Platform.Revit ? "Revit" : "Civil 3D")} version of the check.",
-                });
+                // Left out of the list, the counts and the score: each platform has its own version of the check.
+                report.SkippedOtherPlatform++;
+                report.OtherPlatformName = rule.Platform == Platform.Revit ? "Revit" : "Civil 3D";
                 continue;
             }
             report.Results.Add(RunRule(rule, model));
@@ -307,6 +304,10 @@ public sealed class CheckRunner
         if (targets is null) { Set(r, ResultStatus.NotChecked, why!); return; }
         if (CustomPropertiesUnread(model) && targets.Count > 0 && !targets.Any(e => props.Any(e.Props.ContainsKey)))
         { Set(r, ResultStatus.NotChecked, "The add-in does not read property sets / custom properties of these objects yet."); return; }
+        UniclassAdvisor? advisor = null;
+        if (rule.Fix?.SuggestFrom is { Length: > 0 } from && ProjectProfile.IsReference(from) && _profile.HasValue(from))
+            advisor = new UniclassAdvisor(_profile, from);
+        var filled = advisor is null ? [] : targets.Where(e => props.All(p => !string.IsNullOrWhiteSpace(e.Get(p)))).ToList();
         int fails = 0;
         foreach (var e in targets)
         {
@@ -321,9 +322,15 @@ public sealed class CheckRunner
             if (empty.Count > 0) parts.Add("empty: " + string.Join(", ", empty));
             f.Problem = string.Join("; ", parts);
             f.FixProperty = string.Join(", ", absent.Concat(empty));
+            if (advisor is not null)
+            {
+                var advice = advisor.Advise(e, absent.Concat(empty).ToList(), props, filled);
+                if (advice.Suggested.Length > 0) f.Suggested = advice.Suggested;
+                f.Explanation = advice.Explanation;
+            }
             r.Findings.Add(f);
         }
-        Summarise(r, targets.Count, fails, $"{Plural(c.Target?.Kind ?? "element")} with missing or empty parameters");
+        Summarise(r, targets.Count, fails, $"{(c.Target?.Kinds is { Count: > 0 } ? "objects" : Plural(c.Target?.Kind ?? "element"))} with missing or empty parameters");
     }
 
     private void InList(RuleResult r, Rule rule, CheckSpec c, ModelSnapshot model, bool mustBeIn)
@@ -840,7 +847,17 @@ public sealed class CheckRunner
     {
         why = null;
         IEnumerable<SnapshotElement> q = model.Elements;
-        if (s?.Kind is { Length: > 0 } kind)
+        if (s?.Kinds is { Count: > 0 } kinds)
+        {
+            bool Of(SnapshotElement e, string k) => e.Kind.Equals(k, StringComparison.OrdinalIgnoreCase) || (e.AlsoKinds?.Contains(k, StringComparer.OrdinalIgnoreCase) ?? false);
+            if (!kinds.Any(k => model.Elements.Any(e => Of(e, k)) || model.Collections.ContainsKey("kinds." + k)))
+            {
+                why = $"The add-in did not read any {string.Join(", ", kinds)} elements from this model.";
+                return null;
+            }
+            q = q.Where(e => kinds.Any(k => Of(e, k)));
+        }
+        else if (s?.Kind is { Length: > 0 } kind)
         {
             q = q.Where(e => e.Kind.Equals(kind, StringComparison.OrdinalIgnoreCase) || (e.AlsoKinds?.Contains(kind, StringComparer.OrdinalIgnoreCase) ?? false));
             if (!model.Elements.Any(e => e.Kind.Equals(kind, StringComparison.OrdinalIgnoreCase) || (e.AlsoKinds?.Contains(kind, StringComparer.OrdinalIgnoreCase) ?? false))
