@@ -53,3 +53,33 @@ General patterns (register checks, revision table) live in the shared engine (`f
   the profile, matched on object kind and the type and function codes of the object's name (or its network's name).
   The explanation quotes the LOIN Matrix rows. When no row fits, the values the team already used on other objects of
   the same kind and function are suggested, if they all agree. Otherwise nothing is suggested.
+
+## Test version 9: four tools (agreed with Ghazaly 2026-12-21)
+
+The old `hsr-qa.rules.json` is split into one rule file per tool. Each runs on its own (own button / command,
+own report) on the same engine, and writes the same findings JSON (`--json` on the command line, "Findings for the
+BIM Agent" in the add-in), so each can become an MCP tool later. Client content stays in the rule files and profile.
+
+| Tool | File | Command (Civil 3D) | What |
+|---|---|---|---|
+| General checks | `hsr-general.rules.json` | BIMCHECKGENERAL | coordinates, units, purge, file, views, exports... (+ built-in geometry) |
+| Splash screen | `hsr-splash.rules.json` | BIMCHECKSPLASH | the splash screen against the MIDP and BEP |
+| Model check | `hsr-model.rules.json` | BIMCHECKMODEL | layer naming, object naming, Uniclass |
+| Title blocks | `hsr-titleblocks.rules.json` | BIMCHECKTITLE | every drawing sheet's title block against its MIDP row |
+
+Changes agreed from the version 7 findings:
+- Uniclass (1.6.2-C3D): pipes, structures and pressure parts, never the pipe / pressure networks (containers, no
+  property sets). Encasements take the Ss of the service inside + the duct's Pr (street lighting: Ss_70_80_25_70 +
+  Pr_65_70_11_25 Duct banks, LOIN rows 152/157). Filled codes that are in the project LOIN Matrix are accepted; other
+  codes are listed for review. Roads: Ss_30_14_05 + Pr_35_31_05 (LOIN rows 142-151).
+- Layers: fail only for a wrong discipline, a wrong status letter or a broken structure. A layer that follows the
+  structure but is not in the guide is listed to log (add the new major / minor code to DATA and the layer to the New
+  Layers Log). A layer is never suggested with another type number or status.
+- Splash screen: messages say "splash screen" (not "title block"). New SPLASH-16 (model title follows the drawing title
+  convention SECTION <WBS 1>-<WBS 2 name>_<WBS 1>- <title>) and SPLASH-17 (the model's folder names its package; a miss
+  is for review). Plain texts on the splash layout (C3D VERSION 2024, PKG. ...) are read as fields.
+- Title blocks (new tool, HSR-TB-01 to 13): attribute tags from JCB-HSR-TMP-DWG-A1 Title Block Attributes.dwg
+  (DRAWINGNUMBER, SH_TITLE1-3, SHEETNUMBER, DRAWINGSCALE, CUSTOM1, PURPOSEOFISSUE, SH_SUITABILITY(2), NR1,
+  PACKAGENUMBER, DRAWN / CHECKED / APPROVED + dates, revision table REVn...). Each sheet is looked up in the MIDP by its
+  drawing number (stage ending ignored; else by file name). Title = MIDP description with "_" and line breaks ignored,
+  each line at most 40 characters.

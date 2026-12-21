@@ -59,7 +59,7 @@ public class SplashScreenTests
             p[$"DRAW{i}"] = i == 1 ? "GLS" : ""; p[$"CHKD{i}"] = i == 1 ? "JRR" : ""; p[$"APPD{i}"] = i == 1 ? "AMR" : "";
         }
         change?.Invoke(p);
-        var m = new ModelSnapshot { Platform = "civil3D", FileName = fileName };
+        var m = new ModelSnapshot { Platform = "civil3D", FileName = fileName, FilePath = @"C:\ACC\HSR\REVIEW\PKG_B1_SB1_HYW_002\" + fileName + ".dwg" };
         m.Document["FileName"] = fileName;
         m.Document["SoftwareVersion"] = "2024";
         m.Document["CurrentLayout"] = "SPLASH SCREEN";

@@ -87,6 +87,15 @@ if (Test-Path $rulesSrc) {
         }
         Copy-Item $f.FullName $rulesDst -Force
     }
+    # Rule files replaced by newer ones (test version 9 split hsr-qa into four tools) go to the backup folder.
+    foreach ($old in @('hsr-qa.rules.json')) {
+        $path = Join-Path $rulesDst $old
+        if (Test-Path $path) {
+            New-Item -ItemType Directory -Force -Path $backup | Out-Null
+            Move-Item $path $backup -Force
+            Say "  Old rule set   $old moved to $backup (replaced)"
+        }
+    }
     Say "  Rule sets      copied to $rulesDst"
 }
 
@@ -96,5 +105,5 @@ if (Test-Path $bundle) { Get-ChildItem $bundle -Recurse -File | Unblock-File }
 
 Say ''
 Say 'Done. Close and reopen Revit / Civil 3D, then:'
-Say '  Revit:    BIM Checker tab > Check model'
-Say '  Civil 3D: type BIMCHECK'
+Say '  Revit:    BIM Checker tab > General checks / Splash screen / Model check / Title blocks'
+Say '  Civil 3D: type BIMCHECKGENERAL, BIMCHECKSPLASH, BIMCHECKMODEL or BIMCHECKTITLE (BIMCHECK opens the window with any rule set)'

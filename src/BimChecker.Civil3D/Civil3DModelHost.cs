@@ -301,7 +301,7 @@ namespace BimChecker.Civil3D
         }
 
         /// <summary>A plain text or MText (not an attribute definition) as a <see cref="TextItem"/>, moved by <paramref name="to"/>.</summary>
-        private static TextItem? TextOf(DBObject obj, Matrix3d to)
+        private static TextItem? TextOf(Autodesk.AutoCAD.DatabaseServices.DBObject obj, Matrix3d to)
         {
             try
             {

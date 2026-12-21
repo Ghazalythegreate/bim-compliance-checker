@@ -538,13 +538,20 @@ namespace BimChecker.AddinUi
             if (_report is null) return;
             using var dlg = new SaveFileDialog
             {
-                Filter = "Web page report (*.html)|*.html|Spreadsheet (*.csv)|*.csv",
+                Filter = "Web page report (*.html)|*.html|Spreadsheet (*.csv)|*.csv|Findings for the BIM Agent (*.json)|*.json",
                 FileName = Safe(DefaultName("check")),
                 InitialDirectory = ReportFolder(),
             };
             if (dlg.ShowDialog(this) != DialogResult.OK) return;
             try
             {
+                if (dlg.FileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                {
+                    // The same findings JSON as the command line's --json and the agent's tools.
+                    File.WriteAllText(dlg.FileName, ReportJson.Write(_report, _tool ?? (_rules.SelectedItem is FileChoice fc ? ToolOf(fc.Path) : null)), new System.Text.UTF8Encoding(false));
+                    SetStatus("Findings saved: " + dlg.FileName);
+                    return;
+                }
                 var csv = dlg.FileName.EndsWith(".csv", StringComparison.OrdinalIgnoreCase);
                 if (!csv) AddSnapshots();
                 File.WriteAllText(dlg.FileName, csv ? HtmlReport.Csv(_report) : HtmlReport.Build(_report), new System.Text.UTF8Encoding(true));

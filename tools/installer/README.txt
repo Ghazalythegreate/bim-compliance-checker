@@ -1,4 +1,4 @@
-BIM COMPLIANCE CHECKER - TEST VERSION 8 (work PC add-ins)
+BIM COMPLIANCE CHECKER - TEST VERSION 9 (work PC add-ins)
 =========================================================
 
 What it does
@@ -21,9 +21,11 @@ Use in Revit 2024 / 2025 / 2026
   1. Open the model (or a template .rte / .rvt).
   2. If Revit asks about loading "BIM compliance checker", click
      "Always Load".
-  3. Go to the "BIM Checker" tab and click "Check model".
-  4. Pick the rule set (e.g. ksia-qa.rules.json). The matching project profile
-     is picked for you. Click "Run check".
+  3. Go to the "BIM Checker" tab. There is one button per tool:
+     General checks, Splash screen, Model check, Title blocks (the old
+     "Check model" button still opens the window with any rule set).
+  4. The tool's rule set and the matching project profile are picked for
+     you (for KSIA pick ksia-qa.rules.json). Click "Run check".
   5. Click a rule to see its findings. Double-click a finding (or select some
      and click "Show in model") to select and zoom to the elements.
   6. "Save report..." writes the web page report, with a picture of each
@@ -37,11 +39,32 @@ Use in Revit 2024 / 2025 / 2026
 Use in Civil 3D 2024 / 2025 / 2026
   1. Open the drawing. If Civil 3D asks about loading the BIM compliance
      checker, choose "Always Load".
-  2. Type BIMCHECK and press Enter. The same window opens.
+  2. Type one of these commands and press Enter. The same window opens,
+     with that tool's rule set picked:
+       BIMCHECKGENERAL  general checks (coordinates, units, purge, file...)
+       BIMCHECKSPLASH   splash screen against the MIDP
+       BIMCHECKMODEL    layers, object names and Uniclass
+       BIMCHECKTITLE    every drawing sheet's title block against the MIDP
+       BIMCHECK         any rule set (as before)
+
+Four HSR tools - new in test version 9
+  The HSR checks are now four rule files, one per tool, each with its own
+  report: hsr-general, hsr-splash, hsr-model and hsr-titleblocks
+  .rules.json. The old hsr-qa.rules.json is moved to the Rules backup
+  folder when you install. "Save report..." can also save the findings
+  as JSON (pick "Findings for the BIM Agent"): the same output for every
+  tool, ready for the future agent / MCP server.
+  Model check: Uniclass is checked on pipes, structures and pressure parts
+  (not on the networks), codes listed in the project LOIN Matrix are
+  accepted, and layers fail only for a wrong discipline, a wrong status
+  or a broken structure; new codes are listed to log in the guide.
+  Title blocks: each sheet is found in the MIDP by its DRAWINGNUMBER and
+  its title (SH_TITLE1-3), sheet no, scale, size, stage, status, revision,
+  package, revision table and drawn / checked / approved are checked.
 
 Splash screen check (HSR) - new in test version 3
   1. In MIDP Manager, export the Documents list to Excel.
-  2. In the checker window, pick hsr-qa.rules.json, then next to
+  2. Run BIMCHECKSPLASH (Revit: Splash screen button), then next to
      "MIDP (register)" click Browse and pick that Excel file. It is
      remembered for next time.
   3. Run check. The HSR-SPLASH rules compare the splash screen (Civil 3D:

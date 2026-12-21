@@ -463,7 +463,7 @@
         "instruction": "Write the Civil 3D version the model is saved in; the BEP allows Civil 3D 2024.",
         "snapshot": true
       },
-      "rationale": "BEP PL-00004 rev AB, 5.3 Table 16. The version box must also match the Civil 3D version running the check.",
+      "rationale": "BEP PL-00004 rev AB, 5.3 Table 16. The C3D VERSION box is plain text on the splash screen (from v9 plain texts are read too) and must match the Civil 3D version running the check.",
       "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A).",
       "description": "The splash screen must show the Civil 3D version the model is saved in, and the BEP must allow it (Civil 3D 2024)."
     },
@@ -548,6 +548,79 @@
       "rationale": "Names are not compared with the revision table initials.",
       "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A).",
       "description": "The splash screen's latest revision row must show who drew, checked and approved the model, and the date."
+    },
+    {
+      "id": "HSR-SPLASH-16",
+      "title": "Model title follows the drawing title convention",
+      "platform": "any",
+      "category": "Splash Screen",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.2.2",
+        "text": "Splash Screen details (Model Name, Model Title, Logos, Date, Rev, Author, checker, approver, DCP stage. etc.). are populated correctly"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "$profile.splashScreen.match"
+          }
+        },
+        "property": "$profile.splashScreen.fields.modelTitle",
+        "pattern": "$profile.splashScreen.titlePattern"
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "MODEL TITLE",
+        "instruction": "Write the title as SECTION <WBS 1>-<WBS 2 name>_<WBS 1>- <model title>, e.g. SECTION 1B1-ROADS AND HIGHWAYS_1B1- ROAD ALIGNMENT 3D MODEL.",
+        "snapshot": true
+      },
+      "rationale": "The splash title must carry WBS 1 and WBS 2 like a drawing title, even when the MIDP row itself is wrong (SPLASH-06 only compares with the MIDP).",
+      "reviewerNote": "Agreed by Ghazaly 2026-12-21 (splash screen sample 08001-2 markups, test version 9)."
+    },
+    {
+      "id": "HSR-SPLASH-17",
+      "title": "Model is in its package review folder",
+      "platform": "any",
+      "category": "Splash Screen",
+      "severity": "low",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.2.2",
+        "text": "Splash Screen details (Model Name, Model Title, Logos, Date, Rev, Author, checker, approver, DCP stage. etc.). are populated correctly"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "$profile.splashScreen.match"
+          }
+        },
+        "property": "$profile.splashScreen.fields.packageNumber",
+        "expected": "{WBS 3 - Package}",
+        "compare": "folder"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Check the model is saved in the REVIEW folder of its package (the folder name carries the MIDP WBS 3 package)."
+      },
+      "rationale": "The package number also shows in the REVIEW folder path. A miss is listed for the team to check (local copies sit elsewhere), never failed.",
+      "reviewerNote": "Agreed by Ghazaly 2026-12-21 (splash screen sample 08001-2 markups, test version 9)."
     }
   ]
 }

@@ -1,0 +1,508 @@
+{
+  "schemaVersion": "1.1",
+  "name": "HSR P2426 - Title blocks",
+  "purpose": "modelQa",
+  "client": "Etihad Rail",
+  "tool": "titleblocks",
+  "description": "Every drawing sheet's title block (every layout except the splash screen) against the MIDP and the title block standard (Digital Delivery Strategy, slide 9). Each sheet is looked up in the MIDP by its own drawing number.",
+  "rules": [
+    {
+      "id": "HSR-TB-01",
+      "title": "Drawing number = MIDP number + stage ending",
+      "platform": "any",
+      "category": "Title Blocks",
+      "severity": "high",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "drawingProduction"
+      ],
+      "source": {
+        "checklist": "HSR Digital Delivery Onboarding - Digital Delivery Strategy.pptx",
+        "sheet": "Slide 9",
+        "ref": "Title Block",
+        "text": "9. Information Technical Standards - Title Block (AutoCAD and Revit)"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "!$profile.splashScreen.match"
+          }
+        },
+        "property": "$profile.titleBlock.fields.drawingNumber",
+        "expected": "{Number}{Current Design Stage|$profile.titleBlock.stageSuffix}",
+        "registerKey": "$profile.titleBlock.fields.drawingNumber"
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "DRAWINGNUMBER",
+        "instruction": "Use the MIDP number with the stage ending: -1 DCP1, -2 DCP2, -3 DCP3 (e.g. P2426-1A2-ECB-DG-89605-2).",
+        "snapshot": true
+      },
+      "rationale": "Each sheet is found in the MIDP by its drawing number (the stage ending is ignored for the lookup). A sheet whose number is not in the MIDP fails here.",
+      "reviewerNote": "Agreed by Ghazaly 2026-12-21 (separate Check title blocks tool, test version 9)."
+    },
+    {
+      "id": "HSR-TB-02",
+      "title": "Drawing title as per MIDP",
+      "platform": "any",
+      "category": "Title Blocks",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "drawingProduction"
+      ],
+      "source": {
+        "checklist": "HSR Digital Delivery Onboarding - Digital Delivery Strategy.pptx",
+        "sheet": "Slide 9",
+        "ref": "Title Block",
+        "text": "9. Information Technical Standards - Title Block (AutoCAD and Revit)"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "!$profile.splashScreen.match"
+          }
+        },
+        "property": "$profile.titleBlock.fields.drawingTitle",
+        "expected": "{Description}",
+        "registerKey": "$profile.titleBlock.fields.drawingNumber",
+        "compare": "lines"
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "SH_TITLE1",
+        "instruction": "Use the MIDP description; each '_' in it starts a new title line.",
+        "snapshot": true
+      },
+      "rationale": "The MIDP description is the title; its '_' marks where the title is split over lines (Sheet Generator). Case, spaces, '_' and line breaks are ignored.",
+      "reviewerNote": "Agreed by Ghazaly 2026-12-21 (separate Check title blocks tool, test version 9)."
+    },
+    {
+      "id": "HSR-TB-03",
+      "title": "Drawing title lines at most 40 characters",
+      "platform": "any",
+      "category": "Title Blocks",
+      "severity": "low",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "drawingProduction"
+      ],
+      "source": {
+        "checklist": "HSR Digital Delivery Onboarding - Digital Delivery Strategy.pptx",
+        "sheet": "Slide 9",
+        "ref": "Title Block",
+        "text": "9. Information Technical Standards - Title Block (AutoCAD and Revit)"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "!$profile.splashScreen.match"
+          }
+        },
+        "property": "$profile.titleBlock.fields.drawingTitle",
+        "maxLineLength": 40
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "SH_TITLE1",
+        "instruction": "Split the title over lines 2 and 3, or shorten it, so no line is longer than 40 characters.",
+        "snapshot": true
+      },
+      "rationale": "Slide 9: at most 40 characters fit on one title line at 2.5 mm text.",
+      "reviewerNote": "Agreed by Ghazaly 2026-12-21 (separate Check title blocks tool, test version 9)."
+    },
+    {
+      "id": "HSR-TB-04",
+      "title": "Sheet number written as n OF m",
+      "platform": "any",
+      "category": "Title Blocks",
+      "severity": "low",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "drawingProduction"
+      ],
+      "source": {
+        "checklist": "HSR Digital Delivery Onboarding - Digital Delivery Strategy.pptx",
+        "sheet": "Slide 9",
+        "ref": "Title Block",
+        "text": "9. Information Technical Standards - Title Block (AutoCAD and Revit)"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "!$profile.splashScreen.match"
+          }
+        },
+        "property": "$profile.titleBlock.fields.sheetNumber",
+        "pattern": "$profile.titleBlock.sheetPattern"
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "SHEETNUMBER",
+        "instruction": "Write the sheet number as 1 OF 2.",
+        "snapshot": true
+      },
+      "rationale": "Slide 9: SHEET No. 1 OF 2.",
+      "reviewerNote": "Agreed by Ghazaly 2026-12-21 (separate Check title blocks tool, test version 9)."
+    },
+    {
+      "id": "HSR-TB-05",
+      "title": "Scale is a real scale, AS SHOWN or NTS",
+      "platform": "any",
+      "category": "Title Blocks",
+      "severity": "low",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "drawingProduction"
+      ],
+      "source": {
+        "checklist": "HSR Digital Delivery Onboarding - Digital Delivery Strategy.pptx",
+        "sheet": "Slide 9",
+        "ref": "Title Block",
+        "text": "9. Information Technical Standards - Title Block (AutoCAD and Revit)"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "!$profile.splashScreen.match"
+          }
+        },
+        "property": "$profile.titleBlock.fields.scale",
+        "pattern": "$profile.titleBlock.scalePattern"
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "DRAWINGSCALE",
+        "instruction": "Write the real scale (1:250), AS SHOWN or NTS.",
+        "snapshot": true
+      },
+      "rationale": "Slide 9: scale = actual scale, AS SHOWN or NTS.",
+      "reviewerNote": "Agreed by Ghazaly 2026-12-21 (separate Check title blocks tool, test version 9)."
+    },
+    {
+      "id": "HSR-TB-06",
+      "title": "Original size A1",
+      "platform": "any",
+      "category": "Title Blocks",
+      "severity": "low",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "drawingProduction"
+      ],
+      "source": {
+        "checklist": "HSR Digital Delivery Onboarding - Digital Delivery Strategy.pptx",
+        "sheet": "Slide 9",
+        "ref": "Title Block",
+        "text": "9. Information Technical Standards - Title Block (AutoCAD and Revit)"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "!$profile.splashScreen.match"
+          }
+        },
+        "property": "$profile.titleBlock.fields.size",
+        "values": [
+          "$profile.titleBlock.sizes"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "CUSTOM1",
+        "instruction": "Write the sheet size the drawing was made for (A1).",
+        "snapshot": true
+      },
+      "rationale": "Slide 9: ORIGINAL SIZE A1.",
+      "reviewerNote": "Agreed by Ghazaly 2026-12-21 (separate Check title blocks tool, test version 9)."
+    },
+    {
+      "id": "HSR-TB-07",
+      "title": "Project stage as per MIDP",
+      "platform": "any",
+      "category": "Title Blocks",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "drawingProduction"
+      ],
+      "source": {
+        "checklist": "HSR Digital Delivery Onboarding - Digital Delivery Strategy.pptx",
+        "sheet": "Slide 9",
+        "ref": "Title Block",
+        "text": "9. Information Technical Standards - Title Block (AutoCAD and Revit)"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "!$profile.splashScreen.match"
+          }
+        },
+        "property": "$profile.titleBlock.fields.projectStage",
+        "expected": "{Current Design Stage Name}",
+        "registerKey": "$profile.titleBlock.fields.drawingNumber"
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "PURPOSEOFISSUE",
+        "instruction": "Use the MIDP current design stage name, e.g. DETAIL DESIGN CONTROL POINT 2.",
+        "snapshot": true
+      },
+      "rationale": "MIDP column Current Design Stage Name.",
+      "reviewerNote": "Agreed by Ghazaly 2026-12-21 (separate Check title blocks tool, test version 9)."
+    },
+    {
+      "id": "HSR-TB-08",
+      "title": "Document status as per MIDP",
+      "platform": "any",
+      "category": "Title Blocks",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "drawingProduction"
+      ],
+      "source": {
+        "checklist": "HSR Digital Delivery Onboarding - Digital Delivery Strategy.pptx",
+        "sheet": "Slide 9",
+        "ref": "Title Block",
+        "text": "9. Information Technical Standards - Title Block (AutoCAD and Revit)"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "!$profile.splashScreen.match"
+          }
+        },
+        "property": "$profile.titleBlock.fields.documentStatus",
+        "expected": "{Document Status Name}",
+        "registerKey": "$profile.titleBlock.fields.drawingNumber"
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "SH_SUITABILITY",
+        "instruction": "Use the MIDP document status, e.g. ISSUED FOR REVIEW.",
+        "snapshot": true
+      },
+      "rationale": "MIDP column Document Status Name.",
+      "reviewerNote": "Agreed by Ghazaly 2026-12-21 (separate Check title blocks tool, test version 9)."
+    },
+    {
+      "id": "HSR-TB-09",
+      "title": "Revision as per MIDP",
+      "platform": "any",
+      "category": "Title Blocks",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "drawingProduction"
+      ],
+      "source": {
+        "checklist": "HSR Digital Delivery Onboarding - Digital Delivery Strategy.pptx",
+        "sheet": "Slide 9",
+        "ref": "Title Block",
+        "text": "9. Information Technical Standards - Title Block (AutoCAD and Revit)"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "!$profile.splashScreen.match"
+          }
+        },
+        "property": "$profile.titleBlock.fields.revision",
+        "expected": "{Document to be Issued Revision}",
+        "registerKey": "$profile.titleBlock.fields.drawingNumber"
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "NR1",
+        "instruction": "Use the MIDP revision to be issued (AA, AB, AC...).",
+        "snapshot": true
+      },
+      "rationale": "MIDP column Document to be Issued Revision.",
+      "reviewerNote": "Agreed by Ghazaly 2026-12-21 (separate Check title blocks tool, test version 9)."
+    },
+    {
+      "id": "HSR-TB-10",
+      "title": "Package number as per MIDP",
+      "platform": "any",
+      "category": "Title Blocks",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "drawingProduction"
+      ],
+      "source": {
+        "checklist": "HSR Digital Delivery Onboarding - Digital Delivery Strategy.pptx",
+        "sheet": "Slide 9",
+        "ref": "Title Block",
+        "text": "9. Information Technical Standards - Title Block (AutoCAD and Revit)"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "!$profile.splashScreen.match"
+          }
+        },
+        "property": "$profile.titleBlock.fields.packageNumber",
+        "expected": "{WBS 3 - Package}",
+        "registerKey": "$profile.titleBlock.fields.drawingNumber"
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "PACKAGENUMBER",
+        "instruction": "Use the MIDP WBS 3 package (a PKG label in front is fine).",
+        "snapshot": true
+      },
+      "rationale": "MIDP column WBS 3 - Package. A label in front of the value (PKG., PKG_, PACKAGE No:) is allowed.",
+      "reviewerNote": "Agreed by Ghazaly 2026-12-21 (separate Check title blocks tool, test version 9)."
+    },
+    {
+      "id": "HSR-TB-11",
+      "title": "Revision table: latest row = MIDP revision",
+      "platform": "any",
+      "category": "Title Blocks",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "drawingProduction"
+      ],
+      "source": {
+        "checklist": "HSR Digital Delivery Onboarding - Digital Delivery Strategy.pptx",
+        "sheet": "Slide 9",
+        "ref": "Title Block",
+        "text": "9. Information Technical Standards - Title Block (AutoCAD and Revit)"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "!$profile.splashScreen.match"
+          }
+        },
+        "property": "RevisionTable.LatestRev",
+        "expected": "{Document to be Issued Revision}",
+        "registerKey": "$profile.titleBlock.fields.drawingNumber"
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "REV",
+        "instruction": "Add the revision row for the MIDP revision.",
+        "snapshot": true
+      },
+      "rationale": "The latest filled row of the revision table must be the revision being issued.",
+      "reviewerNote": "Agreed by Ghazaly 2026-12-21 (separate Check title blocks tool, test version 9)."
+    },
+    {
+      "id": "HSR-TB-12",
+      "title": "Revision table: latest row filled in",
+      "platform": "any",
+      "category": "Title Blocks",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "drawingProduction"
+      ],
+      "source": {
+        "checklist": "HSR Digital Delivery Onboarding - Digital Delivery Strategy.pptx",
+        "sheet": "Slide 9",
+        "ref": "Title Block",
+        "text": "9. Information Technical Standards - Title Block (AutoCAD and Revit)"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "!$profile.splashScreen.match"
+          }
+        },
+        "properties": [
+          "RevisionTable.LatestRow.*"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "REV",
+        "instruction": "Fill every cell of the latest revision row (REV, DATE, DESCRIPTION, DRAW, CHKD, APPD).",
+        "snapshot": true
+      },
+      "rationale": "Slide 9: revision table REV / DATE / DESCRIPTION / DRAW / CHKD / APPD.",
+      "reviewerNote": "Agreed by Ghazaly 2026-12-21 (separate Check title blocks tool, test version 9)."
+    },
+    {
+      "id": "HSR-TB-13",
+      "title": "Drawn, checked, approved and their dates filled in",
+      "platform": "any",
+      "category": "Title Blocks",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "drawingProduction"
+      ],
+      "source": {
+        "checklist": "HSR Digital Delivery Onboarding - Digital Delivery Strategy.pptx",
+        "sheet": "Slide 9",
+        "ref": "Title Block",
+        "text": "9. Information Technical Standards - Title Block (AutoCAD and Revit)"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "!$profile.splashScreen.match"
+          }
+        },
+        "properties": [
+          "$profile.titleBlock.fields.drawnBy",
+          "$profile.titleBlock.fields.drawnDate",
+          "$profile.titleBlock.fields.checkedBy",
+          "$profile.titleBlock.fields.checkedDate",
+          "$profile.titleBlock.fields.approvedBy",
+          "$profile.titleBlock.fields.approvedDate"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "DRAWN",
+        "instruction": "Fill the DRAWN / CHECKED / APPROVED names and their dates.",
+        "snapshot": true
+      },
+      "rationale": "Title block boxes DRAWN, CHECKED, APPROVED with dates (attributes DRAWN, CHECKED, APPROVED, DRN_DT, CHK_DT, APRV_DT).",
+      "reviewerNote": "Agreed by Ghazaly 2026-12-21 (separate Check title blocks tool, test version 9)."
+    }
+  ]
+}

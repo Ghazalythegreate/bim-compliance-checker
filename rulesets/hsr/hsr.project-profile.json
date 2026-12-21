@@ -3292,11 +3292,11 @@
       "date": "2026-12-21"
     },
     "titleBlock.fields": {
-      "document": "Claude's starting guess (HSR thread 2026-12-21)",
-      "location": "Title block attribute names",
-      "quote": "The real attribute tag names were not sent yet; these are common names. The first run lists the fields found on each title block, so the list can be corrected.",
-      "confidence": "low",
-      "status": "proposed",
+      "document": "JCB-HSR-TMP-DWG-A1 Title Block Attributes.dwg (sent by Ghazaly, HSR thread 2026-12-21)",
+      "location": "Title block attribute definitions",
+      "quote": "DRAWINGNUMBER, SH_TITLE1-3, SHEETNUMBER, DRAWINGSCALE, CUSTOM1 (original size), PURPOSEOFISSUE (project stage), SH_SUITABILITY / SH_SUITABILITY2 (document status), NR1 (revision), PACKAGENUMBER, DRAWN/CHECKED/APPROVED with DRN_DT/CHK_DT/APRV_DT, revision table REVn/DAYn/DESCRn/DWRn/CHKn/APPn (n from 0).",
+      "confidence": "high",
+      "status": "approved",
       "date": "2026-12-21"
     }
   },
@@ -4842,84 +4842,68 @@
     "titleLineLength": 40,
     "fields": {
       "drawingNumber": [
+        "DRAWINGNUMBER",
         "DRAWING NO",
         "DRAWING NUMBER",
-        "DRAWING_NO",
         "DWG NO",
-        "DWG_NO",
-        "DRG NO",
-        "DOCUMENT NUMBER",
         "Sheet Number"
       ],
       "drawingTitle": [
+        "SH_TITLE*",
         "DRAWING TITLE*",
-        "DRAWING_TITLE*",
-        "DWG TITLE*",
         "TITLE*",
         "Sheet Name"
       ],
       "sheetNumber": [
+        "SHEETNUMBER",
         "SHEET NO",
-        "SHEET NUMBER",
-        "SHEET_NO",
-        "SHEET No.",
-        "SHEET"
+        "SHEET NUMBER"
       ],
       "scale": [
-        "SCALE",
-        "DRAWING SCALE"
+        "DRAWINGSCALE",
+        "SCALE"
       ],
       "size": [
+        "CUSTOM1",
         "ORIGINAL SIZE",
-        "SHEET SIZE",
-        "PAPER SIZE",
-        "SIZE"
+        "SHEET SIZE"
       ],
       "projectStage": [
+        "PURPOSEOFISSUE",
         "PROJECT STAGE",
-        "DESIGN STAGE",
-        "STAGE"
+        "DESIGN STAGE"
       ],
       "documentStatus": [
-        "DOCUMENT STATUS",
-        "DOC STATUS",
-        "STATUS"
+        "SH_SUITABILITY",
+        "SH_SUITABILITY2",
+        "DOCUMENT STATUS"
       ],
       "revision": [
-        "REVISION",
-        "CURRENT REVISION",
-        "REV"
+        "NR1",
+        "REVISION"
       ],
       "packageNumber": [
+        "PACKAGENUMBER",
         "PACKAGE NO",
-        "PACKAGE NUMBER",
-        "PACKAGE",
-        "PKG NO",
-        "PKG"
-      ],
-      "author": [
-        "RevisionTable.LatestRow.DWR",
-        "RevisionTable.LatestRow.DRAW",
-        "DRAWN BY",
-        "DRAWN"
+        "PACKAGE NUMBER"
       ],
       "checkedBy": [
-        "RevisionTable.LatestRow.CHK",
-        "RevisionTable.LatestRow.CHKD",
-        "CHECKED BY",
         "CHECKED"
       ],
       "approvedBy": [
-        "RevisionTable.LatestRow.APP",
-        "RevisionTable.LatestRow.APPD",
-        "APPROVED BY",
         "APPROVED"
       ],
-      "date": [
-        "RevisionTable.LatestRow.DAY",
-        "RevisionTable.LatestRow.DATE",
-        "REV_DATE",
-        "DATE"
+      "drawnBy": [
+        "DRAWN"
+      ],
+      "drawnDate": [
+        "DRN_DT"
+      ],
+      "checkedDate": [
+        "CHK_DT"
+      ],
+      "approvedDate": [
+        "APRV_DT"
       ]
     }
   }

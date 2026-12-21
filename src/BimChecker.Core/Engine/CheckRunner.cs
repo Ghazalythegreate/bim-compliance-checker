@@ -748,7 +748,8 @@ public sealed class CheckRunner
         }
         if (compare == "folder" && string.IsNullOrWhiteSpace(model.FilePath))
         { Set(r, ResultStatus.NotChecked, "The add-in could not read the model's folder path."); return; }
-        var folder = compare == "folder" ? DocumentRegister.Normal(Path.GetDirectoryName(model.FilePath!) ?? "") : "";
+        var folderPath = compare == "folder" ? FolderOf(model.FilePath!) : "";
+        var folder = DocumentRegister.Normal(folderPath);
 
         int failCount = 0, checkedCount = 0, reviewCount = 0;
         string lastField = "", lastValue = "";
@@ -806,7 +807,7 @@ public sealed class CheckRunner
                         if (r.Findings.Count < _options.MaxFindingsPerRule)
                         {
                             var rf = NewFinding(e, rule);
-                            rf.Found = Path.GetDirectoryName(model.FilePath!) ?? ""; rf.FixProperty = field; rf.ForReview = true;
+                            rf.Found = folderPath; rf.FixProperty = field; rf.ForReview = true;
                             rf.Problem = $"The folder the model is in does not name the package '{expectedHere}' ({Source(c.Expected!)}). Check the model sits in that package's review folder.";
                             rf.Suggested = expectedHere;
                             r.Findings.Add(rf);
@@ -854,13 +855,20 @@ public sealed class CheckRunner
     private static IEnumerable<string> Lines(string value) =>
         value.Replace("\\P", "\n").Replace("\\n", "\n").Replace("\r", "").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0);
 
+    /// <summary>The folder part of a path, with either kind of slash (cloud paths use "/").</summary>
+    private static string FolderOf(string path)
+    {
+        var cut = Math.Max(path.LastIndexOf('\\'), path.LastIndexOf('/'));
+        return cut > 0 ? path.Substring(0, cut) : "";
+    }
+
     private static string Show(string value) => string.Join(" / ", Lines(value));
 
     /// <summary>
     /// Same title, with "_" and line breaks ignored: the register writes "SECTION 1B1-ROADS_1B1- ROAD MODEL" and the
     /// title block shows it over two lines, split at the "_".
     /// </summary>
-    internal static bool SameLines(string value, string expected)
+    public static bool SameLines(string value, string expected)
     {
         string N(string s) => DocumentRegister.Normal(string.Concat(Lines(s)).Replace("_", ""));
         return N(value) == N(expected);
@@ -870,7 +878,7 @@ public sealed class CheckRunner
     /// Same text, ignoring case and spaces. A label written in front of the value is allowed ("PKG. B1_SB1_HYW_002"
     /// or "PKG_B1_SB1_HYW_002" for "B1_SB1_HYW_002"): the extra text must end with "." or ":", or be a short code and "_".
     /// </summary>
-    internal static bool SameField(string value, string expected)
+    public static bool SameField(string value, string expected)
     {
         var v = DocumentRegister.Normal(value);
         var e = DocumentRegister.Normal(expected);
@@ -969,7 +977,9 @@ public sealed class CheckRunner
             if (n.EndsWith("*"))
             {
                 var prefix = FieldKey(n.TrimEnd('*'));
-                result.AddRange(fields.Where(kv => FieldKey(kv.Key).StartsWith(prefix, StringComparison.Ordinal)));
+                // In name order, so TITLE1, TITLE2, TITLE3 read top to bottom whatever order the block holds them in.
+                result.AddRange(fields.Where(kv => FieldKey(kv.Key).StartsWith(prefix, StringComparison.Ordinal))
+                    .OrderBy(kv => kv.Key.Length).ThenBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase));
             }
             else
             {
