@@ -225,20 +225,17 @@ namespace BimChecker.AddinUi
         private void FillPickers()
         {
             var folder = AddinSettings.RulesFolder;
-            var files = Directory.Exists(folder)
-                ? Directory.GetFiles(folder, "*.json", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList()
-                : new List<string>();
+            // Install backups ("backup-..." folders) and retired rule sets are never offered.
+            var files = RuleSetLoader.FilesIn(folder, "*.json")
+                .Where(f => !RuleSetLoader.RetiredFiles.Contains(Path.GetFileName(f), StringComparer.OrdinalIgnoreCase)).ToList();
             foreach (var f in files.Where(IsRuleSet)) _rules.Items.Add(new FileChoice(f));
             _profile.Items.Add("(none)");
             foreach (var f in files.Where(f => !IsRuleSet(f) && !f.EndsWith(".proposals.json", StringComparison.OrdinalIgnoreCase))) _profile.Items.Add(new FileChoice(f));
 
             _register.Items.Add("(none)");
-            foreach (var f in Directory.Exists(folder)
-                         ? Directory.GetFiles(folder, "*.*", SearchOption.AllDirectories)
-                             .Where(f => f.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
-                             .Where(f => !f.EndsWith(".review.xlsx", StringComparison.OrdinalIgnoreCase) && !f.EndsWith(".scope.xlsx", StringComparison.OrdinalIgnoreCase))
-                             .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
-                         : Enumerable.Empty<string>())
+            foreach (var f in RuleSetLoader.FilesIn(folder)
+                         .Where(f => f.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
+                         .Where(f => !f.EndsWith(".review.xlsx", StringComparison.OrdinalIgnoreCase) && !f.EndsWith(".scope.xlsx", StringComparison.OrdinalIgnoreCase)))
                 _register.Items.Add(new FileChoice(f));
             Pick(_register, _session.RegisterPath ?? _settings.RegisterPath);
             if (_register.SelectedIndex < 0) _register.SelectedIndex = 0;
@@ -339,6 +336,10 @@ namespace BimChecker.AddinUi
         private void RunCheckCore()
         {
             if (RulesPath is null) { MessageBox.Show(this, "Pick a rule set first.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+            // A retired or backup rule set (picked with Browse) gives old results: say so before running it.
+            if (RuleSetLoader.RetiredReason(RulesPath) is { } retired &&
+                MessageBox.Show(this, retired + "\n\nRun it anyway?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                return;
             var started = DateTime.Now;
             Cursor = Cursors.WaitCursor;
             _run.Enabled = false;

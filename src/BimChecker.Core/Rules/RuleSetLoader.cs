@@ -23,6 +23,48 @@ public static class RuleSetLoader
         return null;
     }
 
+    /// <summary>Rule set files replaced by newer ones: test version 9 split hsr-qa.rules.json into one file per tool.</summary>
+    public static readonly IReadOnlyList<string> RetiredFiles = ["hsr-qa.rules.json"];
+
+    /// <summary>
+    /// The files in the add-ins' rules folder and its sub-folders, without the install backups ("backup-..." folders
+    /// hold old copies the installer kept, which must never be picked by mistake).
+    /// </summary>
+    public static List<string> FilesIn(string folder, string pattern = "*.*")
+    {
+        if (!Directory.Exists(folder)) return [];
+        return Directory.GetFiles(folder, pattern, SearchOption.AllDirectories)
+            .Where(f => !InBackup(folder, f))
+            .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>True when the file sits in a "backup-..." folder under <paramref name="root"/> (or anywhere, with no root).</summary>
+    public static bool InBackup(string? root, string path)
+    {
+        var dir = Path.GetDirectoryName(Path.GetFullPath(path)) ?? "";
+        var stop = root is null ? null : Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        while (dir.Length > 0 && !string.Equals(dir, stop, StringComparison.OrdinalIgnoreCase))
+        {
+            if (Path.GetFileName(dir).StartsWith("backup-", StringComparison.OrdinalIgnoreCase)) return true;
+            var parent = Path.GetDirectoryName(dir);
+            if (parent is null || parent == dir) break;
+            dir = parent;
+        }
+        return false;
+    }
+
+    /// <summary>Why a rule set file should not be used, or null: an old copy from a backup folder, or a retired file.</summary>
+    public static string? RetiredReason(string path)
+    {
+        var name = Path.GetFileName(path);
+        if (RetiredFiles.Contains(name, StringComparer.OrdinalIgnoreCase))
+            return $"{name} is an old rule set: since test version 9 it is split into one rule set per tool (general, splash, model, title blocks). Use the tool's command or button, or pick its own rule set.";
+        if (InBackup(null, path))
+            return $"{name} is an old copy from an install backup folder ({Path.GetFileName(Path.GetDirectoryName(path))}). Pick the rule set in the Rules folder itself.";
+        return null;
+    }
+
     public static RuleSet Parse(string json) =>
         JsonSerializer.Deserialize<RuleSet>(json, RuleSet.JsonOptions)
         ?? throw new InvalidDataException("Rule set file is empty.");
