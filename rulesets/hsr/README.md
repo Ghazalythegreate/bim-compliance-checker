@@ -4,7 +4,7 @@ What the BIM agent checks on HSR models, taught from Ghazaly's own validation wo
 
 | File | What |
 |---|---|
-| `hsr-qa.rules.json` | HSR P2426 BIM QA/QC (Appendix D) rules, plus the splash screen rules `HSR-SPLASH-01..15` |
+| `hsr-general.rules.json`, `hsr-splash.rules.json`, `hsr-model.rules.json`, `hsr-titleblocks.rules.json` | HSR P2426 BIM QA/QC (Appendix D) rules and the splash screen / title block rules, one file per tool (until test version 8: one `hsr-qa.rules.json`) |
 | `hsr.project-profile.json` | BEP values (PL-00004 rev AB), `register` (MIDP export) and `splashScreen` settings |
 
 ## Splash screen (approved 2026-12-16)
