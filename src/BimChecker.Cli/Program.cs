@@ -233,7 +233,16 @@ static int StandardsName(string profilePath, string schemeKey, string[] names)
 static int Check(string rulesPath, string modelJson, Dictionary<string, string> o)
 {
     // Re-runs the checks on model data saved by the Revit / Civil 3D add-in ("Save model data").
+    // rulesPath may be a folder with one rule set per tool (hsr-general, hsr-splash, ...): --tool picks one.
+    string? tool = o.GetValueOrDefault("tool");
+    if (Directory.Exists(rulesPath))
+    {
+        if (tool is null) { Console.Error.WriteLine("Give --tool general|splash|model|titleblocks with a rules folder."); return 1; }
+        rulesPath = RuleSetLoader.FindTool(rulesPath, tool) ?? throw new FileNotFoundException($"No rule set for the tool '{tool}' in {rulesPath}.");
+    }
     var rules = RuleSetLoader.Load(rulesPath);
+    tool ??= rules.Tool;
+    if (o.ContainsKey("geometry") && BimChecker.Core.Engine.BuiltInRules.TakesGeometry(rules)) rules = BimChecker.Core.Engine.BuiltInRules.WithGeometry(rules);
     var profile = o.TryGetValue("profile", out var pp) ? ProjectProfile.Load(pp) : new ProjectProfile(new System.Text.Json.Nodes.JsonObject());
     var model = BimChecker.Core.Engine.ModelSnapshot.FromJson(File.ReadAllText(modelJson));
     BimChecker.Core.Registers.DocumentRegister? register = null;
@@ -249,6 +258,11 @@ static int Check(string rulesPath, string modelJson, Dictionary<string, string> 
         Console.WriteLine($"{BimChecker.Core.Engine.HtmlReport.Label(r.Status),-14} {r.Rule.Id,-24} {r.Message}");
     Console.WriteLine($"\nScore {report.Score?.ToString() ?? "-"}% · pass {report.Count(BimChecker.Core.Engine.ResultStatus.Pass)} · fail {report.Count(BimChecker.Core.Engine.ResultStatus.Fail)} · review {report.Count(BimChecker.Core.Engine.ResultStatus.Review)} · not checked {report.Count(BimChecker.Core.Engine.ResultStatus.NotChecked)} · manual {report.Count(BimChecker.Core.Engine.ResultStatus.Manual)} · n/a {report.Count(BimChecker.Core.Engine.ResultStatus.NotApplicable)}");
     if (report.SkippedNote is { } skippedNote) Console.WriteLine(skippedNote);
+    if (o.TryGetValue("json", out var jsonOut))
+    {
+        File.WriteAllText(jsonOut, BimChecker.Core.Engine.ReportJson.Write(report, tool));
+        Console.WriteLine($"Findings (JSON): {jsonOut}");
+    }
     if (o.TryGetValue("review", out var reviewBase))
     {
         // Review comments for an ACC review: text to paste, findings file and instructions for a browser agent.
@@ -357,7 +371,7 @@ static int Usage()
           bimcheck coverage <rules.json> --profile project-profile.json [--out coverage.xlsx]
               Gap report: which rules have every value they need, which are missing, which are in conflict.
 
-          bimcheck check <rules.json> <model-data.json> [--profile project-profile.json] [--out report.html] [--approved-only] [--register midp-export.xlsx] [--review <base name>]
+          bimcheck check <rules.json | rules folder --tool general|splash|model|titleblocks> <model-data.json> [--profile project-profile.json] [--json findings.json] [--geometry] [--out report.html] [--approved-only] [--register midp-export.xlsx] [--review <base name>]
               Run the checks on model data saved by the Revit / Civil 3D add-in ("Save model data").
         """);
     return 1;

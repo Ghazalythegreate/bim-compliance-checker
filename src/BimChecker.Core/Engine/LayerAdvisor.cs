@@ -36,6 +36,139 @@ public sealed class LayerAdvisor
         public List<string> Explanation { get; } = [];
     }
 
+    /// <summary>How a layer that is not in the approved lists breaks (or keeps) the HSR layer naming rules.</summary>
+    public enum Verdict
+    {
+        /// <summary>Discipline-Major[-Minor1][-Minor2][-Status], discipline and status from the guide: only new major/minor codes or not logged. Review, not error.</summary>
+        FollowsStructure,
+        /// <summary>The name is not built as Discipline-Major-Minor-Minor-Status (spaces, "_", wrong lengths...).</summary>
+        BrokenStructure,
+        /// <summary>The discipline designator is not one of the guide's (fixed list).</summary>
+        WrongDiscipline,
+        /// <summary>The one-letter status is not one of the guide's (fixed list).</summary>
+        WrongStatus,
+    }
+
+    // Discipline (1-2) - Major (3-4) [- Minor 1] [- Minor 2] [- Status]; "~" pads short codes, "&" appears in R-M&EL.
+    private static readonly Regex Structure = new(@"^[A-Z0-9]{1,2}-[A-Z0-9~&]{3,4}(-[A-Z0-9~&]{1,8}){0,3}$", RegexOptions.IgnoreCase);
+
+    /// <summary>
+    /// Judges a layer that is not in the approved lists by the guide's own rules (Layer Naming Tool Guide v2):
+    /// the discipline designator and the status come from fixed lists; major and minor group codes may be added
+    /// by the team (DATA sheet: "New entries are allowed only on MAJOR GROUP, MINOR GROUP 1 and MINOR GROUP 2"),
+    /// as long as the new layer is logged in the New Layers Log.
+    /// </summary>
+    public (Verdict Verdict, string Detail, List<string> NewCodes) Judge(string layer)
+    {
+        var parts = layer.Split('-');
+        if (!Structure.IsMatch(layer))
+            return (Verdict.BrokenStructure, "it is not built as Discipline-Major group-Minor group 1-Minor group 2-Status with '-' between the parts" +
+                (Regex.IsMatch(layer, @"[ _.,()]") ? " (it has spaces, '_' or other characters the guide does not use)" : ""), []);
+        if (!Has(_codes[0], parts[0]))
+            return (Verdict.WrongDiscipline, $"'{parts[0]}' is not a discipline designator in the guide (the discipline list is fixed)", []);
+        int last = parts.Length - 1;
+        if (last >= 2 && parts[last].Length == 1 && !Has(_codes[4], parts[last]))
+            return (Verdict.WrongStatus, $"'{parts[last]}' is not a status in the guide (the status list is fixed: {string.Join(", ", _codes[4].Keys.Where(k => k.Length == 1 && char.IsLetter(k[0])))})", []);
+        var newCodes = new List<string>();
+        if (!Has(_codes[1], parts[1])) newCodes.Add($"{parts[1]} (major group)");
+        for (int i = 2; i < parts.Length; i++)
+        {
+            if (i == last && parts[i].Length == 1) continue;
+            if (!Has(_codes[2], parts[i]) && !Has(_codes[3], parts[i])) newCodes.Add($"{parts[i]} (minor group)");
+        }
+        return (Verdict.FollowsStructure, "", newCodes);
+    }
+
+    private static bool Has(IReadOnlyDictionary<string, string> codes, string code) =>
+        codes.Keys.Any(k => k.TrimEnd('~').Equals(code.TrimEnd('~'), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// The finding for a layer not in the approved lists. Layers that follow the structure are a to-do for the team
+    /// (log them), never moved to another layer: a different type or status would change what the objects are.
+    /// </summary>
+    public Advice AdviseByRules(SnapshotElement e, string layer, string listName, out Verdict verdict)
+    {
+        var (v, detail, newCodes) = Judge(layer);
+        verdict = v;
+        int? count = int.TryParse(e.Get("ObjectCount"), out var n) ? n : null;
+        var canPurge = e.Get("CanPurge") is { } cp ? cp.Equals("true", StringComparison.OrdinalIgnoreCase) : (bool?)null;
+        bool empty = canPurge == true || (count == 0 && canPurge is null);
+        var parts = layer.Split('-');
+
+        if (v == Verdict.FollowsStructure)
+        {
+            var a = new Advice();
+            var x = a.Explanation;
+            x.Add($"Layer {layer}");
+            x.Add($"Why it is listed: it follows the HSR layer structure (Discipline-Major-Minor-Minor-Status), but it is not in {listName}.");
+            var (decoded, _) = Decode(layer);
+            if (decoded.Length > 0) x.Add("Name read with the layer guide's codes: " + decoded + ".");
+            x.Add(newCodes.Count > 0
+                ? $"New codes: {string.Join(", ", newCodes)}. The guide lets the team add major and minor group codes (DATA sheet: \"New entries are allowed only on MAJOR GROUP, MINOR GROUP 1 and MINOR GROUP 2\")."
+                : "All its codes are in the guide; the layer itself is just not logged.");
+            x.Add(WhatIsOn(count, canPurge, e));
+            var fix = empty
+                ? "Purge this layer (nothing uses it), or if it is needed, log it in the New Layers Log."
+                : newCodes.Count > 0 ? $"Add {string.Join(", ", newCodes.Select(c => c.Split(' ')[0]))} to the DATA sheet and log {layer} in the New Layers Log."
+                : $"Log {layer} in the New Layers Log.";
+            x.Add("Suggested fix: " + fix);
+            x.Add("Not suggested: moving its objects to another layer. A layer with another type or status would say something different about them.");
+            return With(a, fix);
+        }
+
+        if (v == Verdict.WrongDiscipline)
+        {
+            // Only the same name with a valid discipline: everything else (type, status) stays as it is.
+            var all = _approved.Where(l => { var p = l.Split('-'); return p.Length == parts.Length && Has(_codes[0], p[0]) && p.Skip(1).SequenceEqual(parts.Skip(1), StringComparer.OrdinalIgnoreCase); }).ToList();
+            // Only a likely typo of the discipline (same first letter, e.g. GN -> G); another discipline is another owner.
+            var same = all.Where(l => char.ToUpperInvariant(l[0]) == char.ToUpperInvariant(parts[0][0])).ToList();
+            var a = new Advice();
+            var x = a.Explanation;
+            x.Add($"Layer {layer}");
+            x.Add($"Why it is flagged: {detail}.");
+            x.Add(WhatIsOn(count, canPurge, e));
+            string fix = empty ? "Purge this layer (nothing uses it)."
+                : same.Count == 1 ? $"Move {Objects(count ?? 0, "its ")} to {same[0]}, then purge this layer."
+                : $"Rename it with a discipline designator from the guide (e.g. {Example(parts)}) and log it in the New Layers Log.";
+            x.Add("Suggested fix: " + fix);
+            if (same.Count == 1 && !empty) x.Add($"Why {same[0]}: the same name with a valid discipline; the major group, minor groups and status stay the same.");
+            if (same.Count != 1 && all.Count > 0) x.Add("Approved layers with the same name for other disciplines: " + string.Join(", ", all) + ". Not suggested: they belong to another discipline.");
+            return With(a, fix);
+        }
+
+        if (v == Verdict.WrongStatus)
+        {
+            var a = new Advice();
+            var x = a.Explanation;
+            x.Add($"Layer {layer}");
+            x.Add($"Why it is flagged: {detail}.");
+            x.Add(WhatIsOn(count, canPurge, e));
+            var fix = empty ? "Purge this layer (nothing uses it)." : "Correct the status letter with the team (it says whether the work is new, existing, to demolish...), then log the layer.";
+            x.Add("Suggested fix: " + fix);
+            x.Add("No layer is named: the status says what the objects are, so only the team can choose it.");
+            return With(a, fix);
+        }
+
+        // Broken structure: what is on it decides, as before.
+        var b = Advise(e, layer, listName);
+        b.Explanation[1] = $"Why it is flagged: {detail}.";
+        return b;
+    }
+
+    private string Example(string[] parts)
+    {
+        var d = _codes[0].Keys.FirstOrDefault(k => k.Length >= 1 && parts[0].StartsWith(k.Substring(0, 1), StringComparison.OrdinalIgnoreCase)) ?? "C";
+        return d + "-" + string.Join("-", parts.Skip(1));
+    }
+
+    private static string WhatIsOn(int? count, bool? canPurge, SnapshotElement e)
+    {
+        var types = ParseTypes(e.Get("ObjectTypes"));
+        if (count is null) return "What is on it: not read by this version of the add-in.";
+        if (count == 0) return canPurge == true ? "What is on it: nothing, and nothing uses it." : "What is on it: no objects, but a style, block or setting still points at it.";
+        return $"What is on it: {Objects(count.Value)}" + (types.Count > 0 ? ": " + string.Join(", ", types.Select(t => $"{t.Type} {t.Count}")) : "") + ".";
+    }
+
     public Advice Advise(SnapshotElement e, string layer, string listName)
     {
         var a = new Advice();

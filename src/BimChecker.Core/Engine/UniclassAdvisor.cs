@@ -23,6 +23,8 @@ public sealed class UniclassAdvisor
 
     private readonly List<Entry> _entries = [];
     private readonly string _source;
+    /// <summary>Every code the project's LOIN Matrix lists, with its title. Empty: filled values are not judged.</summary>
+    private readonly Dictionary<string, string> _known = new(StringComparer.OrdinalIgnoreCase);
 
     // ORG_DISCIPLINE_TYPE_STATUS_FUNCTION_..., e.g. JCB_UTI_N_PR_SW_1A1_001 (C3D Object Naming Convention R2).
     private static readonly Regex NameCodes = new(@"^[A-Z]{2,4}_(?:DRA|TRN|UTI)_(?<type>[A-Z]+(?:-[A-Z]+)?)_(?:EX|PR)_(?<func>[A-Z]+(?:-[A-Z]+)?)(?:_|$)", RegexOptions.IgnoreCase);
@@ -34,6 +36,8 @@ public sealed class UniclassAdvisor
         _source = (node as JsonObject)?["source"]?.ToString()
                   ?? (profile.Sources[ProjectProfile.Strip(reference)] as JsonObject)?["document"]?.ToString()
                   ?? "the project's Uniclass table";
+        if ((node as JsonObject)?["knownCodes"]?.ToString() is { Length: > 0 } knownRef && profile.Get(knownRef) is JsonObject known)
+            foreach (var kv in known) _known[kv.Key.Trim()] = kv.Value?.ToString() ?? "";
         foreach (var n in rows ?? [])
         {
             if (n is not JsonObject o) continue;
@@ -80,6 +84,36 @@ public sealed class UniclassAdvisor
         public string Suggested { get; set; } = "";
         public List<string> Explanation { get; } = [];
     }
+
+    public bool JudgesValues => _known.Count > 0;
+
+    /// <summary>
+    /// Filled values that are not accepted: a code that is not in the project LOIN Matrix, or a title that differs
+    /// from the LOIN title of its code. Accepted values (any code the LOIN lists) give no problem: the team may pick
+    /// another valid code than the one the checker would suggest.
+    /// </summary>
+    public List<string> Judge(SnapshotElement e, IList<string> parameters)
+    {
+        var problems = new List<string>();
+        if (_known.Count == 0) return problems;
+        foreach (var table in new[] { "Ss", "Pr" })
+        {
+            var codeParam = parameters.FirstOrDefault(p => Slot(p) == table + "Code");
+            if (codeParam is null || e.Get(codeParam) is not { } raw || raw.Trim().Length == 0) continue;
+            var code = raw.Trim();
+            if (!_known.TryGetValue(code, out var title))
+            {
+                problems.Add($"{codeParam} = {code} is not in {_source}.");
+                continue;
+            }
+            var titleParam = parameters.FirstOrDefault(p => Slot(p) == table + "Title");
+            if (titleParam is not null && e.Get(titleParam) is { } t && title.Length > 0 && Norm(t) != Norm(title))
+                problems.Add($"{titleParam} = \"{t.Trim()}\" differs from the LOIN title of {code}: \"{title}\".");
+        }
+        return problems;
+    }
+
+    private static string Norm(string s) => Regex.Replace(s.Trim().TrimEnd('.').ToLowerInvariant(), @"\s+", " ");
 
     /// <param name="missing">The parameters that are missing or empty on <paramref name="e"/>.</param>
     /// <param name="filled">Other checked objects whose Uniclass parameters are all filled in.</param>

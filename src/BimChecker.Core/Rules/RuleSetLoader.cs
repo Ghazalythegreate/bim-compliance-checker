@@ -9,6 +9,20 @@ public static class RuleSetLoader
 {
     public static RuleSet Load(string path) => Parse(File.ReadAllText(path));
 
+    /// <summary>
+    /// The rule set file for a checking tool ("general", "splash", "model", "titleblocks") in a folder, e.g. the
+    /// HSR folder holding hsr-general.rules.json, hsr-splash.rules.json... Null when none has that tool.
+    /// </summary>
+    public static string? FindTool(string folder, string tool)
+    {
+        foreach (var f in Directory.GetFiles(folder, "*.rules.json").OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+        {
+            try { if (string.Equals(Load(f).Tool, tool, StringComparison.OrdinalIgnoreCase)) return f; }
+            catch (Exception) { /* not a rule set */ }
+        }
+        return null;
+    }
+
     public static RuleSet Parse(string json) =>
         JsonSerializer.Deserialize<RuleSet>(json, RuleSet.JsonOptions)
         ?? throw new InvalidDataException("Rule set file is empty.");

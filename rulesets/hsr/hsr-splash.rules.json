@@ -1,0 +1,553 @@
+{
+  "schemaVersion": "1.1",
+  "name": "HSR P2426 - Splash screen",
+  "purpose": "modelQa",
+  "client": "Etihad Rail",
+  "tool": "splash",
+  "description": "The splash screen (one cover per model, SPLASH SCREEN layout) against the MIDP and the BEP. Taught by Ghazaly; replaces checklist items 1.2.1 and 1.2.2. Imported from the HSR P2426 BIM QA/QC (Appendix D) checklist; rules start as Proposed until reviewed.",
+  "rules": [
+    {
+      "id": "HSR-SPLASH-01",
+      "title": "Splash screen layout exists",
+      "platform": "civil3D",
+      "category": "Splash Screen",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.2.1",
+        "text": "Splash Screen is provided for the Native models as starting view and in PDF format as per the template in DAIEP"
+      },
+      "check": {
+        "type": "collection_contains",
+        "collection": "layouts",
+        "values": [
+          "$profile.splashScreen.layout"
+        ]
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Add the SPLASH SCREEN layout from JCB-HSR-TMP-C3D-Template - HomeScreen.dwg.",
+        "snapshot": false
+      },
+      "rationale": "The splash screen is a paper space layout named SPLASH SCREEN in the HSR Civil 3D template.",
+      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A).",
+      "description": "The drawing must have a layout called SPLASH SCREEN."
+    },
+    {
+      "id": "HSR-SPLASH-02",
+      "title": "Splash screen is the open tab",
+      "platform": "civil3D",
+      "category": "Splash Screen",
+      "severity": "low",
+      "automation": "assisted",
+      "status": "approved",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.2.1",
+        "text": "Splash Screen is provided for the Native models as starting view and in PDF format as per the template in DAIEP"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "CurrentLayout",
+        "expected": "$profile.splashScreen.layout"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Open the SPLASH SCREEN tab before you save, so the model opens on it.",
+        "snapshot": false
+      },
+      "rationale": "Read while the drawing is open, so it shows the tab open now, not necessarily the one at the last save: a person confirms.",
+      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A).",
+      "description": "The drawing must be saved with the SPLASH SCREEN layout open, so it opens on the splash screen."
+    },
+    {
+      "id": "HSR-SPLASH-03",
+      "title": "Splash screen is the starting view",
+      "platform": "revit",
+      "category": "Splash Screen",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.2.1",
+        "text": "Splash Screen is provided for the Native models as starting view and in PDF format as per the template in DAIEP"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "StartingView",
+        "pattern": "$profile.splashScreen.viewPattern"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Set the splash screen sheet as the starting view (Manage > Starting View).",
+        "snapshot": false
+      },
+      "rationale": "Revit stores the starting view in the model.",
+      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A).",
+      "description": "The model's starting view must be the splash screen sheet."
+    },
+    {
+      "id": "HSR-SPLASH-04",
+      "title": "Model is listed in the MIDP",
+      "platform": "any",
+      "category": "Splash Screen",
+      "severity": "high",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.5.2",
+        "text": "Model Title and Numbers are compliant with the latest submitted TIDP/MIDP"
+      },
+      "check": {
+        "type": "field_match"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "The file name must be the MIDP document number (without the -1/-2/-3 stage ending).",
+        "snapshot": false
+      },
+      "rationale": "Matches the file name with the MIDP Manager export's Number column.",
+      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A)."
+    },
+    {
+      "id": "HSR-SPLASH-05",
+      "title": "Model number = MIDP number + stage ending",
+      "platform": "any",
+      "category": "Splash Screen",
+      "severity": "high",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.2.2",
+        "text": "Splash Screen details (Model Name, Model Title, Logos, Date, Rev, Author, checker, approver, DCP stage. etc.). are populated correctly"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "$profile.splashScreen.match"
+          }
+        },
+        "property": "$profile.splashScreen.fields.modelNumber",
+        "expected": "{Number}{Current Design Stage|$profile.splashScreen.stageSuffix}"
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "MODEL NUMBER",
+        "instruction": "Write the MIDP number with -1 for DCP1, -2 for DCP2, -3 for DCP3. The ending is on the splash screen only, not in the file name or MIDP.",
+        "snapshot": true
+      },
+      "rationale": "Stage from the MIDP's Current Design Stage. A stage with no ending in the profile (e.g. not started, construction) is flagged for review.",
+      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A)."
+    },
+    {
+      "id": "HSR-SPLASH-06",
+      "title": "Model title as per MIDP",
+      "platform": "any",
+      "category": "Splash Screen",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.2.2",
+        "text": "Splash Screen details (Model Name, Model Title, Logos, Date, Rev, Author, checker, approver, DCP stage. etc.). are populated correctly"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "$profile.splashScreen.match"
+          }
+        },
+        "property": "$profile.splashScreen.fields.modelTitle",
+        "expected": "{Description}"
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "MODEL TITLE",
+        "instruction": "Use the MIDP description: SECTION <WBS 1>-<WBS 2 asset & location>-<description>.",
+        "snapshot": true
+      },
+      "rationale": "The MIDP description already follows the title naming convention (WBS 1 and WBS 2). Case and spaces are ignored.",
+      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A)."
+    },
+    {
+      "id": "HSR-SPLASH-07",
+      "title": "Project stage as per MIDP",
+      "platform": "any",
+      "category": "Splash Screen",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.2.2",
+        "text": "Splash Screen details (Model Name, Model Title, Logos, Date, Rev, Author, checker, approver, DCP stage. etc.). are populated correctly"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "$profile.splashScreen.match"
+          }
+        },
+        "property": "$profile.splashScreen.fields.projectStage",
+        "expected": "{Current Design Stage Name}"
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "PROJECT STAGE",
+        "instruction": "Use the MIDP's current design stage, e.g. DETAIL DESIGN CONTROL POINT 2.",
+        "snapshot": true
+      },
+      "rationale": "MIDP column Current Design Stage Name.",
+      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A)."
+    },
+    {
+      "id": "HSR-SPLASH-08",
+      "title": "Discipline as per MIDP",
+      "platform": "any",
+      "category": "Splash Screen",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.2.2",
+        "text": "Splash Screen details (Model Name, Model Title, Logos, Date, Rev, Author, checker, approver, DCP stage. etc.). are populated correctly"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "$profile.splashScreen.match"
+          }
+        },
+        "property": "$profile.splashScreen.fields.discipline",
+        "expected": "{Discipline Name}"
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "DISCIPLINE",
+        "instruction": "Use the MIDP discipline name, e.g. Highways / Road.",
+        "snapshot": true
+      },
+      "rationale": "MIDP column Discipline Name. Case and spaces are ignored.",
+      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A)."
+    },
+    {
+      "id": "HSR-SPLASH-09",
+      "title": "Package number as per MIDP",
+      "platform": "any",
+      "category": "Splash Screen",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.2.2",
+        "text": "Splash Screen details (Model Name, Model Title, Logos, Date, Rev, Author, checker, approver, DCP stage. etc.). are populated correctly"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "$profile.splashScreen.match"
+          }
+        },
+        "property": "$profile.splashScreen.fields.packageNumber",
+        "expected": "{WBS 3 - Package}"
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "PACKAGE NUMBER",
+        "instruction": "Use the MIDP WBS 3 package, e.g. PKG. B1_SB1_HYW_002 (it is also in the REVIEW folder name).",
+        "snapshot": true
+      },
+      "rationale": "MIDP column WBS 3 - Package. A label in front of the value (PKG.) is allowed.",
+      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A)."
+    },
+    {
+      "id": "HSR-SPLASH-10",
+      "title": "Revision as per MIDP",
+      "platform": "any",
+      "category": "Splash Screen",
+      "severity": "high",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.2.2",
+        "text": "Splash Screen details (Model Name, Model Title, Logos, Date, Rev, Author, checker, approver, DCP stage. etc.). are populated correctly"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "$profile.splashScreen.match"
+          }
+        },
+        "property": "$profile.splashScreen.fields.revision",
+        "expected": "{Document to be Issued Revision}"
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "REVISION",
+        "instruction": "Use the MIDP revision to be issued (AA, AB, ...).",
+        "snapshot": true
+      },
+      "rationale": "MIDP column Document to be Issued Revision.",
+      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A)."
+    },
+    {
+      "id": "HSR-SPLASH-11",
+      "title": "Revision table: latest row = MIDP revision",
+      "platform": "any",
+      "category": "Splash Screen",
+      "severity": "high",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.2.2",
+        "text": "Splash Screen details (Model Name, Model Title, Logos, Date, Rev, Author, checker, approver, DCP stage. etc.). are populated correctly"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "$profile.splashScreen.match"
+          }
+        },
+        "property": "RevisionTable.LatestRev",
+        "expected": "{Document to be Issued Revision}"
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "REV",
+        "instruction": "Add or correct the revision table row for the revision being issued.",
+        "snapshot": true
+      },
+      "rationale": "Latest row = the highest revision code in the table (AA < AB < ...). Only the revision has to match (Option A).",
+      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A).",
+      "description": "The latest row of the splash screen's revision table must be the MIDP revision to be issued."
+    },
+    {
+      "id": "HSR-SPLASH-12",
+      "title": "Revision table: latest row filled in",
+      "platform": "any",
+      "category": "Splash Screen",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.2.2",
+        "text": "Splash Screen details (Model Name, Model Title, Logos, Date, Rev, Author, checker, approver, DCP stage. etc.). are populated correctly"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "$profile.splashScreen.match"
+          }
+        },
+        "properties": [
+          "RevisionTable.LatestRow.*"
+        ]
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Fill in every cell of the latest revision row (date, description, drawn, checked, approved).",
+        "snapshot": true
+      },
+      "rationale": "Initials and dates are not compared with the title block (Option A); they only need to be filled in.",
+      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A)."
+    },
+    {
+      "id": "HSR-SPLASH-13",
+      "title": "Civil 3D version as per BEP",
+      "platform": "civil3D",
+      "category": "Splash Screen",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.2.2",
+        "text": "Splash Screen details (Model Name, Model Title, Logos, Date, Rev, Author, checker, approver, DCP stage. etc.). are populated correctly"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "$profile.splashScreen.match"
+          }
+        },
+        "property": "$profile.splashScreen.fields.softwareVersion",
+        "expected": "{doc:SoftwareVersion}",
+        "values": [
+          "$profile.software.civil3d"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "C3D VERSION",
+        "instruction": "Write the Civil 3D version the model is saved in; the BEP allows Civil 3D 2024.",
+        "snapshot": true
+      },
+      "rationale": "BEP PL-00004 rev AB, 5.3 Table 16. The version box must also match the Civil 3D version running the check.",
+      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A).",
+      "description": "The splash screen must show the Civil 3D version the model is saved in, and the BEP must allow it (Civil 3D 2024)."
+    },
+    {
+      "id": "HSR-SPLASH-14",
+      "title": "Revit version as per BEP",
+      "platform": "revit",
+      "category": "Splash Screen",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.2.2",
+        "text": "Splash Screen details (Model Name, Model Title, Logos, Date, Rev, Author, checker, approver, DCP stage. etc.). are populated correctly"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "$profile.splashScreen.match"
+          }
+        },
+        "property": "$profile.splashScreen.fields.softwareVersion",
+        "expected": "{doc:SoftwareVersion}",
+        "values": [
+          "$profile.software.revit"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "REVIT VERSION",
+        "instruction": "Write the Revit version the model is saved in; the BEP allows Revit 2024, and 2026 from DCP2.",
+        "snapshot": true
+      },
+      "rationale": "BEP PL-00004 rev AB, 5.3 Table 16 (2026 upgrade phased in from DCP2).",
+      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A).",
+      "description": "The splash screen must show the Revit version the model is saved in, and the BEP must allow it (Revit 2024; 2026 from DCP2)."
+    },
+    {
+      "id": "HSR-SPLASH-15",
+      "title": "Author, checker, approver and date filled in",
+      "platform": "any",
+      "category": "Splash Screen",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "approved",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.2.2",
+        "text": "Splash Screen details (Model Name, Model Title, Logos, Date, Rev, Author, checker, approver, DCP stage. etc.). are populated correctly"
+      },
+      "check": {
+        "type": "field_match",
+        "target": {
+          "kind": "TitleBlock",
+          "where": {
+            "Container": "$profile.splashScreen.match"
+          }
+        },
+        "properties": [
+          "$profile.splashScreen.fields.author",
+          "$profile.splashScreen.fields.checkedBy",
+          "$profile.splashScreen.fields.approvedBy",
+          "$profile.splashScreen.fields.date"
+        ]
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Fill in Drawn, Checked, Approved and Date in the latest revision row of the splash screen.",
+        "snapshot": true
+      },
+      "rationale": "Names are not compared with the revision table initials.",
+      "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A).",
+      "description": "The splash screen's latest revision row must show who drew, checked and approved the model, and the date."
+    }
+  ]
+}

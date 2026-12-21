@@ -72,7 +72,7 @@ public class SplashScreenTests
     private static Dictionary<string, RuleResult> Run(ModelSnapshot model, string? midp = null, bool noRegister = false)
     {
         var dir = Path.Combine(RepoRoot(), "rulesets", "hsr");
-        var rules = RuleSetLoader.Load(Path.Combine(dir, "hsr-qa.rules.json"));
+        var rules = SplashScreenTests.HsrRules();
         rules = rules with { Rules = rules.Rules.Where(r => r.Id.StartsWith("HSR-SPLASH-")).ToList() };
         var profile = ProjectProfile.Load(Path.Combine(dir, "hsr.project-profile.json"));
         var register = noRegister ? null : DocumentRegister.Load(midp ?? Midp(Fixtures.TempDir()), "Documents", "Number");
@@ -195,9 +195,17 @@ public class SplashScreenTests
     public void Hsr_rule_pack_is_valid_against_its_profile()
     {
         var dir = Path.Combine(RepoRoot(), "rulesets", "hsr");
-        var issues = RuleSetLoader.Validate(RuleSetLoader.Load(Path.Combine(dir, "hsr-qa.rules.json")), ProjectProfile.Load(Path.Combine(dir, "hsr.project-profile.json")));
+        var issues = RuleSetLoader.Validate(SplashScreenTests.HsrRules(), ProjectProfile.Load(Path.Combine(dir, "hsr.project-profile.json")));
         Assert.Empty(issues.Where(i => i.IsError && i.RuleId.StartsWith("HSR-SPLASH")).Select(i => i.RuleId + ": " + i.Message));
         Assert.DoesNotContain(issues, i => i.RuleId == "(profile)" && i.Message.Contains("splashScreen"));
+    }
+
+    /// <summary>All HSR tool rule sets (general, splash, model, title blocks) as one, for tests that pick rules by id.</summary>
+    internal static RuleSet HsrRules()
+    {
+        var dir = Path.Combine(RepoRoot(), "rulesets", "hsr");
+        var sets = Directory.GetFiles(dir, "hsr-*.rules.json").Where(f => !f.EndsWith("hsr-submission.rules.json")).OrderBy(f => f).Select(RuleSetLoader.Load).ToList();
+        return sets[0] with { Tool = null, Rules = sets.SelectMany(r => r.Rules).ToList() };
     }
 
     internal static string RepoRoot()
@@ -220,7 +228,7 @@ public class ReviewCommentsTests
     public void Failed_splash_fields_become_numbered_comments_with_markup_boxes()
     {
         var dir = Path.Combine(Root(), "rulesets", "hsr");
-        var rules = RuleSetLoader.Load(Path.Combine(dir, "hsr-qa.rules.json"));
+        var rules = SplashScreenTests.HsrRules();
         var profile = ProjectProfile.Load(Path.Combine(dir, "hsr.project-profile.json"));
         var model = SplashModel.Make();
         var tb = model.Elements.Single(e => e.Kind == "TitleBlock");

@@ -15,7 +15,7 @@ public class HsrRealRunTests
     private static Dictionary<string, RuleResult> Run(ModelSnapshot model, params string[] ids)
     {
         var dir = Path.Combine(SplashScreenTests.RepoRoot(), "rulesets", "hsr");
-        var rules = RuleSetLoader.Load(Path.Combine(dir, "hsr-qa.rules.json"));
+        var rules = SplashScreenTests.HsrRules();
         rules = rules with { Rules = rules.Rules.Where(r => ids.Contains(r.Id)).ToList() };
         var profile = ProjectProfile.Load(Path.Combine(dir, "hsr.project-profile.json"));
         var register = DocumentRegister.Load(SplashScreenTests.Midp(Fixtures.TempDir()), "Documents", "Number");
@@ -49,33 +49,43 @@ public class HsrRealRunTests
     }
 
     [Fact]
-    public void Layers_not_in_the_list_say_what_to_do()
+    public void Layers_fail_only_on_discipline_status_or_structure_and_new_codes_are_logged()
     {
         var m = Model();
         void Use(string name, int count, bool purge) { var e = m.Elements.Single(x => x.Name == name); e.Props["ObjectCount"] = count.ToString(); e.Props["CanPurge"] = purge ? "true" : "false"; }
+        void Add(string name, int count, string types) => m.Elements.Add(new SnapshotElement { Id = "L" + m.Elements.Count, Kind = "Layer", Name = name,
+            Props = { ["Name"] = name, ["ObjectCount"] = count.ToString(), ["CanPurge"] = "false", ["ObjectTypes"] = types } });
         Use("A-DETL-THIN", 0, true);
         Use("GN-ANNO-TTLB", 12, false);
         Use("C-ROAD-AV3D", 0, false);
-        m.Elements.Add(new SnapshotElement { Id = "99", Kind = "Layer", Name = "C-ANNO-MTCH", Props = { ["Name"] = "C-ANNO-MTCH", ["ObjectCount"] = "3", ["CanPurge"] = "false", ["ObjectTypes"] = "MatchLine:3" } });
-        m.Elements.Add(new SnapshotElement { Id = "98", Kind = "Layer", Name = "C-ROAD-ASPT", Props = { ["Name"] = "C-ROAD-ASPT", ["ObjectCount"] = "14", ["CanPurge"] = "false", ["ObjectTypes"] = "Subassembly:12;Line:2" } });
-        m.Elements.Add(new SnapshotElement { Id = "97", Kind = "Layer", Name = "C-ROAD-QQQQ", Props = { ["Name"] = "C-ROAD-QQQQ", ["ObjectCount"] = "5", ["CanPurge"] = "false", ["ObjectTypes"] = "Line:5" } });
+        Add("C-ROAD-ASPT", 14, "Subassembly:12;Line:2");
+        Add("C-LITE-POLE-TYP14B", 29, "BlockReference:29");
+        Add("C-LITE-POLE-TYP1-Q", 3, "BlockReference:3");
+        Add("Z-Zz_60_50_30-P_CadSprElevSmooth", 4, "Line:4");
         var r = Run(m, "HSR-CHECKLIST-1.7.5")["HSR-CHECKLIST-1.7.5"];
-        var aspt = r.Findings.Single(f => f.Found == "C-ROAD-ASPT");
-        Assert.Equal("Move its 14 objects to C-ROAD-ASSM, then purge this layer.", aspt.Suggested);
-        var text = string.Join("\n", aspt.Explanation!);
-        File.WriteAllText(Path.Combine(Path.GetTempPath(), "aspt-explanation.txt"), text);
-        Assert.Contains("ASPT = not a minor group 1 code in the guide", text);
-        Assert.Contains("C = Civil (OK), ROAD = Roadways (OK)", text);
-        Assert.Contains("Subassembly 12, Line 2", text);
-        Assert.Contains("'Civil-Roadways-Assemblies and subassemblies'", text);
-        Assert.Contains("Other options: C-ROAD-ASSM-", text);
-        // Plain linework says nothing about the layer: no layer is named.
-        Assert.StartsWith("Move its 5 objects to an approved layer (e.g. one of the C-ROAD layers)", r.Findings.Single(f => f.Found == "C-ROAD-QQQQ").Suggested);
-        var fix = r.Findings.ToDictionary(f => f.Found!, f => f.Suggested);
-        Assert.Equal("Purge this layer (nothing uses it).", fix["A-DETL-THIN"]);
-        Assert.StartsWith("Move its 12 objects to an approved layer and purge", fix["GN-ANNO-TTLB"]);
-        Assert.StartsWith("No objects, but a style or block uses it", fix["C-ROAD-AV3D"]);
-        Assert.Equal("Move its 3 objects to C-ANNO-MATC, then purge this layer.", fix["C-ANNO-MTCH"]);
+        var f = r.Findings.ToDictionary(x => x.Found!);
+        Assert.Equal(ResultStatus.Fail, r.Status);
+        Assert.Contains("not logged yet", r.Message);
+
+        // Follows the structure (only new minor codes or not logged): a to-do for the team, never a move.
+        var pole = f["C-LITE-POLE-TYP14B"];
+        Assert.True(pole.ForReview);
+        Assert.Equal("Add TYP14B to the DATA sheet and log C-LITE-POLE-TYP14B in the New Layers Log.", pole.Suggested);
+        Assert.Contains(pole.Explanation!, l => l.Contains("TYP14B (minor group)"));
+        Assert.DoesNotContain("TYP1-E", pole.Suggested);
+        Assert.True(f["C-ROAD-ASPT"].ForReview);
+        Assert.StartsWith("Add ASPT to the DATA sheet", f["C-ROAD-ASPT"].Suggested);
+        Assert.StartsWith("Purge this layer (nothing uses it), or if it is needed", f["A-DETL-THIN"].Suggested);
+        Assert.True(f["C-ROAD-AV3D"].ForReview);
+
+        // The fixed parts fail.
+        Assert.False(f["GN-ANNO-TTLB"].ForReview);
+        Assert.Contains("discipline designator", f["GN-ANNO-TTLB"].Problem);
+        Assert.StartsWith("Rename it with a discipline designator from the guide", f["GN-ANNO-TTLB"].Suggested);
+        Assert.False(f["C-LITE-POLE-TYP1-Q"].ForReview);
+        Assert.Contains("status letter", f["C-LITE-POLE-TYP1-Q"].Problem);
+        Assert.False(f["Z-Zz_60_50_30-P_CadSprElevSmooth"].ForReview);
+        Assert.Contains("does not follow the layer naming structure", f["Z-Zz_60_50_30-P_CadSprElevSmooth"].Problem);
     }
 
     [Fact]
@@ -100,8 +110,8 @@ public class HsrRealRunTests
             if (network is not null) e.Props["NetworkName"] = network;
             if (ss is not null)
             {
-                e.Props["Uniclass_2015_Ss_Code"] = ss; e.Props["Uniclass_2015_Ss_Title"] = "Team title";
-                e.Props["Uniclass_2015_Pr_Code"] = "Pr_99"; e.Props["Uniclass_2015_Pr_Title"] = "Team product";
+                e.Props["Uniclass_2015_Ss_Code"] = ss; e.Props["Uniclass_2015_Ss_Title"] = "Road spaces";
+                e.Props["Uniclass_2015_Pr_Code"] = "Pr_25_93_45_18"; e.Props["Uniclass_2015_Pr_Title"] = "Concrete kerbs";
             }
             m.Elements.Add(e);
             return e;
@@ -134,6 +144,53 @@ public class HsrRealRunTests
         // A name that says nothing: no suggestion.
         Assert.Null(f[unknown.Id].Suggested);
         Assert.Contains(f[unknown.Id].Explanation!, l => l.StartsWith("No suggestion"));
+    }
+
+    [Fact]
+    public void Uniclass_networks_are_not_checked_and_encasements_follow_the_service_inside()
+    {
+        const string Id = "HSR-CHECKLIST-1.6.2-C3D";
+        var m = new ModelSnapshot { Platform = "civil3D", FileName = "x" };
+        m.Document["CustomPropertiesRead"] = "true";
+        m.Elements.Add(new SnapshotElement { Id = "1", Kind = "PipeNetwork", Name = "JCB_UTI_EN_PR_SL_1B1_001", Props = { ["Name"] = "JCB_UTI_EN_PR_SL_1B1_001" } });
+        m.Elements.Add(new SnapshotElement { Id = "2", Kind = "Pipe", Name = "Pipe - (1)", Props = { ["Name"] = "Pipe - (1)", ["NetworkName"] = "JCB_UTI_EN_PR_SL_1B1_001" } });
+        m.Elements.Add(new SnapshotElement { Id = "3", Kind = "Pipe", Name = "Pipe - (2)", Props = { ["Name"] = "Pipe - (2)", ["NetworkName"] = "JCB_UTI_N_PR_PW-TRAN_1B1_001" } });
+        var r = Run(m, Id)[Id];
+        Assert.Equal(2, r.CheckedCount);                       // the network itself is a container: not checked
+        var f = r.Findings.ToDictionary(x => x.ElementId!);
+        Assert.Equal("Ss_70_80_25_70 Roadway lighting systems; Pr_65_70_11_25 Duct banks", f["2"].Suggested);
+        Assert.StartsWith("Ss_55_70_95 Water distribution network systems; Pr_65_52_07_36", f["3"].Suggested);
+    }
+
+    [Fact]
+    public void Uniclass_codes_in_the_LOIN_are_accepted_and_others_are_listed_for_review()
+    {
+        const string Id = "HSR-CHECKLIST-1.6.2-C3D";
+        var m = new ModelSnapshot { Platform = "civil3D", FileName = "x" };
+        m.Document["CustomPropertiesRead"] = "true";
+        SnapshotElement Pipe(string id, string ss, string ssTitle, string pr, string prTitle) => new()
+        {
+            Id = id, Kind = "Pipe", Name = "Pipe " + id, Props =
+            {
+                ["Name"] = "Pipe " + id, ["NetworkName"] = "JCB_UTI_EN_PR_SL_1B1_001",
+                ["Uniclass_2015_Ss_Code"] = ss, ["Uniclass_2015_Ss_Title"] = ssTitle, ["Uniclass_2015_Pr_Code"] = pr, ["Uniclass_2015_Pr_Title"] = prTitle,
+            },
+        };
+        // The team's codes from Ghazaly's screenshot: valid, accepted.
+        m.Elements.Add(Pipe("1", "Ss_70_80_25_70", "Roadway lighting systems", "Pr_65_70_11_25", "Duct banks"));
+        // Another LOIN code than the suggestion: still accepted.
+        m.Elements.Add(Pipe("2", "Ss_37_16_90_28", "External underground service duct systems", "Pr_65_70_11_30", "Flexible conduit"));
+        var r = Run(m, Id)[Id];
+        Assert.Equal(ResultStatus.Pass, r.Status);
+
+        m.Elements.Add(Pipe("3", "Ss_70_80_25_99", "Roadway lighting systems", "Pr_65_70_11_25", "Ducts"));
+        r = Run(m, Id)[Id];
+        Assert.Equal(ResultStatus.Review, r.Status);
+        var f = Assert.Single(r.Findings);
+        Assert.True(f.ForReview);
+        Assert.Contains("Ss_70_80_25_99 is not in", f.Problem);
+        Assert.Contains("differs from the LOIN title of Pr_65_70_11_25", f.Problem);
+        Assert.Equal("Ss_70_80_25_70 Roadway lighting systems; Pr_65_70_11_25 Duct banks", f.Suggested);
     }
 
     [Fact]
@@ -232,7 +289,7 @@ public class HsrRealRunTests
     [Fact]
     public void Explanation_text_has_no_profile_references_or_templates()
     {
-        var rules = RuleSetLoader.Load(Path.Combine(SplashScreenTests.RepoRoot(), "rulesets", "hsr", "hsr-qa.rules.json"));
+        var rules = SplashScreenTests.HsrRules();
         foreach (var rule in rules.Rules)
         {
             var text = RuleDescriber.Describe(rule) + " " + RuleDescriber.Describe(rule.Fix);

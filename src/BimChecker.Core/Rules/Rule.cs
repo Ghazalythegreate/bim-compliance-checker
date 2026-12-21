@@ -127,6 +127,20 @@ public sealed record CheckSpec
     public string? ReviewNote { get; init; }
     /// <summary>Named collection for collection checks, e.g. "styles.pipe", "views.notOnSheets", "warnings".</summary>
     public string? Collection { get; init; }
+
+    /// <summary>
+    /// field_match only: the field (or "$profile.xxx" list of field names) on each target whose value names its register
+    /// row, e.g. the drawing number on a sheet's title block. Without it the row is found by the model's file name.
+    /// </summary>
+    public string? RegisterKey { get; init; }
+    /// <summary>
+    /// field_match only: how the field is compared with Expected. "equal" (default: same text, case and spaces ignored);
+    /// "lines" (as "equal", but "_" and line breaks are ignored: a title split over lines at the register's "_");
+    /// "folder" (the expected value must appear in the model file's folder path; a miss is listed for review).
+    /// </summary>
+    public string? Compare { get; init; }
+    /// <summary>field_match only: every line of the field must be at most this many characters.</summary>
+    public int? MaxLineLength { get; init; }
 }
 
 /// <summary>A suggested correction. Never applied without the user's approval.</summary>
@@ -167,6 +181,13 @@ public sealed record RuleSet
     public required string Name { get; init; }
     public RuleSetPurpose Purpose { get; init; } = RuleSetPurpose.ModelQa;
     public string? Client { get; init; }
+    /// <summary>
+    /// Which checking tool this rule set belongs to: "general" (checks every client asks for, such as units,
+    /// coordinates, purging and geometry), "splash" (splash screen), "model" (the client's naming and
+    /// classification) or "titleblocks" (drawing title blocks). Each tool is run on its own, in the add-in, from the
+    /// command line and later from the MCP server. Null: a single rule set that holds everything.
+    /// </summary>
+    public string? Tool { get; init; }
     public string? Description { get; init; }
     public List<RuleSource>? Checklists { get; init; }
     public required List<Rule> Rules { get; init; }

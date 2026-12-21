@@ -1,0 +1,699 @@
+{
+  "schemaVersion": "1.1",
+  "name": "HSR P2426 - Model check",
+  "purpose": "modelQa",
+  "client": "Etihad Rail",
+  "tool": "model",
+  "description": "The client's naming and classification: layers, Civil 3D object names, Revit names and parameters, Uniclass (LOIN), plus the model reliability items. Imported from the HSR P2426 BIM QA/QC (Appendix D) checklist; rules start as Proposed until reviewed.",
+  "rules": [
+    {
+      "id": "HSR-CHECKLIST-1.3.1",
+      "title": "No required elements missing; LOD per LOIN",
+      "platform": "any",
+      "category": "Compliance with Scope of Work",
+      "severity": "high",
+      "automation": "assisted",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.3.1",
+        "text": "No required model elements are missing, and all elements comply with the BIM Forum LOD Specifications and the required LOD at each DCP stage as per LOIN Matrix (Native & Exchange Files)"
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Review the 3D snapshots per discipline against the LOIN matrix.",
+        "snapshot": true
+      },
+      "rationale": "Only a person can judge 'missing' and graphical LOD; the tool prepares the snapshots."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.5.6",
+      "title": "Family / object names follow DAIEP",
+      "platform": "revit",
+      "category": "Naming and Numbering Convention",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.5.6",
+        "text": "Family Name/Type, Object Name/Layer is following DAIEP naming convention"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "Family"
+        },
+        "property": "Name",
+        "pattern": "$profile.naming.family"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.familyTemplate",
+        "instruction": "Rename the family to the convention.",
+        "snapshot": false
+      },
+      "rationale": "Family names are tested against the DAIEP object naming scheme. Civil 3D object names and layers use their own schemes."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.5.7",
+      "title": "View names follow DAIEP",
+      "platform": "revit",
+      "category": "Naming and Numbering Convention",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.5.7",
+        "text": "View Naming is following DAIEP naming convention"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "View"
+        },
+        "property": "Name",
+        "pattern": "$profile.naming.view"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.viewTemplate",
+        "instruction": "Rename views to the convention.",
+        "snapshot": false
+      },
+      "rationale": "View names are tested by regex."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.5.8",
+      "title": "Workset names follow DAIEP",
+      "platform": "revit",
+      "category": "Naming and Numbering Convention",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.5.8",
+        "text": "Workset Naming is following DAIEP naming convention"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "Workset"
+        },
+        "property": "Name",
+        "pattern": "$profile.naming.workset"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.worksetTemplate",
+        "instruction": "Rename worksets to the convention.",
+        "snapshot": false
+      },
+      "rationale": "Workset names are tested by regex."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.5.9",
+      "title": "View template names follow DAIEP",
+      "platform": "revit",
+      "category": "Naming and Numbering Convention",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.5.9",
+        "text": "View Template Naming is following DAIEP naming convention"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "ViewTemplate"
+        },
+        "property": "Name",
+        "pattern": "$profile.naming.viewTemplateName"
+      },
+      "fix": {
+        "type": "rename",
+        "instruction": "Rename view templates to the convention.",
+        "snapshot": false
+      },
+      "rationale": "View template names are tested by regex."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.5.10",
+      "title": "Parameter names as per the shared parameter file",
+      "platform": "revit",
+      "category": "Naming and Numbering Convention",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.5.10",
+        "text": "Attributes/ parameters Names are as described and listed in the DDAIEP and the shared Parameter file"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "FamilyInstance"
+        },
+        "properties": [
+          "$profile.required.sharedParameters"
+        ]
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Load parameters from the project shared parameter file; delete look-alike project parameters.",
+        "snapshot": false
+      },
+      "rationale": "Required parameters are checked by name on elements."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.6.1",
+      "title": "Graphical LOD as per LOIN matrix",
+      "platform": "any",
+      "category": "BIM Models LOD",
+      "severity": "high",
+      "automation": "assisted",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.6.1",
+        "text": "BIM Model Graphical Level of Development “LOD” is compliant with the BIM Forum LOD Specifications for the DCP stages as per LOIN Matrix. DCP1- 66% - LOD 200 DCP2- 95% - LOD 300 DCP3- 100% - LOD 300-350"
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Review element detail against the LOD for this stage.",
+        "snapshot": true
+      },
+      "rationale": "Graphical LOD needs a person; the tool snapshots elements per Uniclass system."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.6.2",
+      "title": "LOI parameters populated (Uniclass, IFC)",
+      "platform": "revit",
+      "category": "BIM Models LOD",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring",
+        "assetManagement"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.6.2",
+        "text": "BIM Model Level of Information LOI “Parameters/attributes” is compliant with DAIEP: 1-Uniclass Classification Codes (System & Product) & description are populated for all objects. 2-Asset Codes and attributes are populated in the model for all assets in line with asset register and MMIS Document once available. 3-Project Information parameters are populated"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "FamilyInstance"
+        },
+        "properties": [
+          "$profile.loin.requiredParameters"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "(each empty parameter)",
+        "instruction": "Fill the missing LOI parameters.",
+        "snapshot": false
+      },
+      "rationale": "Each element's required LOI parameters are checked for values."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.6.2-C3D",
+      "title": "LOI parameters populated (Uniclass, IFC)",
+      "platform": "civil3D",
+      "category": "BIM Models LOD",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring",
+        "assetManagement"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.6.2",
+        "text": "BIM Model Level of Information LOI “Parameters/attributes” is compliant with DAIEP: 1-Uniclass Classification Codes (System & Product) & description are populated for all objects. 2-Asset Codes and attributes are populated in the model for all assets in line with asset register and MMIS Document once available. 3-Project Information parameters are populated"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kinds": [
+            "Alignment",
+            "Surface",
+            "Corridor",
+            "Pipe",
+            "Structure",
+            "PressurePart"
+          ]
+        },
+        "properties": [
+          "$profile.classification.parameters"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "instruction": "Attach the project property set and fill in the Uniclass codes and titles.",
+        "suggestFrom": "$profile.uniclass.civil3d",
+        "snapshot": false
+      },
+      "rationale": "Civil 3D version of 1.6.2 (agreed 2026-12-18). DAIEP 6.3.2 asks for Uniclass codes on all objects; in Civil 3D they live in property sets. Agreed in the review of test version 7: alignments and physical objects only; profiles and profile views are not checked, because the team puts the codes on the alignment itself. Missing codes are suggested from the LOIN Matrix (P2426-AUH-GAM-PL-00003 Appendix A).",
+      "description": "Civil 3D: alignments, surfaces, corridors, and the pipes, structures and pressure parts of every network carry the Uniclass codes and titles (Ss and Pr) in their property sets. Profiles and profile views are not checked (the codes sit on the alignment), nor pipe and pressure networks (containers; the codes sit on their parts). A filled code is accepted when it is in the project LOIN Matrix; one that is not, or whose title differs, is listed for review."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.7.3",
+      "title": "Objects on the correct worksets",
+      "platform": "revit",
+      "category": "BIM Models major check",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.7.3",
+        "text": "Model`s Objects are assigned to the correct Worksets"
+      },
+      "check": {
+        "type": "layer_mapping",
+        "target": {
+          "kind": "FamilyInstance"
+        },
+        "property": "Workset",
+        "values": [
+          "$profile.layers"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "Workset",
+        "instruction": "Move elements to the mapped workset.",
+        "snapshot": false
+      },
+      "rationale": "Category to workset mapping can be checked if the DAIEP provides one."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.7.4",
+      "title": "Correct family and type for modelled objects",
+      "platform": "revit",
+      "category": "BIM Models major check",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.7.4",
+        "text": "Modelled objects have the correct Family and Type. Refer section 1.8.6 to 1.8.10 for details"
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Review family/type against the element's function.",
+        "snapshot": true
+      },
+      "rationale": "Choosing the right family is judgement; snapshots help."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.7.5",
+      "title": "Civil 3D layers are in the HSR layer list",
+      "platform": "civil3D",
+      "category": "BIM Models major check",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.7.5",
+        "text": "Objects in Civil3D are Modelled under the correct Name, Layer and properties"
+      },
+      "check": {
+        "type": "property_in_list",
+        "target": {
+          "kind": "Layer"
+        },
+        "property": "Name",
+        "values": [
+          "$profile.naming.layerList"
+        ]
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Move the objects to a layer from the Layer Database. If a new layer is really needed, build it with the naming tool and log it in the New Layers Log.",
+        "snapshot": false
+      },
+      "rationale": "Changed 2026-12-18 after the first real run: the code lists in the guide are not complete (codes can be added), so matching a code pattern flagged 118 layers that are in the Layer Database. The guide's own rule is to use a listed layer or log a new one.",
+      "description": "Every layer must be in the HSR Layer Naming Tool Guide v2: the Layer Database, the New Layers Log or the Sample Layers. 0 and Defpoints are always allowed."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.7.5-NAME",
+      "title": "Civil 3D object names follow the C3D object naming convention",
+      "platform": "civil3D",
+      "category": "BIM Models major check",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.7.5",
+        "text": "Objects in Civil3D are Modelled under the correct Name, Layer and properties"
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "Civil3DObject"
+        },
+        "property": "Name",
+        "pattern": "$profile.naming.c3dObject",
+        "reviewPattern": "^(?<pre>[A-Z]{3}_(?:DRA|TRN|UTI)_(?:V|PV)_(?:EX|PR))[-_ ]+[A-Z]{3}_(?:DRA|TRN|UTI)_[A-Z-]{1,3}_(?:EX|PR)_(?<rest>[A-Z-]+_[0-9][A-Z][0-9]?_[0-9]{3})(?: ?\\(\\d+\\))?$",
+        "reviewSuggest": "{pre}_{rest}",
+        "reviewNote": "the profile or profile view name has its alignment name added (the Civil 3D default). R2 shows a clean name; the team decides whether to accept it."
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.c3dObjectTemplate",
+        "instruction": "Rename the object as in the C3D Object Naming Convention R2.",
+        "snapshot": false
+      },
+      "rationale": "Split from 1.7.5: object names (surfaces, alignments, profiles, assemblies, corridors, pipe networks) are tested against the C3D object naming scheme; 1.7.5 keeps the layer check. Profiles and profile views named with the Civil 3D default (prefix + alignment name) are listed for the team to accept or reject, not failed (Ghazaly, 2026-12-18).",
+      "description": "Surfaces, alignments, profiles, profile views, assemblies, corridors and pipe networks must be named as in the HSR Civil 3D Object Naming Convention R2: Originator_Discipline_Type_Status_Function_Location_Number, e.g. JCB_TRN_SU_EX_EGL_1B1_001."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.8.1",
+      "title": "Element sizes match the drawings",
+      "platform": "any",
+      "category": "BIM Models Reliability",
+      "severity": "high",
+      "automation": "manual",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.8.1",
+        "text": "Size & Dimensions (Length, width, height, Depth, diameter) of the elements are correct matching the submitted drawings"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Spot-check sizes against the submitted drawings.",
+        "snapshot": false
+      },
+      "rationale": "Drawings are a separate deliverable."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.8.2",
+      "title": "Element elevations match the drawings",
+      "platform": "any",
+      "category": "BIM Models Reliability",
+      "severity": "high",
+      "automation": "manual",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.8.2",
+        "text": "The Elevation of all elements are matching the submitted drawings (Cable trays, Ducts, pipes)"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Spot-check elevations of trays, ducts and pipes against the drawings.",
+        "snapshot": false
+      },
+      "rationale": "Drawings are a separate deliverable."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.8.3",
+      "title": "Element slopes match the drawings",
+      "platform": "any",
+      "category": "BIM Models Reliability",
+      "severity": "medium",
+      "automation": "manual",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.8.3",
+        "text": "Elements Slope is matching the submitted drawings (where applicable)"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Spot-check slopes against the drawings.",
+        "snapshot": false
+      },
+      "rationale": "Drawings are a separate deliverable."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.8.5",
+      "title": "Set-out coordinates of structures correct",
+      "platform": "any",
+      "category": "BIM Models Reliability",
+      "severity": "high",
+      "automation": "manual",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.8.5",
+        "text": "SOP coordinates of structure elements and buildings are correct and matching the drawings"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Compare set-out points with the drawings.",
+        "snapshot": false
+      },
+      "rationale": "Needs the drawings."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.8.6",
+      "title": "Cable containment family names show type",
+      "platform": "revit",
+      "category": "BIM Models Reliability",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.8.6",
+        "text": "Ensure all cable containment to be reflected under well-defined family name/ type indicating the type (i.e. Power, Earthing, lighting, lightening, etc.) ."
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "Family",
+          "category": "Cable Trays"
+        },
+        "property": "Name",
+        "pattern": "$profile.naming.family"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.familyTemplate",
+        "instruction": "Rename the cable tray type to show its service.",
+        "snapshot": false
+      },
+      "rationale": "Naming is regex-checked; whether the name states the right service needs a person."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.8.7",
+      "title": "HVAC duct types and systems well defined",
+      "platform": "revit",
+      "category": "BIM Models Reliability",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.8.7",
+        "text": "Ensure All types of HVAC ducts (i.e. SAD, RAD, FAD, EAD...etc.) are reflected under well-defined family name/ type indicating the type and under correct System \"Name/ Type/classification\" parameters. Check Duct Insulation thickness/ material"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "FamilyInstance",
+          "category": "Ducts"
+        },
+        "properties": [
+          "System Type"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "System Type",
+        "instruction": "Assign the correct duct system type.",
+        "snapshot": false
+      },
+      "rationale": "System assignment is checked; the right system needs a person."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.8.8",
+      "title": "Pipe types and systems well defined",
+      "platform": "revit",
+      "category": "BIM Models Reliability",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.8.8",
+        "text": "Ensure all pipes (i.e. soil pipes, waste pipes, ventilation, chilled water, condensate drain, refrigerant, water supply, rainwater pipes, fire protection sprinkler, wet riser, clean agent) are modelled under well-defined family name/ type indicating the material, system, size and under correct System \"Name/Type/classification\" Check pipe Insulation thickness/ material"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "FamilyInstance",
+          "category": "Pipes"
+        },
+        "properties": [
+          "System Type"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "System Type",
+        "instruction": "Assign the correct piping system type.",
+        "snapshot": false
+      },
+      "rationale": "System assignment is checked; the right system needs a person."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.8.9",
+      "title": "Architectural element types well defined",
+      "platform": "revit",
+      "category": "BIM Models Reliability",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.8.9",
+        "text": "All Architectural elements (i.e. walls, floor, ceilings, raised floors, etc) to have well defined family (name/type) indicating the correct type, material and thickness."
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "Family",
+          "category": "Walls"
+        },
+        "property": "TypeName",
+        "pattern": "$profile.naming.family"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.familyTemplate",
+        "instruction": "Rename the type to show its make-up and material.",
+        "snapshot": false
+      },
+      "rationale": "Type names are regex-checked; material correctness needs a person."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.8.10",
+      "title": "Structural element types show size",
+      "platform": "revit",
+      "category": "BIM Models Reliability",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.8.10",
+        "text": "All structural elements (i.e. Walls, slabs, beams, columns, foundations) to have well defined family (name/type) indicating the size - All the column \"Family Type\" to indicate the correct Dimension (B*H). - All structural framing \"Family Type” to indicate the correct Dimension (B*H) . - All Floors and walls \"Family Type” to indicate the correct thickness. - All The structural foundation “Family Type” to indicate the correct dimension."
+      },
+      "check": {
+        "type": "property_pattern",
+        "target": {
+          "kind": "Family",
+          "category": "Structural Columns"
+        },
+        "property": "TypeName",
+        "pattern": "$profile.naming.family"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.familyTemplate",
+        "instruction": "Rename the type to include its size.",
+        "snapshot": false
+      },
+      "rationale": "Type names are regex-checked; size correctness needs a person."
+    }
+  ]
+}

@@ -32,11 +32,10 @@ public static class RuleDescriber
             CheckTypes.CollectionContains => $"The model must contain these {Words(c.Collection ?? "items")}: {Join((c.Values ?? []).Select(v => v.StartsWith("$", StringComparison.Ordinal) ? Friendly(v) : v))}.",
             CheckTypes.CollectionMaxCount => $"The model may have at most {c.Max} {Words(c.Collection ?? "items")}.",
             CheckTypes.FieldMatch when c.Property is null && c.Properties is null => "The model must be listed in the project's register (MIDP).",
-            CheckTypes.FieldMatch when c.Expected is null && c.Values is null =>
+            CheckTypes.FieldMatch when c.Expected is null && c.Values is null && c.Pattern is null && c.MaxLineLength is null =>
                 $"{target}: {Join((c.Properties ?? [c.Property!]).Select(Field))} must be filled in.",
-            CheckTypes.FieldMatch => $"{target}: the {prop} field must " +
-                (c.Expected is not null ? "match " + Template(c.Expected) : "be " + Allowed(c.Values)) +
-                (c.Expected is not null && c.Values is not null ? ", and be " + Allowed(c.Values) : "") + ".",
+            CheckTypes.FieldMatch => $"{target}: the {prop} field must " + string.Join(", and ", FieldMatchParts(c)) + "." +
+                (c.RegisterKey is not null ? $" Each one is looked up in the MIDP by its {Field(c.RegisterKey)}." : ""),
             _ => $"Unknown check '{c.Type}'.",
         } + only;
     }
@@ -61,7 +60,8 @@ public static class RuleDescriber
     private static string DescribeTarget(Selector? s)
     {
         if (s is null) return "All elements";
-        if (s.Where is { } w && w.Values.Any(v => v.IndexOf("splash", StringComparison.OrdinalIgnoreCase) >= 0)) return "Splash screen";
+        if (s.Where is { } w && w.Values.Any(v => v.IndexOf("splash", StringComparison.OrdinalIgnoreCase) >= 0))
+            return w.Values.Any(v => v.StartsWith("!", StringComparison.Ordinal)) ? "Drawing title blocks (not the splash screen)" : "Splash screen";
         var kind = s.Kinds is { Count: > 0 } ks
             ? string.Join(", ", ks.Select((k, i) => i == 0 ? KindWords(k) : KindWords(k).ToLowerInvariant()))
             : s.Kind is null ? "Elements" : KindWords(s.Kind);
@@ -108,6 +108,9 @@ public static class RuleDescriber
                 "naming.file" => "the project's file naming convention",
                 "naming.workset" => "the project's workset naming convention",
                 "coordinates.system" => "the project coordinate system",
+                "splashScreen.titlePattern" => "the drawing title convention (SECTION <WBS 1>-<WBS 2 name>_<WBS 1>- <model title>, e.g. SECTION 1B1-ROADS AND HIGHWAYS_1B1- ROAD ALIGNMENT 3D MODEL)",
+                "titleBlock.sheetPattern" => "the sheet number form 'n OF m' (e.g. 1 OF 2)",
+                "titleBlock.scalePattern" => "a real scale (e.g. 1:250), AS SHOWN or NTS",
                 _ when key.StartsWith("naming.", StringComparison.Ordinal) => $"the project's {Words(key.Split('.').Last())} naming convention",
                 _ => "the project's " + Words(key.Split('.').Last()),
             };
@@ -134,6 +137,22 @@ public static class RuleDescriber
                 parts.Add($"the MIDP '{inner}'");
         }
         return parts.Count == 0 ? $"'{t}'" : string.Join(", then ", parts);
+    }
+
+    private static List<string> FieldMatchParts(CheckSpec c)
+    {
+        var parts = new List<string>();
+        if (c.Expected is not null)
+            parts.Add((c.Compare ?? "").Trim().ToLowerInvariant() switch
+            {
+                "folder" => "appear in the model's folder path as " + Template(c.Expected),
+                "lines" => "match " + Template(c.Expected) + " (the title's lines, split at the \"_\")",
+                _ => "match " + Template(c.Expected),
+            });
+        if (c.Values is not null) parts.Add("be " + Allowed(c.Values));
+        if (c.Pattern is not null) parts.Add("follow " + Friendly(c.Pattern));
+        if (c.MaxLineLength is int max) parts.Add($"have no line longer than {max} characters");
+        return parts;
     }
 
     private static string Allowed(List<string>? values)

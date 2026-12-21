@@ -49,13 +49,18 @@ namespace BimChecker.AddinUi
         /// <summary>Element ids the user asked to see; the add-in selects and zooms to them after the window closes.</summary>
         public List<string> ShowRequest { get; } = new List<string>();
 
-        public CheckerWindow(IModelHost host, CheckSession session)
+        private readonly string? _tool;
+
+        /// <param name="tool">The checking tool to open on ("general", "splash", "model", "titleblocks"): its rule set is picked.
+        /// Null: the last rule set used.</param>
+        public CheckerWindow(IModelHost host, CheckSession session, string? tool = null)
         {
             _host = host;
             _session = session;
+            _tool = tool;
             _settings = AddinSettings.Load();
 
-            Text = $"BIM compliance checker - {host.ModelName} ({host.ProductName})";
+            Text = $"BIM compliance checker - {(tool is null ? "" : BuiltInRules.ToolName(tool) + " - ")}{host.ModelName} ({host.ProductName})";
             StartPosition = FormStartPosition.CenterScreen;
             Size = new Size(1250, 800);
             MinimumSize = new Size(900, 560);
@@ -238,7 +243,20 @@ namespace BimChecker.AddinUi
             Pick(_register, _session.RegisterPath ?? _settings.RegisterPath);
             if (_register.SelectedIndex < 0) _register.SelectedIndex = 0;
 
-            Pick(_rules, _session.RulesPath ?? _settings.RulesPath);
+            if (_tool is not null)
+            {
+                // The rule set of the tool asked for; the last one used for that tool wins when there are several.
+                var last = _session.RulesPath ?? _settings.RulesPath;
+                int first = -1;
+                for (int i = 0; i < _rules.Items.Count; i++)
+                {
+                    if (_rules.Items[i] is not FileChoice c || !string.Equals(ToolOf(c.Path), _tool, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (first < 0) first = i;
+                    if (string.Equals(c.Path, last, StringComparison.OrdinalIgnoreCase)) { first = i; break; }
+                }
+                if (first >= 0) _rules.SelectedIndex = first;
+            }
+            if (_rules.SelectedIndex < 0) Pick(_rules, _session.RulesPath ?? _settings.RulesPath);
             if (_rules.SelectedIndex < 0 && _rules.Items.Count > 0) _rules.SelectedIndex = 0;
             Pick(_profile, _session.ProfilePath ?? _settings.ProfilePath);
             if (_profile.SelectedIndex < 0) PickMatchingProfile();
@@ -246,6 +264,11 @@ namespace BimChecker.AddinUi
 
             if (_rules.Items.Count == 0)
                 _status.Text = $"No rule sets found in {folder}. Use Browse to pick a .rules.json file.";
+        }
+
+        private static string? ToolOf(string path)
+        {
+            try { return RuleSetLoader.Load(path).Tool; } catch (Exception) { return null; }
         }
 
         private static bool IsRuleSet(string path) => path.EndsWith(".rules.json", StringComparison.OrdinalIgnoreCase);
@@ -323,7 +346,7 @@ namespace BimChecker.AddinUi
             {
                 SetStatus("Loading the rule set and project profile...");
                 var rules = RuleSetLoader.Load(RulesPath);
-                if (_geometry.Checked) rules = BuiltInRules.WithGeometry(rules);
+                if (_geometry.Checked && BuiltInRules.TakesGeometry(rules)) rules = BuiltInRules.WithGeometry(rules);
                 var profile = ProfilePath is null ? new ProjectProfile(new JsonObject()) : ProjectProfile.Load(ProfilePath);
                 DocumentRegister? register = null;
                 if (RegisterPath is not null)

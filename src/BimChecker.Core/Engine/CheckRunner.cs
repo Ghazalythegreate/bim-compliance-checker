@@ -308,12 +308,31 @@ public sealed class CheckRunner
         if (rule.Fix?.SuggestFrom is { Length: > 0 } from && ProjectProfile.IsReference(from) && _profile.HasValue(from))
             advisor = new UniclassAdvisor(_profile, from);
         var filled = advisor is null ? [] : targets.Where(e => props.All(p => !string.IsNullOrWhiteSpace(e.Get(p)))).ToList();
-        int fails = 0;
+        int fails = 0, reviews = 0;
         foreach (var e in targets)
         {
             var absent = props.Where(p => !e.Props.ContainsKey(p)).ToList();
             var empty = props.Where(p => e.Props.TryGetValue(p, out var v) && string.IsNullOrWhiteSpace(v)).ToList();
-            if (absent.Count == 0 && empty.Count == 0) continue;
+            if (absent.Count == 0 && empty.Count == 0)
+            {
+                // Filled in: accepted when the codes are in the project LOIN Matrix, otherwise listed for the team.
+                if (advisor?.Judge(e, props) is { Count: > 0 } problems)
+                {
+                    reviews++;
+                    if (r.Findings.Count >= _options.MaxFindingsPerRule) continue;
+                    var rf = NewFinding(e, rule);
+                    rf.ForReview = true;
+                    rf.Problem = string.Join(" ", problems);
+                    rf.Found = string.Join("; ", props.Select(p => e.Get(p) ?? "").Where(v => v.Length > 0));
+                    var advice = advisor.Advise(e, props, props, filled.Where(x => x != e));
+                    if (advice.Suggested.Length > 0) rf.Suggested = advice.Suggested;
+                    rf.Explanation = new List<string> { $"Object: {e.Label}", "Why it is listed: " + rf.Problem,
+                        "Codes that the project LOIN Matrix lists are accepted, even when they differ from the suggestion." };
+                    rf.Explanation.AddRange(advice.Explanation.Where(l => l.StartsWith("Suggested fix") || l.StartsWith("Why:") || l.StartsWith("Name read") || l.StartsWith("Read from")));
+                    r.Findings.Add(rf);
+                }
+                continue;
+            }
             fails++;
             if (r.Findings.Count >= _options.MaxFindingsPerRule) continue;
             var f = NewFinding(e, rule);
@@ -331,6 +350,12 @@ public sealed class CheckRunner
             r.Findings.Add(f);
         }
         Summarise(r, targets.Count, fails, $"{(c.Target?.Kinds is { Count: > 0 } ? "objects" : Plural(c.Target?.Kind ?? "element"))} with missing or empty parameters");
+        if (reviews > 0)
+        {
+            var note = $"{reviews} object{(reviews == 1 ? "" : "s")} with codes not in the project LOIN Matrix, for the team to check.";
+            if (fails == 0) Set(r, ResultStatus.Review, note);
+            else r.Message += " Also " + note;
+        }
     }
 
     private void InList(RuleResult r, Rule rule, CheckSpec c, ModelSnapshot model, bool mustBeIn)
@@ -346,7 +371,7 @@ public sealed class CheckRunner
         var targets = Targets(c.Target, model, prop, out var why);
         if (targets is null) { Set(r, ResultStatus.NotChecked, why!); return; }
         LayerAdvisor? advisor = null;
-        int fails = 0, checkedCount = 0;
+        int fails = 0, checkedCount = 0, reviews = 0;
         foreach (var e in targets)
         {
             if (!e.Has(prop)) continue;
@@ -354,9 +379,34 @@ public sealed class CheckRunner
             var value = (e.Get(prop) ?? "").Trim();
             bool inList = values.Contains(value);
             if (inList == mustBeIn) continue;
-            fails++;
+            var isLayer = mustBeIn && values.Count > 10 && e.Kind.Equals("Layer", StringComparison.OrdinalIgnoreCase) && rule.Fix?.Value is null;
+            LayerAdvisor.Advice? layerAdvice = null;
+            var verdict = LayerAdvisor.Verdict.BrokenStructure;
+            if (isLayer)
+            {
+                advisor ??= new LayerAdvisor(_profile, _standards, values);
+                layerAdvice = advisor.AdviseByRules(e, value, listName, out verdict);
+            }
+            if (isLayer && verdict == LayerAdvisor.Verdict.FollowsStructure) reviews++; else fails++;
             if (r.Findings.Count >= _options.MaxFindingsPerRule) continue;
             var f = NewFinding(e, rule);
+            if (layerAdvice is not null)
+            {
+                f.Found = value;
+                f.FixProperty = prop;
+                f.ForReview = verdict == LayerAdvisor.Verdict.FollowsStructure;
+                f.Problem = verdict switch
+                {
+                    LayerAdvisor.Verdict.FollowsStructure => $"'{value}' follows the layer structure but is not in {listName}: log it.",
+                    LayerAdvisor.Verdict.WrongDiscipline => $"'{value}': the discipline designator is not in the guide.",
+                    LayerAdvisor.Verdict.WrongStatus => $"'{value}': the status letter is not in the guide.",
+                    _ => $"'{value}' does not follow the layer naming structure and is not in {listName}.",
+                };
+                f.Suggested = layerAdvice.Suggested;
+                f.Explanation = layerAdvice.Explanation;
+                r.Findings.Add(f);
+                continue;
+            }
             f.Found = value;
             f.FixProperty = prop;
             f.Problem = !mustBeIn
@@ -378,6 +428,18 @@ public sealed class CheckRunner
         }
         if (checkedCount == 0 && targets.Count > 0) { Set(r, ResultStatus.NotChecked, $"No element has a '{prop}' value to check."); return; }
         var things = Plural(c.Target?.Kind ?? "item").ToLowerInvariant();
+        if (advisor is not null)
+        {
+            // Layers: only a wrong discipline, a wrong status or a broken structure fails; the rest is a to-do (log it).
+            Summarise(r, checkedCount, fails, $"{things} break the layer naming rules (discipline, status or structure)");
+            if (reviews > 0)
+            {
+                var note = $"{reviews} {(reviews == 1 ? "layer follows" : "layers follow")} the structure but {(reviews == 1 ? "is" : "are")} not logged yet (add to DATA / New Layers Log).";
+                if (fails == 0) Set(r, ResultStatus.Review, note);
+                else r.Message += " Also " + note;
+            }
+            return;
+        }
         Summarise(r, checkedCount, fails, !mustBeIn ? $"{things} where {prop} is not allowed"
             : values.Count > 10 ? $"{things} not in {listName}" : $"{things} where {prop} is not an allowed value");
     }
@@ -581,8 +643,8 @@ public sealed class CheckRunner
         {
             if (_options.Register is not { } register)
             { Set(r, ResultStatus.NotChecked, $"No {reg} file loaded. Pick the {reg} Excel export in the checker window (or --register for the command line)."); return; }
-            row = register.Find(model.FileName);
-            if (row is null)
+            row = c.RegisterKey is null || listedOnly ? register.Find(model.FileName) : null;
+            if (row is null && (c.RegisterKey is null || listedOnly))
             {
                 var f = new Finding
                 {
@@ -603,7 +665,7 @@ public sealed class CheckRunner
         var targets = Targets(c.Target, model, null, out var why);
         if (targets is null) { Set(r, ResultStatus.NotChecked, why!); return; }
         if (targets.Count == 0)
-        { Set(r, ResultStatus.NotChecked, $"No {c.Target?.Kind ?? "title block"} found{(c.Target?.Where is { Count: > 0 } w ? " where " + string.Join(", ", w.Select(kv => $"{kv.Key} is {Describe(kv.Value)}")) : "")}."); return; }
+        { Set(r, ResultStatus.NotChecked, $"No {BlockWord(c)} found{(c.Target?.Where is { Count: > 0 } w ? " where " + string.Join(", ", w.Select(kv => kv.Value.StartsWith("!", StringComparison.Ordinal) ? $"{kv.Key} is not {Describe(kv.Value.Substring(1).Trim())}" : $"{kv.Key} is {Describe(kv.Value)}")) : "")}."); return; }
 
         // Fields named by a profile reference are lists of alternative names (tag names differ between templates).
         List<string> Names(string p) => ProjectProfile.IsReference(p) ? _profile.ResolveList([p]).Where(x => !string.IsNullOrWhiteSpace(x)).ToList() : [p];
@@ -611,7 +673,7 @@ public sealed class CheckRunner
             if (ProjectProfile.IsReference(p) && !_profile.HasValue(p!)) { NotInProfile(r, p!); return; }
 
         // Required mode: every listed field must be filled in.
-        if (c.Expected is null && c.Values is null)
+        if (c.Expected is null && c.Values is null && c.Pattern is null && c.MaxLineLength is null)
         {
             int fails = 0, found = 0;
             var notFound = new List<string>();
@@ -643,22 +705,26 @@ public sealed class CheckRunner
                     r.Findings.Add(f);
                 }
             }
-            if (found == 0) { Set(r, ResultStatus.NotChecked, FieldsNotFound(notFound.Distinct().ToList(), targets)); return; }
+            if (found == 0) { Set(r, ResultStatus.NotChecked, FieldsNotFound(notFound.Distinct().ToList(), targets, BlockWord(c))); return; }
             // Several blocks can sit on the splash layout; only blocks that carry at least one of the fields are counted,
             // and a field is "not found" only when no block has it.
             var withFields = targets.Count(e => (c.Properties ?? []).Append(c.Property).Where(p => p is not null)
                 .Any(p => FindFields(RevisionTable.WithLatestRow(e.Props, out _), Names(p!)).Count > 0));
             var missingEverywhere = notFound.Distinct().Where(p => targets.All(e =>
                 FindFields(RevisionTable.WithLatestRow(e.Props, out _), Names(FullName(p, c))).Count == 0)).ToList();
-            Summarise(r, Math.Max(1, withFields), fails, "title blocks with empty fields");
+            Summarise(r, Math.Max(1, withFields), fails, $"{BlockWord(c)}s with empty fields");
             if (missingEverywhere.Count > 0) r.Message += " Not found (not checked): " + string.Join(", ", missingEverywhere.Select(RuleDescriberField)) + ".";
             return;
         }
 
-        // Match mode: the field must equal the expected value (and be one of the allowed values, when given).
+        // Match mode: the field must equal the expected value (and be one of the allowed values, follow the pattern,
+        // keep its lines short, when given). With RegisterKey each target finds its own register row (drawing sheets).
         var names = Names(c.Property!);
+        var compare = (c.Compare ?? "equal").Trim().ToLowerInvariant();
+        bool perTarget = c.RegisterKey is not null && c.Expected is not null && UsesRegister(c.Expected);
+        if (perTarget && ProjectProfile.IsReference(c.RegisterKey) && !_profile.HasValue(c.RegisterKey!)) { NotInProfile(r, c.RegisterKey!); return; }
         string? expected = null;
-        if (c.Expected is not null)
+        if (c.Expected is not null && !perTarget)
         {
             expected = Fill(c.Expected, row, model, out var reason, out var review, out var missingKey);
             if (expected is null)
@@ -674,48 +740,145 @@ public sealed class CheckRunner
             foreach (var v in c.Values) if (ProjectProfile.IsReference(v) && !_profile.HasValue(v)) { NotInProfile(r, v); return; }
             allowed = _profile.ResolveList(c.Values).Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
         }
+        string? pattern = null;
+        if (c.Pattern is not null)
+        {
+            pattern = Resolve(c.Pattern, out var missingPattern);
+            if (pattern is null) { NotInProfile(r, missingPattern ?? c.Pattern); return; }
+        }
+        if (compare == "folder" && string.IsNullOrWhiteSpace(model.FilePath))
+        { Set(r, ResultStatus.NotChecked, "The add-in could not read the model's folder path."); return; }
+        var folder = compare == "folder" ? DocumentRegister.Normal(Path.GetDirectoryName(model.FilePath!) ?? "") : "";
 
-        int failCount = 0, checkedCount = 0;
+        int failCount = 0, checkedCount = 0, reviewCount = 0;
         string lastField = "", lastValue = "";
         foreach (var e in targets)
         {
-            var hits = FindFields(RevisionTable.WithLatestRow(e.Props, out var sources), names);
+            var fields = RevisionTable.WithLatestRow(e.Props, out var sources);
+            var hits = FindFields(fields, names);
             if (hits.Count == 0) continue;
             checkedCount++;
-            var (field, value) = (hits[0].Key, hits[0].Value?.Trim() ?? "");
+            var field = hits[0].Key;
+            // A title split over several fields (TITLE1, TITLE2...) is read as one text, a line per field.
+            var value = compare == "lines" || c.MaxLineLength is not null
+                ? string.Join("\n", hits.Select(h => h.Value?.Trim() ?? "").Where(v => v.Length > 0))
+                : hits[0].Value?.Trim() ?? "";
             (lastField, lastValue) = (field, value);
             var problems = new List<string>();
-            if (expected is not null && !SameField(value, expected))
-                problems.Add(value == "" ? $"{field} is empty; {Source(c.Expected!)} gives '{expected}'." : $"{field} is '{value}'; {Source(c.Expected!)} gives '{expected}'.");
+            var expectedHere = expected;
+            if (perTarget)
+            {
+                var key = FindFields(fields, Names(c.RegisterKey!)).Select(h => h.Value?.Trim()).FirstOrDefault(v => !string.IsNullOrEmpty(v));
+                var rowHere = key is null ? null : _options.Register!.Find(key);
+                rowHere ??= _options.Register!.Find(model.FileName);
+                if (rowHere is null)
+                {
+                    problems.Add(key is null
+                        ? $"No drawing number was found on this {BlockWord(c)}, and the file name '{model.FileName}' is not in the {reg} either."
+                        : $"'{key}' is not in the {reg}, so {field} could not be compared.");
+                }
+                else
+                {
+                    expectedHere = Fill(c.Expected!, rowHere, model, out var reason, out var review, out var missingKey);
+                    if (missingKey is not null) { NotInProfile(r, missingKey); return; }
+                    if (expectedHere is null)
+                    {
+                        reviewCount++;
+                        if (r.Findings.Count < _options.MaxFindingsPerRule)
+                        {
+                            var rf = NewFinding(e, rule);
+                            rf.Found = value; rf.FixProperty = field; rf.ForReview = true;
+                            rf.Problem = reason ?? "The expected value could not be worked out. Check by eye.";
+                            rf.Box = BoxFor(e, field, sources, names);
+                            r.Findings.Add(rf);
+                        }
+                        continue;
+                    }
+                }
+            }
+            if (expectedHere is not null)
+            {
+                if (compare == "folder")
+                {
+                    if (!folder.Contains(DocumentRegister.Normal(expectedHere)))
+                    {
+                        reviewCount++;
+                        if (r.Findings.Count < _options.MaxFindingsPerRule)
+                        {
+                            var rf = NewFinding(e, rule);
+                            rf.Found = Path.GetDirectoryName(model.FilePath!) ?? ""; rf.FixProperty = field; rf.ForReview = true;
+                            rf.Problem = $"The folder the model is in does not name the package '{expectedHere}' ({Source(c.Expected!)}). Check the model sits in that package's review folder.";
+                            rf.Suggested = expectedHere;
+                            r.Findings.Add(rf);
+                        }
+                    }
+                }
+                else if (compare == "lines" ? !SameLines(value, expectedHere) : !SameField(value, expectedHere))
+                    problems.Add(value == "" ? $"{field} is empty; {Source(c.Expected!)} gives '{expectedHere}'." : $"{field} is '{Show(value)}'; {Source(c.Expected!)} gives '{expectedHere}'.");
+            }
             if (allowed is not null && !allowed.Any(a => DocumentRegister.Normal(a) == DocumentRegister.Normal(value)))
                 problems.Add($"{field} is {(value == "" ? "empty" : $"'{value}'")}; allowed: {string.Join(", ", allowed)}.");
+            if (pattern is not null && !Regex.IsMatch(value.Replace("\n", " "), pattern, RegexOptions.None, TimeSpan.FromSeconds(2)))
+                problems.Add(value == "" ? $"{field} is empty." : $"{field} is '{Show(value)}', which does not follow {RuleDescriber.Friendly(c.Pattern)}.");
+            if (c.MaxLineLength is int max)
+            {
+                var longLines = Lines(value).Where(l => l.Length > max).ToList();
+                if (longLines.Count > 0)
+                    problems.Add($"{field} has {(longLines.Count == 1 ? "a line" : longLines.Count + " lines")} longer than {max} characters: " +
+                                 string.Join("; ", longLines.Select(l => $"'{l}' ({l.Length})")) + ". Split the title at the register's \"_\" or shorten it.");
+            }
             if (problems.Count == 0) continue;
             failCount++;
             if (r.Findings.Count >= _options.MaxFindingsPerRule) continue;
             var f = NewFinding(e, rule);
-            f.Found = value;
+            f.Found = Show(value);
             f.FixProperty = field;
             f.Problem = string.Join(" ", problems);
-            f.Suggested = expected ?? (allowed is { Count: 1 } ? allowed[0] : null);
+            f.Suggested = compare == "folder" ? null : expectedHere ?? (allowed is { Count: 1 } ? allowed[0] : null);
             f.Box = BoxFor(e, field, sources, names);
             r.Findings.Add(f);
         }
-        if (checkedCount == 0) { Set(r, ResultStatus.NotChecked, FieldsNotFound([Short(c.Property!)], targets)); return; }
-        Summarise(r, checkedCount, failCount, $"title blocks where {Short(c.Property!)} is wrong");
-        if (r.Status == ResultStatus.Pass && checkedCount == 1)
-            r.Message = $"{lastField} is '{lastValue}', as expected.";
+        if (checkedCount == 0) { Set(r, ResultStatus.NotChecked, FieldsNotFound([Short(c.Property!)], targets, BlockWord(c))); return; }
+        Summarise(r, checkedCount, failCount, $"{BlockWord(c)}s where {Short(c.Property!)} is wrong");
+        if (reviewCount > 0)
+        {
+            var note = compare == "folder" ? $"{reviewCount} to check by eye: the model's folder does not name its package."
+                                           : $"{reviewCount} to check by eye: the expected value could not be worked out.";
+            if (failCount == 0) Set(r, ResultStatus.Review, note); else r.Message += " Also " + char.ToLowerInvariant(note[0]) + note.Substring(1);
+        }
+        else if (r.Status == ResultStatus.Pass && checkedCount == 1)
+            r.Message = $"{lastField} is '{Show(lastValue)}', as expected.";
+    }
+
+    /// <summary>A field's lines: separate fields joined with "\n", MText line breaks ("\P" or a new line).</summary>
+    private static IEnumerable<string> Lines(string value) =>
+        value.Replace("\\P", "\n").Replace("\\n", "\n").Replace("\r", "").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0);
+
+    private static string Show(string value) => string.Join(" / ", Lines(value));
+
+    /// <summary>
+    /// Same title, with "_" and line breaks ignored: the register writes "SECTION 1B1-ROADS_1B1- ROAD MODEL" and the
+    /// title block shows it over two lines, split at the "_".
+    /// </summary>
+    internal static bool SameLines(string value, string expected)
+    {
+        string N(string s) => DocumentRegister.Normal(string.Concat(Lines(s)).Replace("_", ""));
+        return N(value) == N(expected);
     }
 
     /// <summary>
     /// Same text, ignoring case and spaces. A label written in front of the value is allowed ("PKG. B1_SB1_HYW_002"
-    /// for "B1_SB1_HYW_002"): the extra text must end with "." or ":".
+    /// or "PKG_B1_SB1_HYW_002" for "B1_SB1_HYW_002"): the extra text must end with "." or ":", or be a short code and "_".
     /// </summary>
     internal static bool SameField(string value, string expected)
     {
         var v = DocumentRegister.Normal(value);
         var e = DocumentRegister.Normal(expected);
         if (v == e) return true;
-        return e.Length > 0 && v.Length > e.Length && v.EndsWith(e, StringComparison.Ordinal) && v[v.Length - e.Length - 1] is '.' or ':';
+        if (e.Length == 0 || v.Length <= e.Length || !v.EndsWith(e, StringComparison.Ordinal)) return false;
+        // The label: "PKG." / "PACKAGE NO:" (any text ending in "." or ":") or a short code joined by "_" ("PKG_").
+        var label = v.Substring(0, v.Length - e.Length);
+        return label[label.Length - 1] is '.' or ':' || Regex.IsMatch(label, "^[A-Z]{2,8}_$");
     }
 
     /// <summary>
@@ -827,11 +990,22 @@ public sealed class CheckRunner
     private static string Short(string property) =>
         ProjectProfile.IsReference(property) ? ProjectProfile.Strip(property).Split('.').Last() : property;
 
-    private static string FieldsNotFound(List<string> wanted, List<SnapshotElement> targets)
+    /// <summary>
+    /// What the checked block is called in messages: the splash screen (the one cover per model, found on the splash
+    /// layout) or a drawing sheet's title block. The two are different things and must not share a name.
+    /// </summary>
+    private string BlockWord(CheckSpec c)
+    {
+        if (c.Target?.Where is { } w)
+            foreach (var kv in w)
+                if (!kv.Value.StartsWith("!", StringComparison.Ordinal) && (Describe(kv.Value) ?? "").IndexOf("SPLASH", StringComparison.OrdinalIgnoreCase) >= 0) return "splash screen";
+        return c.Target?.Kind is null or "TitleBlock" ? "title block" : c.Target.Kind;
+    }
+
+    private static string FieldsNotFound(List<string> wanted, List<SnapshotElement> targets, string label)
     {
         var fields = targets.SelectMany(e => e.Props.Keys).Where(k => !k.StartsWith("_", StringComparison.Ordinal))
             .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(k => k, StringComparer.OrdinalIgnoreCase).ToList();
-        var label = targets[0].Kind == "TitleBlock" ? "title block" : targets[0].Kind;
         return $"No field for {string.Join(", ", wanted.Select(w => RuleDescriber.Words(RuleDescriberField(w))))} was found on the {label}, so this was not checked. " +
                "Fields on it: " +
                (fields.Count == 0 ? "(none)" : string.Join(", ", fields.Where(k => k is not "Container" and not "Layout" and not "BlockName").Take(80)) + (fields.Count > 80 ? $" (+{fields.Count - 80} more)" : "")) + ".";
@@ -877,8 +1051,11 @@ public sealed class CheckRunner
         {
             foreach (var kv in where)
             {
-                var allowed = ProjectProfile.IsReference(kv.Value) ? _profile.ResolveList([kv.Value]) : [kv.Value];
-                q = q.Where(e => allowed.Any(a => Wildcard(e.Get(kv.Key) ?? "", a)));
+                // "!" in front: every element except those matching ("!$profile.splashScreen.match" = drawing sheets).
+                var not = kv.Value.StartsWith("!", StringComparison.Ordinal);
+                var wanted = not ? kv.Value.Substring(1).Trim() : kv.Value;
+                var allowed = ProjectProfile.IsReference(wanted) ? _profile.ResolveList([wanted]) : [wanted];
+                q = q.Where(e => allowed.Any(a => Wildcard(e.Get(kv.Key) ?? "", a)) != not);
             }
         }
         return q.ToList();

@@ -250,11 +250,25 @@ namespace BimChecker.Civil3D
                 var lay = (Layout)tr.GetObject(entry.Value, OpenMode.ForRead);
                 if (lay.ModelType) continue;
                 var space = (BlockTableRecord)tr.GetObject(lay.BlockTableRecordId, OpenMode.ForRead);
+                var texts = new List<TextItem>();
+                var onLayout = new List<(SnapshotElement E, double Area)>();
                 foreach (ObjectId id in space)
                 {
-                    if (!id.ObjectClass.IsDerivedFrom(Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference)))) continue;
+                    if (!id.ObjectClass.IsDerivedFrom(Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference))))
+                    {
+                        if (TextOf(tr.GetObject(id, OpenMode.ForRead), Matrix3d.Identity) is { } loose) texts.Add(loose);
+                        continue;
+                    }
                     var br = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
                     if (br.AttributeCollection.Count == 0) continue;
+                    // Plain texts drawn inside the block (labels and fixed values such as "C3D VERSION" "2024").
+                    try
+                    {
+                        var def = (BlockTableRecord)tr.GetObject(br.BlockTableRecord, OpenMode.ForRead);
+                        foreach (ObjectId tid in def)
+                            if (TextOf(tr.GetObject(tid, OpenMode.ForRead), br.BlockTransform) is { } inner) texts.Add(inner);
+                    }
+                    catch (System.Exception) { }
                     var name = BlockName(br, tr);
                     var e = new SnapshotElement { Id = Id(id), Kind = "TitleBlock", Category = "Title Blocks", Name = name };
                     e.Props["Container"] = lay.LayoutName;
@@ -266,7 +280,8 @@ namespace BimChecker.Civil3D
                     {
                         if (tr.GetObject(aid, OpenMode.ForRead) is not AttributeReference a || string.IsNullOrEmpty(a.Tag)) continue;
                         var text = a.IsMTextAttribute ? a.MTextAttribute.Text : a.TextString;
-                        e.Props[a.Tag] = (text ?? "").Replace("\r", " ").Replace('\n', ' ').Trim();
+                        // Multi-line attributes keep their line breaks (title lines are checked for length).
+                        e.Props[a.Tag] = (text ?? "").Replace("\r", "").Trim();
                         if (outer is { } o && Box(a, o) is { } box)
                         {
                             e.FieldBoxes ??= new Dictionary<string, FieldBox>(StringComparer.OrdinalIgnoreCase);
@@ -274,9 +289,39 @@ namespace BimChecker.Civil3D
                         }
                     }
                     m.Elements.Add(e);
+                    onLayout.Add((e, outer is { } ob ? (ob.MaxPoint.X - ob.MinPoint.X) * (ob.MaxPoint.Y - ob.MinPoint.Y) : 0));
                 }
+                // Values written as plain text, not attributes, go on the layout's largest block (the splash screen
+                // or title block itself), unless an attribute of the same name is already there.
+                if (onLayout.Count == 0 || texts.Count == 0) continue;
+                var main = onLayout.OrderByDescending(x => x.Area).First().E;
+                foreach (var kv in LooseText.Fields(texts, main.Props.Keys.ToList()))
+                    if (!main.Props.ContainsKey(kv.Key)) main.Props[kv.Key] = kv.Value;
             }
         }
+
+        /// <summary>A plain text or MText (not an attribute definition) as a <see cref="TextItem"/>, moved by <paramref name="to"/>.</summary>
+        private static TextItem? TextOf(DBObject obj, Matrix3d to)
+        {
+            try
+            {
+                switch (obj)
+                {
+                    case AttributeDefinition:
+                        return null;
+                    case DBText t when !string.IsNullOrWhiteSpace(t.TextString):
+                        var p = t.Position.TransformBy(to);
+                        return new TextItem(t.TextString, p.X, p.Y, t.Height * Scale(to));
+                    case MText mt when !string.IsNullOrWhiteSpace(mt.Text):
+                        var q = mt.Location.TransformBy(to);
+                        return new TextItem(mt.Text.Replace("\r", "").Replace('\n', ' '), q.X, q.Y, mt.TextHeight * Scale(to));
+                }
+            }
+            catch (System.Exception) { }
+            return null;
+        }
+
+        private static double Scale(Matrix3d m) => new Vector3d(1, 0, 0).TransformBy(m).Length;
 
         /// <summary>
         /// Where an attribute sits on its block, as fractions of the block's extents from the top-left corner.

@@ -2266,19 +2266,12 @@
     ],
     "pattern": "^(Ss|Pr|SL)_[0-9]{2}(_[0-9]{2}){1,3}$"
   },
-  "uniclass":{
+  "uniclass": {
     "civil3d": {
       "source": "LOIN Matrix (P2426-AUH-GAM-PL-00003 Appendix A, sheet LOIN Matrix)",
-      "note": "Matched in order on object kind, and on the type and function codes of the C3D Object Naming Convention R2 read from the object's name (or its network's name). The first matching row wins. Row numbers are the Excel rows of the LOIN Matrix sheet.",
+      "knownCodes": "$profile.uniclass.loinCodes",
+      "note": "Matched in order on object kind, and on the type and function codes of the C3D Object Naming Convention R2 read from the object's name (or its network's name). The first matching row wins. Encasements (type EN) take the system (Ss) of the service inside and the pipe or duct product (Pr), as the team does (agreed 2026-12-21). Row numbers are the Excel rows of the LOIN Matrix sheet.",
       "rows": [
-        {
-          "types": [
-            "EN"
-          ],
-          "ssCode": "Ss_37_16_90_28",
-          "ssTitle": "External underground service duct systems",
-          "row": "198 (Utility protection)"
-        },
         {
           "kinds": [
             "Structure"
@@ -2291,6 +2284,55 @@
           "prCode": "Pr_65_52_01_20",
           "prTitle": "Concrete manhole base units",
           "row": "159 (Surface Water Pipe); 164 (Concrete manhole base units)"
+        },
+        {
+          "kinds": [
+            "Pipe",
+            "PressurePipe"
+          ],
+          "types": [
+            "EN"
+          ],
+          "functions": [
+            "EL-TRAN"
+          ],
+          "ssCode": "Ss_70_30_35",
+          "ssTitle": "High-voltage systems",
+          "prCode": "Pr_65_70_11_25",
+          "prTitle": "Duct banks",
+          "row": "172 (Dry Utility High-voltage Network); 181 (Dry Utility - Power, Duct banks)"
+        },
+        {
+          "kinds": [
+            "Pipe",
+            "PressurePipe"
+          ],
+          "types": [
+            "EN"
+          ],
+          "functions": [
+            "EL-DIST"
+          ],
+          "ssCode": "Ss_70_30_50",
+          "ssTitle": "Medium-voltage systems",
+          "prCode": "Pr_65_70_11_25",
+          "prTitle": "Duct banks",
+          "row": "175 (Dry Utility Medium-voltage Network); 181 (Dry Utility - Power, Duct banks)"
+        },
+        {
+          "kinds": [
+            "Pipe",
+            "PressurePipe"
+          ],
+          "types": [
+            "EN"
+          ],
+          "functions": [
+            "EL"
+          ],
+          "prCode": "Pr_65_70_11_25",
+          "prTitle": "Duct banks",
+          "row": "181 (Dry Utility - Power, Duct banks)"
         },
         {
           "functions": [
@@ -2517,9 +2559,9 @@
           ],
           "ssCode": "Ss_70_80_25_70",
           "ssTitle": "Roadway lighting systems",
-          "prCode": "Pr_70_70_48_73",
-          "prTitle": "Road and amenity lighting luminaires",
-          "row": "152 (Roadway lighting systems); 153 (Road and amenity lighting luminaires)"
+          "prCode": "Pr_65_70_11_25",
+          "prTitle": "Duct banks",
+          "row": "152 (Roadway lighting systems); 157 (Duct)"
         },
         {
           "kinds": [
@@ -2580,6 +2622,190 @@
           "row": "140 (Cut and Fill); 138-139 (Site Levels, Formation Levels)"
         }
       ]
+    },
+    "loinCodes": {
+      "Ss_20": "Structural systems",
+      "Ss_20_05_15": "Concrete foundation systems",
+      "Ss_20_20_75": "Structural Beams systems",
+      "Ss_20_30_75": "Structural Column system",
+      "Ss_25": "Wall and barrier systems",
+      "Ss_25_11_16": "Concrete wall systems",
+      "Ss_30": "Roof, floor and paving systems",
+      "Ss_30_12_85": "Structural deck systems",
+      "Pr_20_85_14_14": "Concrete Hollow Core slabs",
+      "Pr_20_85_14_16": "Concrete Solid Slabs",
+      "Ss_35": "Stair and ramp systems",
+      "Ss_35_10_85": "Structural stair and ramp systems",
+      "Ss_25_10_20": "Curtain walling systems",
+      "Ss_25_10_30": "Framed partition systems",
+      "Ss_25_10_32": "Framed wall structure systems",
+      "Ss_25_10_35": "Framed glazed systems",
+      "Ss_25_12_80": "Structural glass wall systems",
+      "Ss_25_13_33": "Glass wall systems",
+      "Ss_25_13_50": "Masonry wall systems",
+      "Ss_25_20_08": "Board cladding systems",
+      "Ss_25_20_14": "Composite panel cladding systems",
+      "Ss_25_20_50": "Metal sheet cladding systems",
+      "Ss_25_20_68": "Profiled sheet cladding systems",
+      "Ss_25_30_20": "Door, shutter and hatch systems",
+      "Ss_25_30_95": "Window systems",
+      "Ss_25_38_20": "Door, window and gate hardware systems",
+      "Ss_25_45_02": "Acoustic covering systems",
+      "Ss_25_45_70": "Render and roughcast coating systems",
+      "Ss_25_45_88": "Tiling systems",
+      "Ss_25_50_45": "Louvre and shading systems",
+      "Ss_25_60_30": "Fire stopping systems",
+      "Ss_25_60_35": "Glazing systems",
+      "Ss_25_60_50": "Metal sheet wall flashing and weathering systems",
+      "Ss_30_20_70": "Raised floor systems",
+      "Ss_30_25_10": "Board ceiling systems",
+      "Ss_30_25_22": "Demountable suspended ceiling systems",
+      "Ss_30_30_72": "Rooflight and window systems",
+      "Ss_30_40_10": "Board roof covering systems",
+      "Ss_30_40_30": "Flat roof covering systems",
+      "Ss_30_40_50": "Metal sheet roof and dormer covering systems",
+      "Ss_30_40_65": "Profiled sheet roof covering systems",
+      "Ss_30_42_15": "Cementitious screed systems",
+      "Ss_30_42_30": "Floor paint systems",
+      "Ss_30_42_32": "Floor tiling systems",
+      "Ss_30_60_50": "Metal sheet roof flashing systems",
+      "Ss_30_75_50": "Metal sheet gutter lining systems",
+      "Ss_30_14": "Paving systems",
+      "Ss_32": "Damp-proofing, waterproofing and plaster-finishing systems",
+      "Ss_32_20_30": "Floor damp-proofing systems",
+      "Ss_32_20_95": "Wall damp-proofing systems",
+      "Ss_32_46_65": "Plaster coating systems",
+      "Ss_35_10_25": "External stair and ramp systems",
+      "Ss_35_10_30": "Fixed utilitarian access systems",
+      "Ss_35_10_40": "Internal stair and ramp systems",
+      "Ss_40": "Signage, fittings, furnishings, and equipment (FF&E) and general finishing systems",
+      "Ss_40_15_75": "Sanitary appliance systems",
+      "Ss_70": "Electrical systems",
+      "Ss_70_30": "Electricity distribution systems",
+      "Pr_60_70": "Power supply products",
+      "Pr_60_70_36": "High-voltage switchgear and transformers",
+      "Pr_65_72_43_42": "Inverters",
+      "Pr_65_70_11": "Cable management and accessories",
+      "Ss_70_30_80": "Small power systems",
+      "Pr_65_70_46": "Lightning protection and earthing components",
+      "Pr_60_70_48": "Low-voltage switchgear",
+      "Ss_70_80": "Lighting systems",
+      "Pr_70_70_46": "Lamps",
+      "Pr_70_70_47": "Lighting controls and lighting distribution products",
+      "Ss_75": "Communications, security, safety, control and protection systems",
+      "Ss_75_70": "Control and management systems",
+      "Pr_75_50_18": "Control and indicator panels",
+      "Pr_75_70": "Power and lighting control products",
+      "Ss_75_10": "Communications systems",
+      "Pr_70_75": "Communications products",
+      "Pr_75_75_04_57": "Call buttons",
+      "Ss_75_10_68_68": "Public Address System",
+      "Ss_75_50": "Safety and protection systems",
+      "Pr_75_75_30": "Fire alarm detection devices and control equipment",
+      "Ss_75_40": "Security systems",
+      "Ss_65": "Ventilation and air conditioning systems",
+      "Ss_65_80": "Air conditioning systems",
+      "Pr_60_65_03": "Air Handling Units",
+      "Pr_60_60_13": "Chillers and cooling towers",
+      "Pr_60_60_38": "Calorifiers and plate heat exchangers",
+      "Pr_60_65_37_12": "Chilled water cooling coils",
+      "Pr_60_65_37_47": "Low temperature hot water heating coils",
+      "Pr_65_65_25": "Ductwork and fittings",
+      "Pr_80_77_76": "Services insulation and protection products",
+      "Pr_65_57_02": "Air filters",
+      "Pr_65_65_24": "Duct dampers",
+      "Pr_65_65_24_29": "Fire and Smoke Dampers",
+      "Pr_75_50_02_21": "Damper actuators",
+      "Pr_65_67_78": "Sound attenuators",
+      "Pr_75_50_76_03": "Air temperature sensors",
+      "Pr_65_67_29": "Fans",
+      "Pr_65_67_39": "Humidifiers and dehumidifiers",
+      "Pr_70_65_03_29": "Fan coil units",
+      "Pr_70_65_04": "Air terminals and diffusers",
+      "Pr_70_65_04_04": "Air plenum boxes",
+      "Pr_65_65_24_95": "Volume control dampers",
+      "Pr_60_60": "Heating and cooling source products",
+      "Ss_55_70": "Water distribution and supply systems",
+      "Pr_60_50": "Tank, cylinder and vessel products",
+      "Pr_65_52_63": "Pipes and fittings",
+      "Pr_65_53_86_68": "Pressurisation units",
+      "Pr_65_53": "Pump products",
+      "Pr_65_54": "Valve products",
+      "Pr_65_57_96": "Water filters and strainers",
+      "Pr_65_67_28": "Expansion compensators",
+      "Pr_75_50_76_47": "Liquid temperature sensors",
+      "Pr_75_50_76_68": "Pressure sensors",
+      "Pr_65_52_61_62": "Pipeline supports",
+      "Ss_55_30": "Fire-extinguishing systems",
+      "Ss_55_30_65": "Portable fire-extinguishing systems",
+      "Ss_55_30_98": "Water fire suppression systems",
+      "Ss_55_30_96": "Water firefighting systems",
+      "Ss_50_35": "Wastewater collection systems",
+      "Ss_50_35_03": "Wastewater collection pipeline systems",
+      "Ss_15": "Earthworks, remediation and temporary systems",
+      "Pr_80_51_85_66": "Precise levels",
+      "Ss_15_10": "Groundworks and earthworks systems",
+      "Ss_25_14": "Fence systems",
+      "SL_80_35": "Road spaces",
+      "Pr_15_31_26_90": "TopSoil",
+      "Pr_40_10_77": "Signs and markers",
+      "Ss_40_10_90": "Traffic signage and marking systems",
+      "Pr_25_71_57_18": "Concrete safety barrier panels",
+      "Ss_25_60": "Wall and barrier accessory systems",
+      "Pr_35_31_05": "Asphalt, bitumen and resin mixtures",
+      "Ss_30_14_05": "Asphalt road and paving systems",
+      "Pr_25_93_45_18": "Concrete kerbs",
+      "Ss_30_75_45_65": "Precast kerb systems",
+      "Ss_70_80_25_70": "Roadway lighting systems",
+      "Pr_70_70_48_73": "Road and amenity lighting luminaires",
+      "Pr_75_50_18_28": "Feeder section control panels",
+      "Pr_65_52_01_20": "Concrete manhole base units",
+      "Pr_65_70_11_30": "Flexible conduit",
+      "Pr_65_70_11_25": "Duct banks",
+      "Ss_50_35_08_85": "Surface water below-ground drainage pipeline systems",
+      "Ss_50_35_08_30": "Foul wastewater below-ground drainage pipeline systems",
+      "Pr_65_52_01_05": "Manhole covers and Frames",
+      "Ss_50_70_80": "Storm water gravity drainage systems",
+      "Pr_65_52": "Pipe, tube and fitting products",
+      "Pr_65_52_25": "Drainage traps, separators and accessories",
+      "Pr_65_52_24": "Drainage gullies and channels",
+      "Pr_65_52_01": "Access and inspection chambers and gullies",
+      "Pr_65_52_20": "Culverts",
+      "Pr_20_93_37_66": "Precast concrete swale inlets",
+      "Ss_50_70_05": "Below-ground drainage disposal systems",
+      "Ss_70_30_35": "High-voltage systems",
+      "Pr_65_70_36": "High-voltage cables",
+      "Pr_65_52_20_16": "Concrete box culverts",
+      "Ss_70_30_50": "Medium-voltage systems",
+      "Ss_70_30_45": "Low-voltage systems",
+      "Pr_65_70_48": "Low-voltage cables",
+      "Pr_70_30_45_28": "Low-voltage distribution boards",
+      "Ss_70_30_25": "Electrical protection systems",
+      "Pr_65_70": "Cables, conductors and fittings products",
+      "Ss_75_10_21": "Data distribution and telecommunications systems",
+      "Ss_75_70_75": "Rail control and monitoring systems",
+      "Ss_55": "Piped supply systems",
+      "Ss_55_70_95": "Water distribution network systems",
+      "Ss_55_20_34": "Gas supply systems",
+      "Ss_55_70_42": "Irrigation and aeration systems",
+      "Pr_65_52_07_36": "High-density polyethylene (HDPE) below-ground drainage pressure pipes and fittings",
+      "Pr_65_54_40": "Valve products",
+      "Pr_65_52_07_15": "Concrete perforated below-ground drainage pipes and fittings",
+      "Ss_37_16_90_28": "External underground service duct systems",
+      "Ss_37_50": "Shaft and tunnel structural systems",
+      "Ss_37_50_80": "Shaft structure systems",
+      "Ss_37_50_92": "Tunnel structure systems",
+      "Ss_65_40_94_90": "Tunnel ventilation systems",
+      "Ss_20_50": "Bridge structure systems",
+      "Ss_20_50_20": "Bridge pier and pylon systems",
+      "Ss_20_50_25": "Bridge deck systems",
+      "Ss_20_60": "Retaining wall systems",
+      "Ss_20_60_30": "Embedded retaining wall systems",
+      "Ss_20_60_40": "Headwall systems",
+      "Ss_80_70_46_60": "Pedestrian level crossing systems",
+      "Ss_80_70_46_95": "Vehicular level crossing systems",
+      "Ss_80_70_70_06": "Ballasted rail track systems",
+      "Ss_80_70_70_27": "Embedded Rail Systems"
     }
   },
   "_sources": {
@@ -3043,6 +3269,35 @@
       "confidence": "high",
       "status": "approved",
       "date": "2026-12-18"
+    },
+    "uniclass.loinCodes": {
+      "document": "P2426-AUH-GAM-PL-00003",
+      "location": "Appendix A LOIN Matrix, every Uniclass code and title listed",
+      "quote": "A filled code that matches the project LOIN is accepted (Ghazaly, 2026-12-21)."
+    },
+    "titleBlock": {
+      "document": "HSR Digital Delivery Onboarding - Digital Delivery Strategy.pptx (shared by Ghazaly, HSR thread 2026-12-21)",
+      "location": "Slide 9. Information Technical Standards - Title Block (AutoCAD and Revit)",
+      "quote": "Drawing title max 40 characters per line, '_' in the MIDP description splits the title; WBS 1 section, WBS 2a/2b asset & location; sheet no '1 OF 2'; scale actual / AS SHOWN / NTS; original size A1; project stage DCP1/2/3, IFC; document status; drawing no with stage suffix (e.g. P2426-1A2-ECB-DG-89605-2); revision AA/AB/AC; package no PKG_A2_B01_STR_001; revision table REV/DATE/DESCRIPTION/DRAW/CHKD/APPD.",
+      "confidence": "medium",
+      "status": "approved",
+      "date": "2026-12-21"
+    },
+    "splashScreen.titlePattern": {
+      "document": "Ghazaly, HSR thread 2026-12-21 (splash screen sample 08001-2, marked up)",
+      "location": "Splash screen image",
+      "quote": "Model title follows the drawing title convention with WBS 1 & 2, e.g. SECTION 1B1-ROADS AND HIGHWAYS_1B1- ROAD ALIGNMENT 3D MODEL (same as the MIDP description).",
+      "confidence": "high",
+      "status": "approved",
+      "date": "2026-12-21"
+    },
+    "titleBlock.fields": {
+      "document": "Claude's starting guess (HSR thread 2026-12-21)",
+      "location": "Title block attribute names",
+      "quote": "The real attribute tag names were not sent yet; these are common names. The first run lists the fields found on each title block, so the list can be corrected.",
+      "confidence": "low",
+      "status": "proposed",
+      "date": "2026-12-21"
     }
   },
   "exports": {
@@ -4481,7 +4736,8 @@
         "ISSUE DATE",
         "CURRENT REVISION DATE"
       ]
-    }
+    },
+    "titlePattern": "(?i)^\\s*SECTION\\s*([0-9][A-Z][0-9]?)\\s*-\\s*[^_]+_\\s*\\1\\s*-\\s*\\S.*$"
   },
   "markup": {
     "boxes": {
@@ -4570,5 +4826,101 @@
       "Splash Screen"
     ],
     "title": "Splash screen review"
+  },
+  "titleBlock": {
+    "match": "*",
+    "stageSuffix": {
+      "DCP1": "-1",
+      "DCP2": "-2",
+      "DCP3": "-3"
+    },
+    "sheetPattern": "(?i)^\\s*\\d+\\s*OF\\s*\\d+\\s*$",
+    "scalePattern": "(?i)^\\s*(1\\s*:\\s*\\d+(\\.\\d+)?(\\s*(,|&|/|AND)\\s*1\\s*:\\s*\\d+(\\.\\d+)?)*|AS\\s*SHOWN|N\\.?\\s*T\\.?\\s*S\\.?)\\s*$",
+    "sizes": [
+      "A1"
+    ],
+    "titleLineLength": 40,
+    "fields": {
+      "drawingNumber": [
+        "DRAWING NO",
+        "DRAWING NUMBER",
+        "DRAWING_NO",
+        "DWG NO",
+        "DWG_NO",
+        "DRG NO",
+        "DOCUMENT NUMBER",
+        "Sheet Number"
+      ],
+      "drawingTitle": [
+        "DRAWING TITLE*",
+        "DRAWING_TITLE*",
+        "DWG TITLE*",
+        "TITLE*",
+        "Sheet Name"
+      ],
+      "sheetNumber": [
+        "SHEET NO",
+        "SHEET NUMBER",
+        "SHEET_NO",
+        "SHEET No.",
+        "SHEET"
+      ],
+      "scale": [
+        "SCALE",
+        "DRAWING SCALE"
+      ],
+      "size": [
+        "ORIGINAL SIZE",
+        "SHEET SIZE",
+        "PAPER SIZE",
+        "SIZE"
+      ],
+      "projectStage": [
+        "PROJECT STAGE",
+        "DESIGN STAGE",
+        "STAGE"
+      ],
+      "documentStatus": [
+        "DOCUMENT STATUS",
+        "DOC STATUS",
+        "STATUS"
+      ],
+      "revision": [
+        "REVISION",
+        "CURRENT REVISION",
+        "REV"
+      ],
+      "packageNumber": [
+        "PACKAGE NO",
+        "PACKAGE NUMBER",
+        "PACKAGE",
+        "PKG NO",
+        "PKG"
+      ],
+      "author": [
+        "RevisionTable.LatestRow.DWR",
+        "RevisionTable.LatestRow.DRAW",
+        "DRAWN BY",
+        "DRAWN"
+      ],
+      "checkedBy": [
+        "RevisionTable.LatestRow.CHK",
+        "RevisionTable.LatestRow.CHKD",
+        "CHECKED BY",
+        "CHECKED"
+      ],
+      "approvedBy": [
+        "RevisionTable.LatestRow.APP",
+        "RevisionTable.LatestRow.APPD",
+        "APPROVED BY",
+        "APPROVED"
+      ],
+      "date": [
+        "RevisionTable.LatestRow.DAY",
+        "RevisionTable.LatestRow.DATE",
+        "REV_DATE",
+        "DATE"
+      ]
+    }
   }
 }

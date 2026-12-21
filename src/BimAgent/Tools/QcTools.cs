@@ -90,7 +90,7 @@ public sealed class RunChecksTool : AgentTool
         var (path, pkg) = ctx.Package(Req(input, "package"));
         var (rulesPath, rules) = ResolveRules(ctx, pkg, Str(input, "rule_set"));
         var (profilePath, profile) = ResolveProfile(ctx, pkg, Str(input, "profile"), rulesPath);
-        if (Bool(input, "include_geometry", true)) rules = BuiltInRules.WithGeometry(rules);
+        if (Bool(input, "include_geometry", true) && BuiltInRules.TakesGeometry(rules)) rules = BuiltInRules.WithGeometry(rules);
 
         var runner = new CheckRunner(rules, profile, new CheckOptions { IncludeProposed = Bool(input, "include_proposed", true), Register = Register(pkg, profile) });
         var report = runner.Run(pkg.Model, profilePath is null ? null : Path.GetFileNameWithoutExtension(profilePath));
@@ -343,7 +343,7 @@ public sealed class ComparePackagesTool : AgentTool
         var (newPath, newPkg) = ctx.Package(Req(input, "newer"));
         var (rulesPath, rules) = RunChecksTool.ResolveRules(ctx, newPkg, Str(input, "rule_set"));
         var (profilePath, profile) = RunChecksTool.ResolveProfile(ctx, newPkg, Str(input, "profile"), rulesPath);
-        rules = BuiltInRules.WithGeometry(rules);
+        if (BuiltInRules.TakesGeometry(rules)) rules = BuiltInRules.WithGeometry(rules);
         var oldRep = new CheckRunner(rules, profile, new CheckOptions { IncludeProposed = true, Register = RunChecksTool.Register(oldPkg, profile) }).Run(oldPkg.Model);
         var newRep = new CheckRunner(rules, profile, new CheckOptions { IncludeProposed = true, Register = RunChecksTool.Register(newPkg, profile) }).Run(newPkg.Model);
         ctx.Checks[newPath] = new CheckRun(newPath, rulesPath, profilePath, newRep);
