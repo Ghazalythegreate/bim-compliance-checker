@@ -22,7 +22,7 @@ namespace BimChecker.Civil3D
             DependencyResolver.Register(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? "");
             try
             {
-                AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nBIM compliance checker loaded. Type BIMCHECK to check this drawing (tabs: Splash screen, Title blocks, Model, Graphical, Non-graphical, Summary).\n");
+                AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nBIM compliance checker loaded. Type BIMCHECK to check this drawing (tabs: Splash screen, Title blocks, Model, Graphical, Non-graphical, Summary), or BIMCOLLECT to collect a reference model.\n");
             }
             catch (System.Exception) { }
         }
@@ -58,6 +58,25 @@ namespace BimChecker.Civil3D
         /// <summary>Opens the checker on the Non-graphical elements tab: Uniclass and LOI parameters.</summary>
         [CommandMethod("BIMCHECKNONGRAPHICAL", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public void BimCheckNonGraphical() => Open("nongraphical");
+
+        /// <summary>Collect reference model: saves the drawing's geometry and network types in one file, for learning. Read-only.</summary>
+        [CommandMethod("BIMCOLLECT", CommandFlags.Modal | CommandFlags.Redraw)]
+        public void BimCollect()
+        {
+            var doc = AcApp.DocumentManager.MdiActiveDocument;
+            if (doc is null) return;
+            try
+            {
+                System.Windows.Forms.Application.EnableVisualStyles();
+                using var window = new ReferenceWindow(new Civil3DModelHost(doc), Path.GetFileName(doc.Name));
+                AcApp.ShowModalDialog(window);
+            }
+            catch (System.Exception ex)
+            {
+                AddinSettings.Log("Civil 3D BIMCOLLECT: " + ex);
+                doc.Editor.WriteMessage("\nCollect reference model stopped with an error: " + ex.Message + "\n");
+            }
+        }
 
         /// <summary>Test version 9 command, kept so it still works: its checks are now on the Model tab.</summary>
         [CommandMethod("BIMCHECKGENERAL", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]

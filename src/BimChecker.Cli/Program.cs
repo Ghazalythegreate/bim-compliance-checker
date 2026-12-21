@@ -27,6 +27,7 @@ try
         "standards" when args.Length >= 5 && args[1] == "name" => StandardsName(args[2], args[3], args[4..]),
         "coverage" when args.Length >= 2 => Coverage(args[1], Options(args[2..])),
         "check" when Positional(args[1..]).Count >= 2 => Check(Positional(args[1..])[0], Positional(args[1..])[1], Options(args[1..])),
+        "reference" when args.Length >= 2 => Reference(args[1], Options(args[2..])),
         _ => Usage(),
     };
 }
@@ -310,6 +311,24 @@ static void PrintSummary(RuleSet rs)
 }
 
 /// <summary>The arguments that are not options or option values, so options can come anywhere ("check rules --tool splash model.json").</summary>
+// Shows what a reference model file (from "Collect reference model" in Civil 3D) holds, re-suggests the network types
+// and, with --pictures <folder>, writes its plan pictures.
+static int Reference(string path, Dictionary<string, string> options)
+{
+    var m = BimChecker.Core.Reference.ReferencePackage.Load(path);
+    if (m.Networks.Any(n => n.SuggestedReason is null)) BimChecker.Core.Reference.NetworkClassifier.Classify(m);
+    Console.Write(BimChecker.Core.Reference.ReferencePackage.Summary(m));
+    if (options.TryGetValue("pictures", out var dir))
+    {
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, "overview.svg"), BimChecker.Core.Reference.ReferencePictures.Overview(m));
+        foreach (var n in m.Networks)
+            File.WriteAllText(Path.Combine(dir, BimChecker.Core.Reference.ReferencePackage.SafeFileName(n.Name) + ".svg"), BimChecker.Core.Reference.ReferencePictures.Network(m, n));
+        Console.WriteLine($"Pictures: {dir}");
+    }
+    return 0;
+}
+
 static List<string> Positional(string[] rest)
 {
     var list = new List<string>();
@@ -385,6 +404,9 @@ static int Usage()
 
           bimcheck check <rules.json | rules folder --tool splash|titleblocks|model|graphical|nongraphical> <model-data.json> [--profile project-profile.json] [--json findings.json] [--geometry] [--out report.html] [--approved-only] [--register midp-export.xlsx] [--review <base name>]
               Run the checks on model data saved by the Revit / Civil 3D add-in ("Save model data").
+
+          bimcheck reference <reference model.zip | reference.json> [--pictures <folder>]
+              Show what a reference model (Civil 3D "Collect reference model") holds: networks, their types and why.
         """);
     return 1;
 }

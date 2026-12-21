@@ -1,4 +1,4 @@
-BIM COMPLIANCE CHECKER - TEST VERSION 9.1 (work PC add-ins)
+BIM COMPLIANCE CHECKER - TEST VERSION 9.2 (work PC add-ins)
 =========================================================
 
 What it does
@@ -52,6 +52,27 @@ Use in Civil 3D 2024 / 2025 / 2026
      Each tab has its own rule set, report and findings file. You can also
      open a tab directly: BIMCHECKSPLASH, BIMCHECKTITLE, BIMCHECKMODEL,
      BIMCHECKGRAPHICAL, BIMCHECKNONGRAPHICAL.
+
+Collect reference model (Civil 3D, new in test version 9.2)
+  Type BIMCOLLECT, or press "Collect reference model..." on the Summary tab.
+  It reads the drawing's geometry and saves ONE file (a .zip) to send, so
+  the graphical check can learn what good networks of each type look like:
+    - pipe and duct centrelines (start and end points, levels), inner and
+      outer sizes, cover, structures (position, rim, sump, size), pressure
+      pipes, fittings and appurtenances, and the 3D box of every part
+    - alignments and their profiles (every 5 m), surfaces and the ground
+      level under every part and block, blocks such as poles (name, layer,
+      position, attributes), lines, polylines and feature lines
+    - the Uniclass and other property set values of the parts
+    - a plan picture of the whole model and of each network
+  Each network gets a type (street lighting, power, ICT, storm, foul,
+  potable water, irrigation, fire, gas, other). The checker suggests it
+  from the function code in the name (SL, SW, PW-DIST, EL...), the
+  Uniclass code and the layer, and says why. LV, MV and HV are all
+  "Power". When there is no clue or the clues disagree, the cell is
+  yellow and you pick the type. Then say whether the model is an approved
+  example or one with problems (add a comment), and save.
+  The drawing is not changed and is not included in the file.
 
 What changed in test version 9.1
   - Civil 3D: one window with tabs (above) and a Summary tab.

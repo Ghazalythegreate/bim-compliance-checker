@@ -60,6 +60,7 @@ foreach ($v in '2024', '2025', '2026') {
         <Command Local="BIMCHECKMODEL" Global="BIMCHECKMODEL" />
         <Command Local="BIMCHECKGRAPHICAL" Global="BIMCHECKGRAPHICAL" />
         <Command Local="BIMCHECKNONGRAPHICAL" Global="BIMCHECKNONGRAPHICAL" />
+        <Command Local="BIMCOLLECT" Global="BIMCOLLECT" />
       </Commands>
     </ComponentEntry>
   </Components>
@@ -111,4 +112,5 @@ if (Test-Path $bundle) { Get-ChildItem $bundle -Recurse -File | Unblock-File }
 Say ''
 Say 'Done. Close and reopen Revit / Civil 3D, then:'
 Say '  Civil 3D: type BIMCHECK (one window: Splash screen, Title blocks, Model, Graphical, Non-graphical, Summary tabs)'
+Say '            BIMCOLLECT (or the Summary tab button) saves a reference model file for learning'
 Say '  Revit:    BIM Checker tab > Splash screen / Title blocks / Model / Graphical elements / Non-graphical elements'

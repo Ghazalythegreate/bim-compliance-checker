@@ -42,6 +42,7 @@ namespace BimChecker.AddinUi
             BorderStyle = BorderStyle.FixedSingle,
         };
         private readonly Button _runAll = new Button { Text = "Run all checks", Width = 150, Height = 32 };
+        private readonly Button _collect = new Button { Text = "Collect reference model...", Width = 190, Height = 32, Visible = false };
         private readonly Label _summaryStatus = new Label { AutoSize = true, ForeColor = Color.FromArgb(0x52, 0x60, 0x6D) };
         private readonly Button _close = new Button { Text = "Close", Width = 90, Height = 28, DialogResult = DialogResult.Cancel };
 
@@ -63,6 +64,11 @@ namespace BimChecker.AddinUi
             _runAll.Font = new Font(Font, FontStyle.Bold);
             var summaryPage = new TabPage("Summary") { Padding = new Padding(12) };
             BuildSummary(summaryPage);
+            if (host is IReferenceCollector collector)
+            {
+                _collect.Visible = true;
+                _collect.Click += (s, e) => OpenCollect(collector, host.ModelName);
+            }
             _tabs.TabPages.Add(summaryPage);
 
             foreach (var (tool, tab, _, note) in Checks)
@@ -114,6 +120,7 @@ namespace BimChecker.AddinUi
             };
             var actions = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(0, 0, 0, 10) };
             actions.Controls.Add(_runAll);
+            actions.Controls.Add(_collect);
             _summaryStatus.Padding = new Padding(10, 9, 0, 0);
             actions.Controls.Add(_summaryStatus);
 
@@ -166,6 +173,15 @@ namespace BimChecker.AddinUi
             var ran = _windows.Count(w => w.Report is not null);
             _summaryStatus.Text = ran == 0 ? "No check has run on this drawing yet." : $"{ran} of {_windows.Count} checks have run on this drawing.";
         }
+
+        /// <summary>Opens "Collect reference model" over this window.</summary>
+        public static void OpenCollect(IReferenceCollector collector, string modelName, IWin32Window? owner = null)
+        {
+            using var window = new ReferenceWindow(collector, modelName);
+            if (owner is null) window.ShowDialog(); else window.ShowDialog(owner);
+        }
+
+        private void OpenCollect(IReferenceCollector collector, string modelName) => OpenCollect(collector, modelName, this);
 
         /// <summary>Runs every tab in turn (each reads the drawing and uses its own rule set), then shows the summary.</summary>
         private void RunAll()

@@ -20,7 +20,7 @@ namespace BimChecker.Civil3D
     /// Reads a Civil 3D drawing into a <see cref="ModelSnapshot"/>, including the pipe network geometry checks. Read-only.
     /// Ids are AutoCAD handles (hex).
     /// </summary>
-    public sealed class Civil3DModelHost : IModelHost
+    public sealed class Civil3DModelHost : IModelHost, IReferenceCollector
     {
         private readonly AcDocument _doc;
         private Database Db => _doc.Database;
@@ -50,6 +50,17 @@ namespace BimChecker.Civil3D
 
         public IDictionary<string, byte[]> Snapshots(IList<string> elementIds, Action<string> progress) =>
             Civil3DSnapshots.Make(_doc, elementIds, progress);
+
+        /// <summary>"Collect reference model": the drawing's geometry, with the property set values of the parts. Read-only.</summary>
+        public BimChecker.Core.Reference.ReferenceModel CollectReference(Action<string> progress)
+        {
+            ModelSnapshot? snapshot = null;
+            try { snapshot = ReadModel(new List<string>(), new Dictionary<string, double>(), progress); }
+            catch (System.Exception ex) { AddinSettings.Log("Collect reference, model read: " + ex); }
+            var m = Civil3DReference.Collect(_doc, snapshot, ProductName, progress);
+            if (snapshot is not null) foreach (var note in snapshot.ReadNotes) m.Notes.Add(note);
+            return m;
+        }
 
         public ModelSnapshot ReadModel(ICollection<string> parameterNames, IDictionary<string, double> tolerances, Action<string> progress)
         {
@@ -352,7 +363,7 @@ namespace BimChecker.Civil3D
             };
         }
 
-        private static string BlockName(BlockReference br, Transaction tr)
+        internal static string BlockName(BlockReference br, Transaction tr)
         {
             try
             {

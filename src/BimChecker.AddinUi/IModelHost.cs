@@ -33,6 +33,15 @@ namespace BimChecker.AddinUi
         IDictionary<string, byte[]> Snapshots(IList<string> elementIds, Action<string> progress);
     }
 
+    /// <summary>
+    /// A host that can collect the open model's geometry as a reference model ("Collect reference model", Civil 3D).
+    /// Must leave the model unchanged. Called on the product's main thread.
+    /// </summary>
+    public interface IReferenceCollector
+    {
+        BimChecker.Core.Reference.ReferenceModel CollectReference(Action<string> progress);
+    }
+
     /// <summary>The last check, kept while the product is open so reopening the window shows it again.</summary>
     public sealed class CheckSession
     {
