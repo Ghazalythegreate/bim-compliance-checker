@@ -153,5 +153,8 @@ public class TitleBlockTests
         Assert.False(fields.ContainsKey("REVISION")); // already an attribute
         Assert.True(CheckRunner.SameField("PKG_A2_WAL_B01_004", "A2_WAL_B01_004"));
         Assert.False(CheckRunner.SameField("X1_A2_WAL_B01_004", "A2_WAL_B01_004"));
+        // A WBS line above the MIDP title is allowed; a title cut short is not.
+        Assert.True(CheckRunner.SameLines("SECTION 1A2 - HSR UNDERBRIDGES\nLIST OF DRAWINGS", "LIST OF DRAWINGS"));
+        Assert.False(CheckRunner.SameLines("SECTION 1A2\nLIST OF", "LIST OF DRAWINGS"));
     }
 }

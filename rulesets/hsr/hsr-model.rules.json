@@ -384,7 +384,7 @@
       },
       "fix": {
         "type": "instruction",
-        "instruction": "Move the objects to a layer from the Layer Database. If a new layer is really needed, build it with the naming tool and log it in the New Layers Log.",
+        "instruction": "Wrong discipline, status letter or structure: rename the layer as shown. A layer that follows the structure but is not in the guide yet: add its new major / minor code to the DATA sheet and log the layer in the New Layers Log (or purge it if nothing uses it). Objects are never moved to a layer of another type or status.",
         "snapshot": false
       },
       "rationale": "Changed 2026-12-18 after the first real run: the code lists in the guide are not complete (codes can be added), so matching a code pattern flagged 118 layers that are in the Layer Database. The guide's own rule is to use a listed layer or log a new one.",

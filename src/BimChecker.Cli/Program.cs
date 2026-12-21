@@ -26,7 +26,7 @@ try
         "standards" when args.Length >= 3 && args[1] == "apply" => StandardsApply(args[2], Options(args[3..])),
         "standards" when args.Length >= 5 && args[1] == "name" => StandardsName(args[2], args[3], args[4..]),
         "coverage" when args.Length >= 2 => Coverage(args[1], Options(args[2..])),
-        "check" when args.Length >= 3 => Check(args[1], args[2], Options(args[3..])),
+        "check" when Positional(args[1..]).Count >= 2 => Check(Positional(args[1..])[0], Positional(args[1..])[1], Options(args[1..])),
         _ => Usage(),
     };
 }
@@ -307,6 +307,18 @@ static void PrintSummary(RuleSet rs)
     Console.WriteLine($"\nPurpose: {(rs.Purpose == RuleSetPurpose.TemplateSpec ? "template spec (build and verify a template; not run on design models)" : "model QA")}");
     Console.WriteLine($"{rs.Rules.Count} rules: " + string.Join(", ", rs.Rules.GroupBy(r => r.Automation).OrderBy(g => g.Key).Select(g => $"{g.Count()} {g.Key.ToString().ToLowerInvariant()}")));
     Console.WriteLine("Status: " + string.Join(", ", rs.Rules.GroupBy(r => r.Status).OrderBy(g => g.Key).Select(g => $"{g.Count()} {g.Key.ToString().ToLowerInvariant()}")));
+}
+
+/// <summary>The arguments that are not options or option values, so options can come anywhere ("check rules --tool splash model.json").</summary>
+static List<string> Positional(string[] rest)
+{
+    var list = new List<string>();
+    for (int i = 0; i < rest.Length; i++)
+    {
+        if (rest[i].StartsWith("--")) { if (i + 1 < rest.Length && !rest[i + 1].StartsWith("--")) i++; continue; }
+        list.Add(rest[i]);
+    }
+    return list;
 }
 
 static Dictionary<string, string> Options(string[] rest)

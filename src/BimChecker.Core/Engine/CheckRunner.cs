@@ -824,6 +824,9 @@ public sealed class CheckRunner
             if (c.MaxLineLength is int max)
             {
                 var longLines = Lines(value).Where(l => l.Length > max).ToList();
+                // Name the field that holds the long line (TITLE2, not TITLE1).
+                if (longLines.Count > 0 && hits.FirstOrDefault(h => Lines(h.Value ?? "").Contains(longLines[0])) is { Key: not null } longHit)
+                    field = longHit.Key;
                 if (longLines.Count > 0)
                     problems.Add($"{field} has {(longLines.Count == 1 ? "a line" : longLines.Count + " lines")} longer than {max} characters: " +
                                  string.Join("; ", longLines.Select(l => $"'{l}' ({l.Length})")) + ". Split the title at the register's \"_\" or shorten it.");
@@ -840,7 +843,9 @@ public sealed class CheckRunner
             r.Findings.Add(f);
         }
         if (checkedCount == 0) { Set(r, ResultStatus.NotChecked, FieldsNotFound([Short(c.Property!)], targets, BlockWord(c))); return; }
-        Summarise(r, checkedCount, failCount, $"{BlockWord(c)}s where {Short(c.Property!)} is wrong");
+        Summarise(r, checkedCount, failCount, c.MaxLineLength is int lineMax && c.Expected is null && c.Values is null && c.Pattern is null
+            ? $"{BlockWord(c)}s where the {FieldWords(c.Property!)} has a line longer than {lineMax} characters"
+            : $"{BlockWord(c)}s where the {FieldWords(c.Property!)} is wrong");
         if (reviewCount > 0)
         {
             var note = compare == "folder" ? $"{reviewCount} to check by eye: the model's folder does not name its package."
@@ -848,7 +853,7 @@ public sealed class CheckRunner
             if (failCount == 0) Set(r, ResultStatus.Review, note); else r.Message += " Also " + char.ToLowerInvariant(note[0]) + note.Substring(1);
         }
         else if (r.Status == ResultStatus.Pass && checkedCount == 1)
-            r.Message = $"{lastField} is '{Show(lastValue)}', as expected.";
+            r.Message = compare == "folder" ? $"The model's folder names its package ({Show(lastValue)})." : $"{lastField} is '{Show(lastValue)}', as expected.";
     }
 
     /// <summary>A field's lines: separate fields joined with "\n", MText line breaks ("\P" or a new line).</summary>
@@ -870,8 +875,13 @@ public sealed class CheckRunner
     /// </summary>
     public static bool SameLines(string value, string expected)
     {
+        // Lines written above the register's title (the WBS 1 / WBS 2 line "SECTION 1A2 - HSR UNDERBRIDGES") are allowed.
         string N(string s) => DocumentRegister.Normal(string.Concat(Lines(s)).Replace("_", ""));
-        return N(value) == N(expected);
+        var e = N(expected);
+        var lines = Lines(value).ToList();
+        for (int skip = 0; skip < lines.Count; skip++)
+            if (N(string.Concat(lines.Skip(skip))) == e) return true;
+        return e.Length == 0 && lines.Count == 0;
     }
 
     /// <summary>
@@ -994,6 +1004,10 @@ public sealed class CheckRunner
 
     private static string FullName(string shortName, CheckSpec c) =>
         (c.Properties ?? []).Append(c.Property).FirstOrDefault(p => p is not null && Short(p) == shortName) ?? shortName;
+
+    /// <summary>A field for a summary line: "modelTitle" → "model title", "RevisionTable.LatestRev" → "latest revision in the revision table".</summary>
+    private static string FieldWords(string p) =>
+        p == "RevisionTable.LatestRev" ? "latest revision in the revision table" : RuleDescriber.Words(Short(p));
 
     private static string RuleDescriberField(string p) => p == "RevisionTable.LatestRow.*" ? "the revision table" : p;
 
