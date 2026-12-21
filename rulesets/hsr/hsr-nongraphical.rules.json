@@ -1,0 +1,215 @@
+{
+  "schemaVersion": "1.1",
+  "name": "HSR P2426 - Non-graphical elements",
+  "purpose": "modelQa",
+  "client": "Etihad Rail",
+  "tool": "nongraphical",
+  "description": "The information on the elements: Uniclass Ss/Pr codes and titles against the project LOIN Matrix, LOI parameters and shared parameters, and that types and systems are defined.",
+  "rules": [
+    {
+      "id": "HSR-CHECKLIST-1.3.1",
+      "title": "No required elements missing; LOD per LOIN",
+      "platform": "any",
+      "category": "Compliance with Scope of Work",
+      "severity": "high",
+      "automation": "assisted",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.3.1",
+        "text": "No required model elements are missing, and all elements comply with the BIM Forum LOD Specifications and the required LOD at each DCP stage as per LOIN Matrix (Native & Exchange Files)"
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Review the 3D snapshots per discipline against the LOIN matrix.",
+        "snapshot": true
+      },
+      "rationale": "Only a person can judge 'missing' and graphical LOD; the tool prepares the snapshots."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.5.10",
+      "title": "Parameter names as per the shared parameter file",
+      "platform": "revit",
+      "category": "Naming and Numbering Convention",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.5.10",
+        "text": "Attributes/ parameters Names are as described and listed in the DDAIEP and the shared Parameter file"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "FamilyInstance"
+        },
+        "properties": [
+          "$profile.required.sharedParameters"
+        ]
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Load parameters from the project shared parameter file; delete look-alike project parameters.",
+        "snapshot": false
+      },
+      "rationale": "Required parameters are checked by name on elements."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.6.2",
+      "title": "LOI parameters populated (Uniclass, IFC)",
+      "platform": "revit",
+      "category": "BIM Models LOD",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring",
+        "assetManagement"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.6.2",
+        "text": "BIM Model Level of Information LOI “Parameters/attributes” is compliant with DAIEP: 1-Uniclass Classification Codes (System & Product) & description are populated for all objects. 2-Asset Codes and attributes are populated in the model for all assets in line with asset register and MMIS Document once available. 3-Project Information parameters are populated"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "FamilyInstance"
+        },
+        "properties": [
+          "$profile.loin.requiredParameters"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "(each empty parameter)",
+        "instruction": "Fill the missing LOI parameters.",
+        "snapshot": false
+      },
+      "rationale": "Each element's required LOI parameters are checked for values."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.6.2-C3D",
+      "title": "LOI parameters populated (Uniclass, IFC)",
+      "platform": "civil3D",
+      "category": "BIM Models LOD",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring",
+        "assetManagement"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.6.2",
+        "text": "BIM Model Level of Information LOI “Parameters/attributes” is compliant with DAIEP: 1-Uniclass Classification Codes (System & Product) & description are populated for all objects. 2-Asset Codes and attributes are populated in the model for all assets in line with asset register and MMIS Document once available. 3-Project Information parameters are populated"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kinds": [
+            "Alignment",
+            "Surface",
+            "Corridor",
+            "Pipe",
+            "Structure",
+            "PressurePart"
+          ]
+        },
+        "properties": [
+          "$profile.classification.parameters"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "instruction": "Attach the project property set and fill in the Uniclass codes and titles.",
+        "suggestFrom": "$profile.uniclass.civil3d",
+        "snapshot": false
+      },
+      "rationale": "Civil 3D version of 1.6.2 (agreed 2026-12-18). DAIEP 6.3.2 asks for Uniclass codes on all objects; in Civil 3D they live in property sets. Agreed in the review of test version 7: alignments and physical objects only; profiles and profile views are not checked, because the team puts the codes on the alignment itself. Missing codes are suggested from the LOIN Matrix (P2426-AUH-GAM-PL-00003 Appendix A).",
+      "description": "Civil 3D: alignments, surfaces, corridors, and the pipes, structures and pressure parts of every network carry the Uniclass codes and titles (Ss and Pr) in their property sets. Profiles and profile views are not checked (the codes sit on the alignment), nor pipe and pressure networks (containers; the codes sit on their parts). A filled code is accepted when it is in the project LOIN Matrix; one that is not, or whose title differs, is listed for review."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.8.7",
+      "title": "HVAC duct types and systems well defined",
+      "platform": "revit",
+      "category": "BIM Models Reliability",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.8.7",
+        "text": "Ensure All types of HVAC ducts (i.e. SAD, RAD, FAD, EAD...etc.) are reflected under well-defined family name/ type indicating the type and under correct System \"Name/ Type/classification\" parameters. Check Duct Insulation thickness/ material"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "FamilyInstance",
+          "category": "Ducts"
+        },
+        "properties": [
+          "System Type"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "System Type",
+        "instruction": "Assign the correct duct system type.",
+        "snapshot": false
+      },
+      "rationale": "System assignment is checked; the right system needs a person."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.8.8",
+      "title": "Pipe types and systems well defined",
+      "platform": "revit",
+      "category": "BIM Models Reliability",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.8.8",
+        "text": "Ensure all pipes (i.e. soil pipes, waste pipes, ventilation, chilled water, condensate drain, refrigerant, water supply, rainwater pipes, fire protection sprinkler, wet riser, clean agent) are modelled under well-defined family name/ type indicating the material, system, size and under correct System \"Name/Type/classification\" Check pipe Insulation thickness/ material"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "FamilyInstance",
+          "category": "Pipes"
+        },
+        "properties": [
+          "System Type"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "System Type",
+        "instruction": "Assign the correct piping system type.",
+        "snapshot": false
+      },
+      "rationale": "System assignment is checked; the right system needs a person."
+    }
+  ]
+}

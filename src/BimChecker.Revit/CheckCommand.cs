@@ -23,7 +23,7 @@ namespace BimChecker.Revit
         /// <summary>Last check per tool and Revit session, so reopening the window shows it again.</summary>
         private static readonly Dictionary<string, CheckSession> Sessions = new Dictionary<string, CheckSession>();
 
-        /// <summary>The checking tool this button opens ("general", "splash", "model", "titleblocks"); null: the last rule set.</summary>
+        /// <summary>The checking tool this button opens ("splash", "titleblocks", "model", "graphical", "nongraphical"); null: the last rule set.</summary>
         protected virtual string? Tool => null;
 
         public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
@@ -83,7 +83,12 @@ namespace BimChecker.Revit
     }
 
     [Transaction(TransactionMode.Manual)] [Regeneration(RegenerationOption.Manual)]
-    public sealed class GeneralCheckCommand : CheckCommand { protected override string? Tool => "general"; }
+    public sealed class GraphicalCheckCommand : CheckCommand { protected override string? Tool => "graphical"; }
+
+    /// <summary>Non-graphical elements: Uniclass, LOI and shared parameters.</summary>
+    [Transaction(TransactionMode.Manual)]
+    [Regeneration(RegenerationOption.Manual)]
+    public sealed class NonGraphicalCheckCommand : CheckCommand { protected override string? Tool => "nongraphical"; }
     [Transaction(TransactionMode.Manual)] [Regeneration(RegenerationOption.Manual)]
     public sealed class SplashCheckCommand : CheckCommand { protected override string? Tool => "splash"; }
     [Transaction(TransactionMode.Manual)] [Regeneration(RegenerationOption.Manual)]

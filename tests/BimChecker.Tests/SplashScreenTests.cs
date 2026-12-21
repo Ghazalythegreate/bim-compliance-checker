@@ -200,7 +200,7 @@ public class SplashScreenTests
         Assert.DoesNotContain(issues, i => i.RuleId == "(profile)" && i.Message.Contains("splashScreen"));
     }
 
-    /// <summary>All HSR tool rule sets (general, splash, model, title blocks) as one, for tests that pick rules by id.</summary>
+    /// <summary>All HSR tool rule sets (splash, title blocks, model, graphical, non-graphical) as one, for tests that pick rules by id.</summary>
     internal static RuleSet HsrRules()
     {
         var dir = Path.Combine(RepoRoot(), "rulesets", "hsr");

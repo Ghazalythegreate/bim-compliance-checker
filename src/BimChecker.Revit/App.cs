@@ -22,10 +22,11 @@ namespace BimChecker.Revit
                 var small = Icons.Load("check16.png");
                 foreach (var (id, text, type, tip) in new[]
                 {
-                    ("BimCheckerGeneral", "General\nchecks", typeof(GeneralCheckCommand), "Units, coordinates, purging, warnings, file size and geometry."),
-                    ("BimCheckerSplash", "Splash\nscreen", typeof(SplashCheckCommand), "The splash screen against the MIDP and the BEP."),
-                    ("BimCheckerCheckModel", "Model\ncheck", typeof(ModelCheckCommand), "The client's naming and classification (names, parameters, Uniclass)."),
-                    ("BimCheckerTitleBlocks", "Title\nblocks", typeof(TitleBlockCheckCommand), "Every sheet's title block against the MIDP."),
+                    ("BimCheckerSplash", "Splash\nscreen", typeof(SplashCheckCommand), "Models: the splash screen against the MIDP and the BEP."),
+                    ("BimCheckerTitleBlocks", "Title\nblocks", typeof(TitleBlockCheckCommand), "Drawings: every sheet's title block against the MIDP."),
+                    ("BimCheckerCheckModel", "Model", typeof(ModelCheckCommand), "Set-up and naming: units, coordinates, purging, warnings, file size, names."),
+                    ("BimCheckerGraphical", "Graphical\nelements", typeof(GraphicalCheckCommand), "Geometry: duplicates, connections, levels and slopes."),
+                    ("BimCheckerNonGraphical", "Non-graphical\nelements", typeof(NonGraphicalCheckCommand), "Information: Uniclass, LOI and shared parameters."),
                 })
                 {
                     var button = new PushButtonData(id, text, assembly, type.FullName)

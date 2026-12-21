@@ -4,7 +4,7 @@ What the BIM agent checks on HSR models, taught from Ghazaly's own validation wo
 
 | File | What |
 |---|---|
-| `hsr-general.rules.json`, `hsr-splash.rules.json`, `hsr-model.rules.json`, `hsr-titleblocks.rules.json` | HSR P2426 BIM QA/QC (Appendix D) rules and the splash screen / title block rules, one file per tool (until test version 8: one `hsr-qa.rules.json`) |
+| `hsr-splash`, `hsr-titleblocks`, `hsr-model`, `hsr-graphical`, `hsr-nongraphical` `.rules.json` | HSR P2426 BIM QA/QC (Appendix D) rules and the splash screen / title block rules, one file per check (until test version 8: one `hsr-qa.rules.json`; in 9: hsr-general instead of graphical / non-graphical) |
 | `hsr.project-profile.json` | BEP values (PL-00004 rev AB), `register` (MIDP export) and `splashScreen` settings |
 
 ## Splash screen (approved 2026-12-16)
@@ -83,3 +83,18 @@ Changes agreed from the version 7 findings:
   PACKAGENUMBER, DRAWN / CHECKED / APPROVED + dates, revision table REVn...). Each sheet is looked up in the MIDP by its
   drawing number (stage ending ignored; else by file name). Title = MIDP description with "_" and line breaks ignored,
   each line at most 40 characters.
+
+## Test version 9.1: tabs (agreed with Ghazaly 2026-12-21)
+
+Civil 3D opens one window (BIMCHECK) with a tab per check and a Summary tab; Revit keeps one button per check.
+`hsr-general.rules.json` is gone: its rules moved by what they check.
+
+| Tab | File | Rules |
+|---|---|---|
+| Splash screen (models) | `hsr-splash.rules.json` | HSR-SPLASH-01..17 |
+| Title blocks (drawings) | `hsr-titleblocks.rules.json` | HSR-TB-01..13 |
+| Model (set-up and naming) | `hsr-model.rules.json` | 1.3.3-1.3.5, 1.4.x, 1.5.1-1.5.9, 1.7.1-1.7.10, 1.8.6, 1.8.9, 1.8.10 |
+| Graphical elements | `hsr-graphical.rules.json` | 1.3.2, 1.6.1, 1.8.1-1.8.5 + built-in geometry checks |
+| Non-graphical elements | `hsr-nongraphical.rules.json` | 1.3.1, 1.5.10, 1.6.2, 1.6.2-C3D, 1.8.7, 1.8.8 |
+
+File size (1.7.10): 500 MB for a discipline model, from the checklist item itself (the BEP and AIDP give no figure).

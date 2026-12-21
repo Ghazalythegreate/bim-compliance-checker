@@ -233,11 +233,11 @@ static int StandardsName(string profilePath, string schemeKey, string[] names)
 static int Check(string rulesPath, string modelJson, Dictionary<string, string> o)
 {
     // Re-runs the checks on model data saved by the Revit / Civil 3D add-in ("Save model data").
-    // rulesPath may be a folder with one rule set per tool (hsr-general, hsr-splash, ...): --tool picks one.
+    // rulesPath may be a folder with one rule set per tool (hsr-splash, hsr-model, ...): --tool picks one.
     string? tool = o.GetValueOrDefault("tool");
     if (Directory.Exists(rulesPath))
     {
-        if (tool is null) { Console.Error.WriteLine("Give --tool general|splash|model|titleblocks with a rules folder."); return 1; }
+        if (tool is null) { Console.Error.WriteLine("Give --tool splash|titleblocks|model|graphical|nongraphical with a rules folder."); return 1; }
         rulesPath = RuleSetLoader.FindTool(rulesPath, tool) ?? throw new FileNotFoundException($"No rule set for the tool '{tool}' in {rulesPath}.");
     }
     var rules = RuleSetLoader.Load(rulesPath);
@@ -383,7 +383,7 @@ static int Usage()
           bimcheck coverage <rules.json> --profile project-profile.json [--out coverage.xlsx]
               Gap report: which rules have every value they need, which are missing, which are in conflict.
 
-          bimcheck check <rules.json | rules folder --tool general|splash|model|titleblocks> <model-data.json> [--profile project-profile.json] [--json findings.json] [--geometry] [--out report.html] [--approved-only] [--register midp-export.xlsx] [--review <base name>]
+          bimcheck check <rules.json | rules folder --tool splash|titleblocks|model|graphical|nongraphical> <model-data.json> [--profile project-profile.json] [--json findings.json] [--geometry] [--out report.html] [--approved-only] [--register midp-export.xlsx] [--review <base name>]
               Run the checks on model data saved by the Revit / Civil 3D add-in ("Save model data").
         """);
     return 1;

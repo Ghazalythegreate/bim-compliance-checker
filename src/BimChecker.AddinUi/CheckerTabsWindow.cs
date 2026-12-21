@@ -1,0 +1,191 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using System.Windows.Forms;
+using BimChecker.Core.Engine;
+
+namespace BimChecker.AddinUi
+{
+    /// <summary>
+    /// The Civil 3D checker: one window, one tab per check (splash screen, title blocks, model, graphical and
+    /// non-graphical elements) and a Summary tab with each check's score. Each tab is the normal checker window for
+    /// that check, with its own rule set, report and findings JSON, so every tab stays a separate tool (and a separate
+    /// MCP tool later). Read-only: nothing in the drawing is changed.
+    /// </summary>
+    public sealed class CheckerTabsWindow : Form
+    {
+        /// <summary>The tabs, in order, with what each one is for (shown on the Summary tab).</summary>
+        public static readonly IReadOnlyList<(string Tool, string Tab, string About, string? Note)> Checks = new (string, string, string, string?)[]
+        {
+            ("splash", "Splash screen", "Models: the splash screen against the MIDP and the BEP.", null),
+            ("titleblocks", "Title blocks", "Drawings: every sheet's title block against its MIDP row.", null),
+            ("model", "Model", "Set-up and naming: file name, units, coordinates, purging, file size, layers, object names.", null),
+            ("graphical", "Graphical elements", "Geometry: duplicates, pipe and structure connections, levels and slopes.",
+                "Coming once agreed: zero-level elements, 2D elements before export, xrefs and data references, and a reviewer-like geometry check."),
+            ("nongraphical", "Non-graphical elements", "Information: Uniclass codes against the project LOIN Matrix, LOI parameters.", null),
+        };
+
+        private readonly TabControl _tabs = new TabControl { Dock = DockStyle.Fill, Padding = new Point(14, 5) };
+        private readonly List<CheckerWindow> _windows = new List<CheckerWindow>();
+        private readonly DataGridView _summary = new DataGridView
+        {
+            Dock = DockStyle.Fill,
+            ReadOnly = true,
+            AllowUserToAddRows = false,
+            AllowUserToDeleteRows = false,
+            AllowUserToResizeRows = false,
+            RowHeadersVisible = false,
+            SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+            MultiSelect = false,
+            BackgroundColor = SystemColors.Window,
+            BorderStyle = BorderStyle.FixedSingle,
+        };
+        private readonly Button _runAll = new Button { Text = "Run all checks", Width = 150, Height = 32 };
+        private readonly Label _summaryStatus = new Label { AutoSize = true, ForeColor = Color.FromArgb(0x52, 0x60, 0x6D) };
+        private readonly Button _close = new Button { Text = "Close", Width = 90, Height = 28, DialogResult = DialogResult.Cancel };
+
+        /// <summary>Element ids to show in the drawing after the window closes (from whichever tab asked).</summary>
+        public List<string> ShowRequest { get; } = new List<string>();
+
+        /// <param name="sessionFor">The last check per tool in this Civil 3D session, so reopening shows it again.</param>
+        /// <param name="startTool">The tab to open on (null: Summary when a check has run, else Splash screen).</param>
+        public CheckerTabsWindow(IModelHost host, Func<string, CheckSession> sessionFor, string? startTool = null)
+        {
+            Text = $"BIM compliance checker - {host.ModelName} ({host.ProductName})";
+            StartPosition = FormStartPosition.CenterScreen;
+            Size = new Size(1280, 840);
+            MinimumSize = new Size(960, 600);
+            Font = SystemFonts.MessageBoxFont ?? Font;
+            ShowIcon = false;
+            CancelButton = _close;
+
+            _runAll.Font = new Font(Font, FontStyle.Bold);
+            var summaryPage = new TabPage("Summary") { Padding = new Padding(12) };
+            BuildSummary(summaryPage);
+            _tabs.TabPages.Add(summaryPage);
+
+            foreach (var (tool, tab, _, note) in Checks)
+            {
+                var window = new CheckerWindow(host, sessionFor(tool), tool, embedded: true, note: note);
+                window.ReportChanged += (s, e) => FillSummary();
+                window.ShowRequested += (s, e) =>
+                {
+                    ShowRequest.Clear();
+                    ShowRequest.AddRange(((CheckerWindow)s!).ShowRequest);
+                    DialogResult = DialogResult.OK;
+                    Close();
+                };
+                var page = new TabPage(tab) { Tag = tool };
+                page.Controls.Add(window);
+                window.Show();
+                _tabs.TabPages.Add(page);
+                _windows.Add(window);
+            }
+
+            var bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(8) };
+            bottom.Controls.Add(_close);
+            bottom.Controls.Add(new Label
+            {
+                Text = "Read-only: the checker never changes the drawing. Each tab has its own rule set, report and findings file.",
+                AutoSize = true,
+                ForeColor = Color.FromArgb(0x52, 0x60, 0x6D),
+                Padding = new Padding(0, 7, 24, 0),
+            });
+
+            Controls.Add(_tabs);
+            Controls.Add(bottom);
+
+            FillSummary();
+            _tabs.SelectedIndex = startTool is null
+                ? (_windows.Any(w => w.Report is not null) ? 0 : 1)
+                : 1 + Math.Max(0, Checks.Select(c => c.Tool).ToList().FindIndex(t => string.Equals(t, startTool, StringComparison.OrdinalIgnoreCase)));
+            _tabs.SelectedIndexChanged += (s, e) => { if (_tabs.SelectedIndex == 0) FillSummary(); };
+            FormClosing += (s, e) => { foreach (var w in _windows) w.SaveChoices(); };
+        }
+
+        private void BuildSummary(TabPage page)
+        {
+            var intro = new Label
+            {
+                Text = "One tab per check. Run each tab on its own, or run them all here. Double-click a row to open its tab.",
+                AutoSize = true,
+                Padding = new Padding(0, 0, 0, 8),
+            };
+            var actions = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(0, 0, 0, 10) };
+            actions.Controls.Add(_runAll);
+            _summaryStatus.Padding = new Padding(10, 9, 0, 0);
+            actions.Controls.Add(_summaryStatus);
+
+            _summary.Columns.Add("Check", "Check");
+            _summary.Columns.Add("About", "What it checks");
+            _summary.Columns.Add("Score", "Score");
+            _summary.Columns.Add("Pass", "Pass");
+            _summary.Columns.Add("Fail", "Fail");
+            _summary.Columns.Add("Review", "Review");
+            _summary.Columns.Add("NotChecked", "Not checked");
+            _summary.Columns.Add("Manual", "By eye");
+            _summary.Columns.Add("Run", "Last run");
+            _summary.Columns["Check"].Width = 170;
+            _summary.Columns["About"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            foreach (var c in new[] { "Score", "Pass", "Fail", "Review", "NotChecked", "Manual" })
+            {
+                _summary.Columns[c].Width = c == "NotChecked" ? 95 : 70;
+                _summary.Columns[c].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+            }
+            _summary.Columns["Run"].Width = 90;
+            _summary.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) _tabs.SelectedIndex = e.RowIndex + 1; };
+            _runAll.Click += (s, e) => RunAll();
+
+            var top = new Panel { Dock = DockStyle.Top, Height = 0, AutoSize = true };
+            top.Controls.Add(actions);
+            top.Controls.Add(intro);
+            intro.Dock = DockStyle.Top;
+            page.Controls.Add(_summary);
+            page.Controls.Add(top);
+        }
+
+        private void FillSummary()
+        {
+            _summary.Rows.Clear();
+            for (int i = 0; i < Checks.Count; i++)
+            {
+                var r = i < _windows.Count ? _windows[i].Report : null;
+                string N(ResultStatus s) => r is null ? "" : r.Count(s).ToString();
+                int row = _summary.Rows.Add(
+                    Checks[i].Tab, Checks[i].About,
+                    r is null ? "Not run" : r.Score is double score ? score.ToString("0.#") + "%" : "-",
+                    N(ResultStatus.Pass), N(ResultStatus.Fail), N(ResultStatus.Review), N(ResultStatus.NotChecked), N(ResultStatus.Manual),
+                    r is null ? "" : r.RunAt.ToString("HH:mm"));
+                var cells = _summary.Rows[row].Cells;
+                cells["Score"].Style.ForeColor = r is null ? Color.FromArgb(0x7B, 0x87, 0x94) : SystemColors.WindowText;
+                if (r is not null && r.Count(ResultStatus.Fail) > 0) cells["Fail"].Style.ForeColor = Color.FromArgb(0xB4, 0x23, 0x18);
+                if (r is not null && r.Count(ResultStatus.Review) > 0) cells["Review"].Style.ForeColor = Color.FromArgb(0xB5, 0x47, 0x08);
+            }
+            _summary.ClearSelection();
+            var ran = _windows.Count(w => w.Report is not null);
+            _summaryStatus.Text = ran == 0 ? "No check has run on this drawing yet." : $"{ran} of {_windows.Count} checks have run on this drawing.";
+        }
+
+        /// <summary>Runs every tab in turn (each reads the drawing and uses its own rule set), then shows the summary.</summary>
+        private void RunAll()
+        {
+            _runAll.Enabled = false;
+            try
+            {
+                for (int i = 0; i < _windows.Count; i++)
+                {
+                    _summaryStatus.Text = $"Running {Checks[i].Tab} ({i + 1} of {_windows.Count})...";
+                    _summaryStatus.Refresh();
+                    _windows[i].RunNow();
+                }
+            }
+            finally
+            {
+                _runAll.Enabled = true;
+                FillSummary();
+                _tabs.SelectedIndex = 0;
+            }
+        }
+    }
+}

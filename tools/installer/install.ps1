@@ -55,6 +55,11 @@ foreach ($v in '2024', '2025', '2026') {
     <ComponentEntry AppName="BimChecker$v" Version="1.0.0" ModuleName="./Contents/$v/BimChecker.Civil3D.dll" AppDescription="BIM compliance checker" LoadOnAutoCADStartup="True">
       <Commands GroupName="BIMCHECKER">
         <Command Local="BIMCHECK" Global="BIMCHECK" />
+        <Command Local="BIMCHECKSPLASH" Global="BIMCHECKSPLASH" />
+        <Command Local="BIMCHECKTITLE" Global="BIMCHECKTITLE" />
+        <Command Local="BIMCHECKMODEL" Global="BIMCHECKMODEL" />
+        <Command Local="BIMCHECKGRAPHICAL" Global="BIMCHECKGRAPHICAL" />
+        <Command Local="BIMCHECKNONGRAPHICAL" Global="BIMCHECKNONGRAPHICAL" />
       </Commands>
     </ComponentEntry>
   </Components>
@@ -87,8 +92,8 @@ if (Test-Path $rulesSrc) {
         }
         Copy-Item $f.FullName $rulesDst -Force
     }
-    # Rule files replaced by newer ones (test version 9 split hsr-qa into four tools) go to the backup folder.
-    foreach ($old in @('hsr-qa.rules.json')) {
+    # Rule files replaced by newer ones (9 split hsr-qa per check; 9.1 moved hsr-general into model, graphical and non-graphical) go to the backup folder.
+    foreach ($old in @('hsr-qa.rules.json', 'hsr-general.rules.json')) {
         $path = Join-Path $rulesDst $old
         if (Test-Path $path) {
             New-Item -ItemType Directory -Force -Path $backup | Out-Null
@@ -105,5 +110,5 @@ if (Test-Path $bundle) { Get-ChildItem $bundle -Recurse -File | Unblock-File }
 
 Say ''
 Say 'Done. Close and reopen Revit / Civil 3D, then:'
-Say '  Revit:    BIM Checker tab > General checks / Splash screen / Model check / Title blocks'
-Say '  Civil 3D: type BIMCHECKGENERAL, BIMCHECKSPLASH, BIMCHECKMODEL or BIMCHECKTITLE (BIMCHECK opens the window with any rule set)'
+Say '  Civil 3D: type BIMCHECK (one window: Splash screen, Title blocks, Model, Graphical, Non-graphical, Summary tabs)'
+Say '  Revit:    BIM Checker tab > Splash screen / Title blocks / Model / Graphical elements / Non-graphical elements'

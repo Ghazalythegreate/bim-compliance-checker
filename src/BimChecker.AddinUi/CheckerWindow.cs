@@ -50,15 +50,33 @@ namespace BimChecker.AddinUi
         public List<string> ShowRequest { get; } = new List<string>();
 
         private readonly string? _tool;
+        private readonly bool _embedded;
+        private readonly Label _note = new Label { AutoSize = true, ForeColor = Color.FromArgb(0x52, 0x60, 0x6D), Visible = false };
 
-        /// <param name="tool">The checking tool to open on ("general", "splash", "model", "titleblocks"): its rule set is picked.
-        /// Null: the last rule set used.</param>
-        public CheckerWindow(IModelHost host, CheckSession session, string? tool = null)
+        /// <summary>The checking tool this window runs (null: any rule set).</summary>
+        public string? Tool => _tool;
+
+        /// <summary>The last check run in this window (or shown again from the session).</summary>
+        public CheckReport? Report => _report;
+
+        /// <summary>Raised after each check, so the Civil 3D tabbed window can update its summary.</summary>
+        public event EventHandler? ReportChanged;
+
+        /// <summary>Embedded in a tab: raised instead of closing when the user asks to see findings in the model.</summary>
+        public event EventHandler? ShowRequested;
+
+        /// <param name="tool">The checking tool to open on ("splash", "titleblocks", "model", "graphical", "nongraphical"):
+        /// its rule set is picked. Null: the last rule set used.</param>
+        /// <param name="embedded">True when the window is a tab of <see cref="CheckerTabsWindow"/>: no frame and no Close button.</param>
+        /// <param name="note">A plain line shown under the summary, e.g. the checks still to come on this tab.</param>
+        public CheckerWindow(IModelHost host, CheckSession session, string? tool = null, bool embedded = false, string? note = null)
         {
             _host = host;
             _session = session;
             _tool = tool;
+            _embedded = embedded;
             _settings = AddinSettings.Load();
+            if (!string.IsNullOrWhiteSpace(note)) { _note.Text = note; _note.Visible = true; }
 
             Text = $"BIM compliance checker - {(tool is null ? "" : BuiltInRules.ToolName(tool) + " - ")}{host.ModelName} ({host.ProductName})";
             StartPosition = FormStartPosition.CenterScreen;
@@ -70,6 +88,18 @@ namespace BimChecker.AddinUi
 
             BuildLayout();
             FillPickers();
+            if (embedded)
+            {
+                TopLevel = false;
+                FormBorderStyle = FormBorderStyle.None;
+                Dock = DockStyle.Fill;
+                _close.Visible = false;
+                CancelButton = null; // Esc belongs to the tabbed window around it
+            }
+            // The primary action stands out from Browse and the other buttons.
+            _run.Font = new Font(Font, FontStyle.Bold);
+            // Geometry and connection checks run only with the graphical elements check (or a rule set that holds everything).
+            if (tool is not null && !string.Equals(tool, "graphical", StringComparison.OrdinalIgnoreCase)) _geometry.Visible = false;
 
             _proposed.Checked = _settings.IncludeProposed;
             _geometry.Checked = _settings.IncludeGeometry;
@@ -93,8 +123,16 @@ namespace BimChecker.AddinUi
                 FillResults();
                 _status.Text = $"Last check: {_report.RunAt:HH:mm}. Press Run check to check again.";
             }
+            else
+                _status.Text = "Not run yet. Check the rule set and project profile, then press Run check.";
             UpdateButtons();
         }
+
+        /// <summary>Runs the check now (the summary tab's "Run all checks").</summary>
+        public void RunNow() => RunCheck();
+
+        /// <summary>Saves the picked files and options (the tabbed window calls this for each tab when it closes).</summary>
+        public void SaveChoices() => RememberChoices();
 
         // ---------------- layout ----------------
 
@@ -116,6 +154,8 @@ namespace BimChecker.AddinUi
             g.DefaultCellStyle.WrapMode = DataGridViewTriState.False;
             return g;
         }
+
+        private bool _lowerSet, _splitSet;
 
         private void BuildLayout()
         {
@@ -152,6 +192,7 @@ namespace BimChecker.AddinUi
             var summaryRow = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8, 6, 8, 4), FlowDirection = FlowDirection.TopDown };
             summaryRow.Controls.Add(_summary);
             summaryRow.Controls.Add(_status);
+            summaryRow.Controls.Add(_note);
 
             _results.Columns.Add("Status", "Result");
             _results.Columns.Add("Id", "Rule");
@@ -182,11 +223,13 @@ namespace BimChecker.AddinUi
             lower.Panel1.Controls.Add(_findings);
             lower.Panel2.Controls.Add(_detail);
             Shown += (s, e) => { try { lower.SplitterDistance = (int)(lower.Width * 0.72); } catch (Exception) { } };
+            lower.SizeChanged += (s, e) => { if (_embedded && !_lowerSet && lower.Width > 200) { _lowerSet = true; try { lower.SplitterDistance = (int)(lower.Width * 0.72); } catch (Exception) { } } };
 
             var split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal };
             split.Panel1.Controls.Add(_results);
             split.Panel2.Controls.Add(lower);
             Shown += (s, e) => { try { split.SplitterDistance = (int)(split.Height * 0.55); } catch (Exception) { } };
+            split.SizeChanged += (s, e) => { if (_embedded && !_splitSet && split.Height > 200) { _splitSet = true; try { split.SplitterDistance = (int)(split.Height * 0.55); } catch (Exception) { } } };
 
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(8) };
             buttons.Controls.Add(_close);
@@ -383,6 +426,7 @@ namespace BimChecker.AddinUi
                 RememberChoices();
 
                 FillResults();
+                ReportChanged?.Invoke(this, EventArgs.Empty);
                 var total = (DateTime.Now - started).TotalSeconds;
                 SetStatus($"Checked {model.Elements.Count:N0} elements in {total:0.#} s (reading the model {readSeconds:0.#} s)."
                           + (model.ReadNotes.Count > 0 ? $"  {model.ReadNotes.Count} note(s) on what could not be read: see the report." : ""));
@@ -527,6 +571,7 @@ namespace BimChecker.AddinUi
             ShowRequest.Clear();
             ShowRequest.AddRange(source.Select(f => f.ElementId ?? "").Where(id => id.Length > 0).Distinct());
             if (ShowRequest.Count == 0) return;
+            if (_embedded) { ShowRequested?.Invoke(this, EventArgs.Empty); return; }
             DialogResult = DialogResult.OK;
             Close();
         }

@@ -182,10 +182,11 @@ public sealed record RuleSet
     public RuleSetPurpose Purpose { get; init; } = RuleSetPurpose.ModelQa;
     public string? Client { get; init; }
     /// <summary>
-    /// Which checking tool this rule set belongs to: "general" (checks every client asks for, such as units,
-    /// coordinates, purging and geometry), "splash" (splash screen), "model" (the client's naming and
-    /// classification) or "titleblocks" (drawing title blocks). Each tool is run on its own, in the add-in, from the
-    /// command line and later from the MCP server. Null: a single rule set that holds everything.
+    /// Which checking tool this rule set belongs to: "splash" (splash screen, models), "titleblocks" (drawing title
+    /// blocks), "model" (set-up and naming: units, coordinates, purging, file, layers, object names), "graphical"
+    /// (geometry, connections, plus the built-in geometry checks) or "nongraphical" (Uniclass, LOI parameters).
+    /// Each tool is run on its own: a tab in Civil 3D, a button in Revit, from the command line and later from the
+    /// MCP server. Null: a single rule set that holds everything.
     /// </summary>
     public string? Tool { get; init; }
     public string? Description { get; init; }

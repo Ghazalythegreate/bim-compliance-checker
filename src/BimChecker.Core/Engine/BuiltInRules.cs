@@ -16,14 +16,16 @@ public static class BuiltInRules
     /// <summary>Checking tools: id and the name shown to people.</summary>
     public static readonly IReadOnlyList<(string Id, string Name)> Tools = new[]
     {
-        ("general", "General checks"), ("splash", "Splash screen"), ("model", "Model check"), ("titleblocks", "Title blocks"),
+        ("splash", "Splash screen"), ("titleblocks", "Title blocks"), ("model", "Model"),
+        ("graphical", "Graphical elements"), ("nongraphical", "Non-graphical elements"),
     };
 
     public static string ToolName(string? tool) =>
         Tools.FirstOrDefault(t => string.Equals(t.Id, tool, StringComparison.OrdinalIgnoreCase)).Name ?? "All checks";
 
-    /// <summary>Geometry and connection checks belong to the general checks (or to a rule set that holds everything).</summary>
-    public static bool TakesGeometry(RuleSet rules) => rules.Tool is null || rules.Tool.Equals("general", StringComparison.OrdinalIgnoreCase);
+    /// <summary>Geometry and connection checks belong to the graphical elements check (or to a rule set that holds everything).</summary>
+    public static bool TakesGeometry(RuleSet rules) => rules.Tool is null
+        || rules.Tool.Equals("graphical", StringComparison.OrdinalIgnoreCase) || rules.Tool.Equals("general", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The client rule set plus the built-in geometry rules it does not already have.</summary>
     public static RuleSet WithGeometry(RuleSet rules)

@@ -4,14 +4,14 @@
   "purpose": "modelQa",
   "client": "Etihad Rail",
   "tool": "model",
-  "description": "The client's naming and classification: layers, Civil 3D object names, Revit names and parameters, Uniclass (LOIN), plus the model reliability items. Imported from the HSR P2426 BIM QA/QC (Appendix D) checklist; rules start as Proposed until reviewed.",
+  "description": "Model set-up and naming: file name, units, coordinate system, purging, file size, warnings, links, and the layer, object, view and family naming conventions. Taught by Ghazaly from the HSR P2426 BIM QA/QC (Appendix D) checklist.",
   "rules": [
     {
-      "id": "HSR-CHECKLIST-1.3.1",
-      "title": "No required elements missing; LOD per LOIN",
-      "platform": "any",
+      "id": "HSR-CHECKLIST-1.3.3",
+      "title": "Model cleaned of extraneous items",
+      "platform": "revit",
       "category": "Compliance with Scope of Work",
-      "severity": "high",
+      "severity": "medium",
       "automation": "assisted",
       "status": "proposed",
       "bimUses": [
@@ -20,15 +20,609 @@
       "source": {
         "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
         "sheet": "CHECKLIST",
-        "ref": "1.3.1",
-        "text": "No required model elements are missing, and all elements comply with the BIM Forum LOD Specifications and the required LOD at each DCP stage as per LOIN Matrix (Native & Exchange Files)"
+        "ref": "1.3.3",
+        "text": "The BIM Models have been cleaned of extraneous components and miscellaneous items (Native & Exchange Files)"
+      },
+      "check": {
+        "type": "collection_max_count",
+        "max": 0,
+        "collection": "unusedFamilies"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Purge unused content and remove construction aids.",
+        "snapshot": true
+      },
+      "rationale": "Unused families/styles are countable; 'extraneous' modelled items need a person."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.3.3-C3D",
+      "title": "Model cleaned of extraneous items",
+      "platform": "civil3D",
+      "category": "Compliance with Scope of Work",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.3.3",
+        "text": "The BIM Models have been cleaned of extraneous components and miscellaneous items (Native & Exchange Files)"
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "purgeable",
+        "max": 0
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Run PURGE (Purge All, nested items) and save.",
+        "snapshot": false
+      },
+      "rationale": "Civil 3D version (agreed 2026-12-18). Items in use by Civil 3D styles are not listed, because AutoCAD does not purge them.",
+      "description": "Civil 3D: no unused blocks, layers, linetypes, text styles or dimension styles (what PURGE would remove)."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.3.4",
+      "title": "Drawings extracted from the model",
+      "platform": "revit",
+      "category": "Compliance with Scope of Work",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "proposed",
+      "bimUses": [
+        "drawingProduction"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.3.4",
+        "text": "Drawings are extracted from BIM Models when applicable. (Flexibility given to reinforcement drawings, schematic & riser’s diagrams and typical details.) Drawings are submitted in “PDF, and DWG” format and compliant with the CAD standard Manual (i.e. Layer names, title block)"
+      },
+      "check": {
+        "type": "collection_max_count",
+        "max": 0,
+        "collection": "detailLinesInModelViews"
       },
       "fix": {
         "type": "highlight",
-        "instruction": "Review the 3D snapshots per discipline against the LOIN matrix.",
+        "instruction": "Replace 2D linework over model views with model geometry where applicable.",
         "snapshot": true
       },
-      "rationale": "Only a person can judge 'missing' and graphical LOD; the tool prepares the snapshots."
+      "rationale": "Counts 2D lines drawn over model views; exceptions (rebar, schematics) need a person."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.3.5",
+      "title": "Schedules on drawings extracted from the model",
+      "platform": "revit",
+      "category": "Compliance with Scope of Work",
+      "severity": "low",
+      "automation": "assisted",
+      "status": "proposed",
+      "bimUses": [
+        "drawingProduction"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.3.5",
+        "text": "The schedules reflected in the drawings are fully/dynamically extracted from BIM Models whenever appliable."
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Check schedules placed on sheets are Revit schedules, not imported tables.",
+        "snapshot": true
+      },
+      "rationale": "Schedule instances on sheets are listable; dynamic linkage needs a glance."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.4.1",
+      "title": "Model units as per Appendix 20",
+      "platform": "revit",
+      "category": "Units, Coordinates, Grids, Levels and Links",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.4.1",
+        "text": "The Model Units are correctly set up and compliant with Appendix 20 (i.e. “mm” for Buildings and “m” for infrastructure models)"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "LengthUnit",
+        "expected": "$profile.units.length"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Set project units: mm for buildings, m for infrastructure.",
+        "snapshot": false
+      },
+      "rationale": "Buildings use mm (DAIEP Table 18). Revit models are checked for mm; Civil 3D models for m (HSR-CHECKLIST-1.4.1-C3D). Revit infrastructure models (Civil Structure, Tunnel) need the discipline codes from the ER Document Numbering Dictionary to be told apart."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.4.1-C3D",
+      "title": "Civil 3D model units in metres",
+      "platform": "civil3D",
+      "category": "Units, Coordinates, Grids, Levels and Links",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.4.1",
+        "text": "The Model Units are correctly set up and compliant with Appendix 20 (i.e. “mm” for Buildings and “m” for infrastructure models)"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "LengthUnit",
+        "expected": "$profile.units.lengthInfrastructure"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Set project units: mm for buildings, m for infrastructure.",
+        "snapshot": false
+      },
+      "rationale": "Civil 3D is used only for infrastructure (Road & Pavement, Utilities, Stormwater, Rail Alignment: DAIEP Table 16), which uses m (Table 18)."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.4.2",
+      "title": "Models geolocated to the project coordinate system",
+      "platform": "any",
+      "category": "Units, Coordinates, Grids, Levels and Links",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring",
+        "3dCoordination"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.4.2",
+        "text": "All the Models (native and exchange) are geolocated and have correctly implemented the agreed Project Coordinate System as per DAIEP (i.e. WGS 84 / UTM zone 40N, Datum is NAAD)"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "CoordinateSystem",
+        "expected": "$profile.coordinates.system",
+        "documentWhere": {
+          "ModelKind": "^3D$"
+        }
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Assign the project coordinate system; never move the model to fix this.",
+        "snapshot": true
+      },
+      "rationale": "The model's coordinate system can be compared directly. 3D models only (general rule, Ghazaly 2026-12-12).",
+      "description": "3D models must use the project coordinate system: WGS 84 / UTM zone 40N (Civil 3D code UTM84-40N)."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.4.2-2D",
+      "title": "2D files have no coordinate system",
+      "description": "2D drawings and 2D models must not have a coordinate system assigned; only 3D models are georeferenced.",
+      "platform": "civil3D",
+      "category": "Units, Coordinates, Grids, Levels and Links",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "General rule (Ghazaly, 2026-12-12)",
+        "ref": "1.4.2",
+        "text": "Only 3D models get a coordinate system; 2D drawings should not have any coordinate system settings."
+      },
+      "check": {
+        "type": "document_value",
+        "property": "CoordinateSystem",
+        "expected": "",
+        "documentWhere": {
+          "ModelKind": "^2D$"
+        }
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Remove the coordinate system (Drawing Settings > Units and Zone > No Datum, No Projection).",
+        "snapshot": false
+      },
+      "rationale": "ModelKind is decided from the content: a drawing with no 3D Civil 3D objects is 2D."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.4.3",
+      "title": "Base point matches the approved set-out points",
+      "platform": "revit",
+      "category": "Units, Coordinates, Grids, Levels and Links",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring",
+        "3dCoordination"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.4.3",
+        "text": "The project base points coordinates comply with the approved set out points included in the DAIEP and consistent across all the models of the same the building (i.e. ARC, STR, MEP)."
+      },
+      "check": {
+        "type": "document_value",
+        "property": "ProjectBasePoint",
+        "expected": "$profile.coordinates.projectBasePoints"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Acquire coordinates from the survey model; do not move geometry.",
+        "snapshot": true
+      },
+      "rationale": "Base point values are readable and compared with the asset's set-out point."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.4.4",
+      "title": "Links use shared coordinates, overlay, relative path",
+      "platform": "revit",
+      "category": "Units, Coordinates, Grids, Levels and Links",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "3dCoordination"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.4.4",
+        "text": "Verify that the Revit models are linked using “Shared Coordinates” Method, with Link type set to “Overlay” and Path type set to “Relative” And that all the linked models are aligned and correctly positioned"
+      },
+      "check": {
+        "type": "property_in_list",
+        "target": {
+          "kind": "LinkInstance"
+        },
+        "property": "Positioning",
+        "values": [
+          "Shared Coordinates"
+        ]
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Re-link with Auto - By Shared Coordinates, Overlay, Relative path.",
+        "snapshot": false
+      },
+      "rationale": "Link positioning, attachment and path type are readable per link."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.4.5",
+      "title": "Grids and levels consistent across models",
+      "platform": "revit",
+      "category": "Units, Coordinates, Grids, Levels and Links",
+      "severity": "high",
+      "automation": "assisted",
+      "status": "proposed",
+      "bimUses": [
+        "3dCoordination"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.4.5",
+        "text": "Verify that grids and levels are correctly established and they are consistent across all discipline models (i.e. copied/monitored from the architectural models where applicable)"
+      },
+      "check": {
+        "type": "collection_contains",
+        "values": [
+          "$profile.required.levels"
+        ],
+        "collection": "levels"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Copy/monitor grids and levels from the architectural model.",
+        "snapshot": false
+      },
+      "rationale": "Names are checked automatically; cross-model consistency needs the coordination model."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.5.1",
+      "title": "Model number as per Document Numbering Dictionary",
+      "platform": "any",
+      "category": "Naming and Numbering Convention",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.5.1",
+        "text": "The Model Number is compliant with the Project Document Numbering Dictionary"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "FileName",
+        "pattern": "$profile.naming.file"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "$profile.naming.fileTemplate",
+        "instruction": "Save As with the corrected number.",
+        "snapshot": false
+      },
+      "rationale": "The file name is tested against the numbering regex."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.5.1-REV",
+      "title": "File name ends with the issue revision (pre-submission)",
+      "description": "Issued files end with the revision, e.g. ...-00004-AB. Checked last, after approval, when the revision is added.",
+      "platform": "any",
+      "category": "Naming and Numbering Convention",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "stage": "preSubmission",
+      "source": {
+        "checklist": "P2426-AUH-GAM-PL-00004 (DAIEP) document number block",
+        "ref": "cover",
+        "text": "Contract No. - Location/ Subdivision - Discipline - Type - Sequence Number - Revision"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "FileName",
+        "pattern": "$profile.naming.fileRevisionSuffix"
+      },
+      "fix": {
+        "type": "rename",
+        "template": "{FileName}-{Revision}",
+        "instruction": "Add the revision being issued to the end of the file name.",
+        "snapshot": false
+      },
+      "rationale": "Workflow 2 only (general rule, Ghazaly 2026-12-12): main QC reviews files without the revision."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.7.1",
+      "title": "Model warnings minimised",
+      "platform": "revit",
+      "category": "BIM Models major check",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.7.1",
+        "text": "Are the model Warnings is reduced as much as possible?"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "WarningCount",
+        "expected": "<= $profile.limits.maxWarnings"
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Resolve the listed warnings, worst first.",
+        "snapshot": true
+      },
+      "rationale": "Warnings are listed by the model; the limit comes from the profile."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.7.2",
+      "title": "Models purged",
+      "platform": "revit",
+      "category": "BIM Models major check",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.7.2",
+        "text": "Are the models purged?"
+      },
+      "check": {
+        "type": "collection_max_count",
+        "max": 0,
+        "collection": "unusedFamilies"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Purge unused (Revit) / PURGE (Civil 3D).",
+        "snapshot": false
+      },
+      "rationale": "Unused content is countable."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.7.2-C3D",
+      "title": "Models purged",
+      "platform": "civil3D",
+      "category": "BIM Models major check",
+      "severity": "low",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.7.2",
+        "text": "Are the models purged?"
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "purgeable",
+        "max": 0
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Run PURGE (Purge All, nested items) and save.",
+        "snapshot": false
+      },
+      "rationale": "Civil 3D version (agreed 2026-12-18). Items in use by Civil 3D styles are not listed, because AutoCAD does not purge them.",
+      "description": "Civil 3D: no unused blocks, layers, linetypes, text styles or dimension styles (what PURGE would remove)."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.7.6",
+      "title": "Revit models detached",
+      "platform": "revit",
+      "category": "BIM Models major check",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.7.6",
+        "text": "Revit Models are detached"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "IsWorkshared",
+        "expected": "false"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Save a detached copy for submission.",
+        "snapshot": false
+      },
+      "rationale": "Workshare state is stored in the file."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.7.7",
+      "title": "No CAD imported to create sheets",
+      "platform": "revit",
+      "category": "BIM Models major check",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "drawingProduction"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.7.7",
+        "text": "Ensure CAD Drawings are not imported into Revit for creating the sheets"
+      },
+      "check": {
+        "type": "collection_max_count",
+        "max": 0,
+        "collection": "importedCad"
+      },
+      "fix": {
+        "type": "remove",
+        "instruction": "Remove imported CAD and rebuild sheets from model views.",
+        "snapshot": false
+      },
+      "rationale": "Imported CAD instances are listed directly."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.7.8",
+      "title": "Generic Model families minimised",
+      "platform": "revit",
+      "category": "BIM Models major check",
+      "severity": "low",
+      "automation": "assisted",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.7.8",
+        "text": "Is the use of Generic Model Families minimized?"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "GenericModelCount",
+        "expected": "<= $profile.limits.maxGenericModels"
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Re-category generic models where a proper category exists.",
+        "snapshot": true
+      },
+      "rationale": "Generic models are counted; whether each is justified needs a person."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.7.9",
+      "title": "View templates applied to all views",
+      "platform": "revit",
+      "category": "BIM Models major check",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "drawingProduction"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.7.9",
+        "text": "View Templates are applied to all views"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "View",
+          "where": {
+            "IsTemplate": "false"
+          }
+        },
+        "properties": [
+          "ViewTemplate"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "property": "ViewTemplate",
+        "instruction": "Assign the matching view template.",
+        "snapshot": false
+      },
+      "rationale": "Views without a template are found directly."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.7.10",
+      "title": "Model file size within the DAIEP limit",
+      "platform": "any",
+      "category": "BIM Models major check",
+      "severity": "medium",
+      "automation": "automated",
+      "status": "approved",
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.7.10",
+        "text": "Model File Sizes as per DDAIEP (i.e. 500 mb) max. for discipline models and (i.e. 2GB) for Federated"
+      },
+      "check": {
+        "type": "document_value",
+        "property": "FileSizeMb",
+        "expected": "<= $profile.limits.fileSizeMb"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Purge, compact and split the model if needed.",
+        "snapshot": false
+      },
+      "rationale": "500 MB for a discipline model, as written in checklist item 1.7.10 (the BEP and AIDP give no other figure). The 2 GB federated limit belongs to the submission checker."
     },
     {
       "id": "HSR-CHECKLIST-1.5.6",
@@ -162,141 +756,6 @@
       "rationale": "View template names are tested by regex."
     },
     {
-      "id": "HSR-CHECKLIST-1.5.10",
-      "title": "Parameter names as per the shared parameter file",
-      "platform": "revit",
-      "category": "Naming and Numbering Convention",
-      "severity": "high",
-      "automation": "automated",
-      "status": "proposed",
-      "bimUses": [
-        "designAuthoring"
-      ],
-      "source": {
-        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
-        "sheet": "CHECKLIST",
-        "ref": "1.5.10",
-        "text": "Attributes/ parameters Names are as described and listed in the DDAIEP and the shared Parameter file"
-      },
-      "check": {
-        "type": "property_required",
-        "target": {
-          "kind": "FamilyInstance"
-        },
-        "properties": [
-          "$profile.required.sharedParameters"
-        ]
-      },
-      "fix": {
-        "type": "instruction",
-        "instruction": "Load parameters from the project shared parameter file; delete look-alike project parameters.",
-        "snapshot": false
-      },
-      "rationale": "Required parameters are checked by name on elements."
-    },
-    {
-      "id": "HSR-CHECKLIST-1.6.1",
-      "title": "Graphical LOD as per LOIN matrix",
-      "platform": "any",
-      "category": "BIM Models LOD",
-      "severity": "high",
-      "automation": "assisted",
-      "status": "proposed",
-      "bimUses": [
-        "designAuthoring"
-      ],
-      "source": {
-        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
-        "sheet": "CHECKLIST",
-        "ref": "1.6.1",
-        "text": "BIM Model Graphical Level of Development “LOD” is compliant with the BIM Forum LOD Specifications for the DCP stages as per LOIN Matrix. DCP1- 66% - LOD 200 DCP2- 95% - LOD 300 DCP3- 100% - LOD 300-350"
-      },
-      "fix": {
-        "type": "highlight",
-        "instruction": "Review element detail against the LOD for this stage.",
-        "snapshot": true
-      },
-      "rationale": "Graphical LOD needs a person; the tool snapshots elements per Uniclass system."
-    },
-    {
-      "id": "HSR-CHECKLIST-1.6.2",
-      "title": "LOI parameters populated (Uniclass, IFC)",
-      "platform": "revit",
-      "category": "BIM Models LOD",
-      "severity": "high",
-      "automation": "automated",
-      "status": "proposed",
-      "bimUses": [
-        "designAuthoring",
-        "assetManagement"
-      ],
-      "source": {
-        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
-        "sheet": "CHECKLIST",
-        "ref": "1.6.2",
-        "text": "BIM Model Level of Information LOI “Parameters/attributes” is compliant with DAIEP: 1-Uniclass Classification Codes (System & Product) & description are populated for all objects. 2-Asset Codes and attributes are populated in the model for all assets in line with asset register and MMIS Document once available. 3-Project Information parameters are populated"
-      },
-      "check": {
-        "type": "property_required",
-        "target": {
-          "kind": "FamilyInstance"
-        },
-        "properties": [
-          "$profile.loin.requiredParameters"
-        ]
-      },
-      "fix": {
-        "type": "set_property",
-        "property": "(each empty parameter)",
-        "instruction": "Fill the missing LOI parameters.",
-        "snapshot": false
-      },
-      "rationale": "Each element's required LOI parameters are checked for values."
-    },
-    {
-      "id": "HSR-CHECKLIST-1.6.2-C3D",
-      "title": "LOI parameters populated (Uniclass, IFC)",
-      "platform": "civil3D",
-      "category": "BIM Models LOD",
-      "severity": "high",
-      "automation": "automated",
-      "status": "proposed",
-      "bimUses": [
-        "designAuthoring",
-        "assetManagement"
-      ],
-      "source": {
-        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
-        "sheet": "CHECKLIST",
-        "ref": "1.6.2",
-        "text": "BIM Model Level of Information LOI “Parameters/attributes” is compliant with DAIEP: 1-Uniclass Classification Codes (System & Product) & description are populated for all objects. 2-Asset Codes and attributes are populated in the model for all assets in line with asset register and MMIS Document once available. 3-Project Information parameters are populated"
-      },
-      "check": {
-        "type": "property_required",
-        "target": {
-          "kinds": [
-            "Alignment",
-            "Surface",
-            "Corridor",
-            "Pipe",
-            "Structure",
-            "PressurePart"
-          ]
-        },
-        "properties": [
-          "$profile.classification.parameters"
-        ]
-      },
-      "fix": {
-        "type": "set_property",
-        "instruction": "Attach the project property set and fill in the Uniclass codes and titles.",
-        "suggestFrom": "$profile.uniclass.civil3d",
-        "snapshot": false
-      },
-      "rationale": "Civil 3D version of 1.6.2 (agreed 2026-12-18). DAIEP 6.3.2 asks for Uniclass codes on all objects; in Civil 3D they live in property sets. Agreed in the review of test version 7: alignments and physical objects only; profiles and profile views are not checked, because the team puts the codes on the alignment itself. Missing codes are suggested from the LOIN Matrix (P2426-AUH-GAM-PL-00003 Appendix A).",
-      "description": "Civil 3D: alignments, surfaces, corridors, and the pipes, structures and pressure parts of every network carry the Uniclass codes and titles (Ss and Pr) in their property sets. Profiles and profile views are not checked (the codes sit on the alignment), nor pipe and pressure networks (containers; the codes sit on their parts). A filled code is accepted when it is in the project LOIN Matrix; one that is not, or whose title differs, is listed for review."
-    },
-    {
       "id": "HSR-CHECKLIST-1.7.3",
       "title": "Objects on the correct worksets",
       "platform": "revit",
@@ -428,102 +887,6 @@
       "description": "Surfaces, alignments, profiles, profile views, assemblies, corridors and pipe networks must be named as in the HSR Civil 3D Object Naming Convention R2: Originator_Discipline_Type_Status_Function_Location_Number, e.g. JCB_TRN_SU_EX_EGL_1B1_001."
     },
     {
-      "id": "HSR-CHECKLIST-1.8.1",
-      "title": "Element sizes match the drawings",
-      "platform": "any",
-      "category": "BIM Models Reliability",
-      "severity": "high",
-      "automation": "manual",
-      "status": "proposed",
-      "bimUses": [
-        "designAuthoring"
-      ],
-      "source": {
-        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
-        "sheet": "CHECKLIST",
-        "ref": "1.8.1",
-        "text": "Size & Dimensions (Length, width, height, Depth, diameter) of the elements are correct matching the submitted drawings"
-      },
-      "fix": {
-        "type": "instruction",
-        "instruction": "Spot-check sizes against the submitted drawings.",
-        "snapshot": false
-      },
-      "rationale": "Drawings are a separate deliverable."
-    },
-    {
-      "id": "HSR-CHECKLIST-1.8.2",
-      "title": "Element elevations match the drawings",
-      "platform": "any",
-      "category": "BIM Models Reliability",
-      "severity": "high",
-      "automation": "manual",
-      "status": "proposed",
-      "bimUses": [
-        "designAuthoring"
-      ],
-      "source": {
-        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
-        "sheet": "CHECKLIST",
-        "ref": "1.8.2",
-        "text": "The Elevation of all elements are matching the submitted drawings (Cable trays, Ducts, pipes)"
-      },
-      "fix": {
-        "type": "instruction",
-        "instruction": "Spot-check elevations of trays, ducts and pipes against the drawings.",
-        "snapshot": false
-      },
-      "rationale": "Drawings are a separate deliverable."
-    },
-    {
-      "id": "HSR-CHECKLIST-1.8.3",
-      "title": "Element slopes match the drawings",
-      "platform": "any",
-      "category": "BIM Models Reliability",
-      "severity": "medium",
-      "automation": "manual",
-      "status": "proposed",
-      "bimUses": [
-        "designAuthoring"
-      ],
-      "source": {
-        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
-        "sheet": "CHECKLIST",
-        "ref": "1.8.3",
-        "text": "Elements Slope is matching the submitted drawings (where applicable)"
-      },
-      "fix": {
-        "type": "instruction",
-        "instruction": "Spot-check slopes against the drawings.",
-        "snapshot": false
-      },
-      "rationale": "Drawings are a separate deliverable."
-    },
-    {
-      "id": "HSR-CHECKLIST-1.8.5",
-      "title": "Set-out coordinates of structures correct",
-      "platform": "any",
-      "category": "BIM Models Reliability",
-      "severity": "high",
-      "automation": "manual",
-      "status": "proposed",
-      "bimUses": [
-        "designAuthoring"
-      ],
-      "source": {
-        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
-        "sheet": "CHECKLIST",
-        "ref": "1.8.5",
-        "text": "SOP coordinates of structure elements and buildings are correct and matching the drawings"
-      },
-      "fix": {
-        "type": "instruction",
-        "instruction": "Compare set-out points with the drawings.",
-        "snapshot": false
-      },
-      "rationale": "Needs the drawings."
-    },
-    {
       "id": "HSR-CHECKLIST-1.8.6",
       "title": "Cable containment family names show type",
       "platform": "revit",
@@ -556,76 +919,6 @@
         "snapshot": false
       },
       "rationale": "Naming is regex-checked; whether the name states the right service needs a person."
-    },
-    {
-      "id": "HSR-CHECKLIST-1.8.7",
-      "title": "HVAC duct types and systems well defined",
-      "platform": "revit",
-      "category": "BIM Models Reliability",
-      "severity": "medium",
-      "automation": "assisted",
-      "status": "proposed",
-      "bimUses": [
-        "designAuthoring"
-      ],
-      "source": {
-        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
-        "sheet": "CHECKLIST",
-        "ref": "1.8.7",
-        "text": "Ensure All types of HVAC ducts (i.e. SAD, RAD, FAD, EAD...etc.) are reflected under well-defined family name/ type indicating the type and under correct System \"Name/ Type/classification\" parameters. Check Duct Insulation thickness/ material"
-      },
-      "check": {
-        "type": "property_required",
-        "target": {
-          "kind": "FamilyInstance",
-          "category": "Ducts"
-        },
-        "properties": [
-          "System Type"
-        ]
-      },
-      "fix": {
-        "type": "set_property",
-        "property": "System Type",
-        "instruction": "Assign the correct duct system type.",
-        "snapshot": false
-      },
-      "rationale": "System assignment is checked; the right system needs a person."
-    },
-    {
-      "id": "HSR-CHECKLIST-1.8.8",
-      "title": "Pipe types and systems well defined",
-      "platform": "revit",
-      "category": "BIM Models Reliability",
-      "severity": "medium",
-      "automation": "assisted",
-      "status": "proposed",
-      "bimUses": [
-        "designAuthoring"
-      ],
-      "source": {
-        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
-        "sheet": "CHECKLIST",
-        "ref": "1.8.8",
-        "text": "Ensure all pipes (i.e. soil pipes, waste pipes, ventilation, chilled water, condensate drain, refrigerant, water supply, rainwater pipes, fire protection sprinkler, wet riser, clean agent) are modelled under well-defined family name/ type indicating the material, system, size and under correct System \"Name/Type/classification\" Check pipe Insulation thickness/ material"
-      },
-      "check": {
-        "type": "property_required",
-        "target": {
-          "kind": "FamilyInstance",
-          "category": "Pipes"
-        },
-        "properties": [
-          "System Type"
-        ]
-      },
-      "fix": {
-        "type": "set_property",
-        "property": "System Type",
-        "instruction": "Assign the correct piping system type.",
-        "snapshot": false
-      },
-      "rationale": "System assignment is checked; the right system needs a person."
     },
     {
       "id": "HSR-CHECKLIST-1.8.9",

@@ -22,7 +22,7 @@ namespace BimChecker.Civil3D
             DependencyResolver.Register(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? "");
             try
             {
-                AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nBIM compliance checker loaded. Type BIMCHECKGENERAL, BIMCHECKSPLASH, BIMCHECKMODEL or BIMCHECKTITLE (or BIMCHECK) to check this drawing.\n");
+                AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nBIM compliance checker loaded. Type BIMCHECK to check this drawing (tabs: Splash screen, Title blocks, Model, Graphical, Non-graphical, Summary).\n");
             }
             catch (System.Exception) { }
         }
@@ -35,37 +35,43 @@ namespace BimChecker.Civil3D
         /// <summary>Last check per tool and Civil 3D session, so reopening the window shows it again.</summary>
         private static readonly Dictionary<string, CheckSession> Sessions = new Dictionary<string, CheckSession>();
 
-        /// <summary>Opens the checker window on the active drawing. Read-only: nothing in the drawing is changed.</summary>
+        /// <summary>Opens the checker on the active drawing: one tab per check and a Summary tab. Read-only.</summary>
         [CommandMethod("BIMCHECK", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public void BimCheck() => Open(null);
 
-        /// <summary>General checks: units, coordinate system, purging, duplicates, file size, geometry.</summary>
-        [CommandMethod("BIMCHECKGENERAL", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
-        public void BimCheckGeneral() => Open("general");
-
-        /// <summary>Splash screen check against the MIDP.</summary>
+        /// <summary>Opens the checker on the Splash screen tab (models).</summary>
         [CommandMethod("BIMCHECKSPLASH", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public void BimCheckSplash() => Open("splash");
 
-        /// <summary>Model check: layers, object names, Uniclass.</summary>
-        [CommandMethod("BIMCHECKMODEL", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
-        public void BimCheckModel() => Open("model");
-
-        /// <summary>Drawing title blocks against the MIDP.</summary>
+        /// <summary>Opens the checker on the Title blocks tab (drawings).</summary>
         [CommandMethod("BIMCHECKTITLE", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public void BimCheckTitle() => Open("titleblocks");
 
+        /// <summary>Opens the checker on the Model tab: set-up and naming.</summary>
+        [CommandMethod("BIMCHECKMODEL", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
+        public void BimCheckModel() => Open("model");
+
+        /// <summary>Opens the checker on the Graphical elements tab: geometry and connections.</summary>
+        [CommandMethod("BIMCHECKGRAPHICAL", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
+        public void BimCheckGraphical() => Open("graphical");
+
+        /// <summary>Opens the checker on the Non-graphical elements tab: Uniclass and LOI parameters.</summary>
+        [CommandMethod("BIMCHECKNONGRAPHICAL", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
+        public void BimCheckNonGraphical() => Open("nongraphical");
+
+        /// <summary>Test version 9 command, kept so it still works: its checks are now on the Model tab.</summary>
+        [CommandMethod("BIMCHECKGENERAL", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
+        public void BimCheckGeneral() => Open("model");
+
         private static void Open(string? tool)
         {
-            var key = tool ?? "";
-            if (!Sessions.TryGetValue(key, out var session)) Sessions[key] = session = new CheckSession();
             var doc = AcApp.DocumentManager.MdiActiveDocument;
             if (doc is null) return;
             try
             {
                 System.Windows.Forms.Application.EnableVisualStyles();
                 var host = new Civil3DModelHost(doc);
-                using var window = new CheckerWindow(host, session, tool);
+                using var window = new CheckerTabsWindow(host, SessionFor, tool);
                 var result = AcApp.ShowModalDialog(window);
                 if (result == System.Windows.Forms.DialogResult.OK && window.ShowRequest.Count > 0) Show(doc, window.ShowRequest);
             }
@@ -74,6 +80,12 @@ namespace BimChecker.Civil3D
                 AddinSettings.Log("Civil 3D command: " + ex);
                 doc.Editor.WriteMessage("\nBIM compliance checker stopped with an error: " + ex.Message + "\n");
             }
+        }
+
+        private static CheckSession SessionFor(string tool)
+        {
+            if (!Sessions.TryGetValue(tool, out var session)) Sessions[tool] = session = new CheckSession();
+            return session;
         }
 
         /// <summary>Selects the objects (ids are handles) and zooms to them.</summary>

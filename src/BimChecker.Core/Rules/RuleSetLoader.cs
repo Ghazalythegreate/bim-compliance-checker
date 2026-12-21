@@ -10,7 +10,7 @@ public static class RuleSetLoader
     public static RuleSet Load(string path) => Parse(File.ReadAllText(path));
 
     /// <summary>
-    /// The rule set file for a checking tool ("general", "splash", "model", "titleblocks") in a folder, e.g. the
+    /// The rule set file for a checking tool ("splash", "titleblocks", "model", "graphical", "nongraphical") in a folder, e.g. the
     /// HSR folder holding hsr-general.rules.json, hsr-splash.rules.json... Null when none has that tool.
     /// </summary>
     public static string? FindTool(string folder, string tool)
@@ -23,8 +23,11 @@ public static class RuleSetLoader
         return null;
     }
 
-    /// <summary>Rule set files replaced by newer ones: test version 9 split hsr-qa.rules.json into one file per tool.</summary>
-    public static readonly IReadOnlyList<string> RetiredFiles = ["hsr-qa.rules.json"];
+    /// <summary>
+    /// Rule set files replaced by newer ones: test version 9 split hsr-qa.rules.json into one file per tool, and 9.1
+    /// moved hsr-general.rules.json into the model, graphical and non-graphical rule sets.
+    /// </summary>
+    public static readonly IReadOnlyList<string> RetiredFiles = ["hsr-qa.rules.json", "hsr-general.rules.json"];
 
     /// <summary>
     /// The files in the add-ins' rules folder and its sub-folders, without the install backups ("backup-..." folders
@@ -59,7 +62,7 @@ public static class RuleSetLoader
     {
         var name = Path.GetFileName(path);
         if (RetiredFiles.Contains(name, StringComparer.OrdinalIgnoreCase))
-            return $"{name} is an old rule set: since test version 9 it is split into one rule set per tool (general, splash, model, title blocks). Use the tool's command or button, or pick its own rule set.";
+            return $"{name} is an old rule set: it is replaced by one rule set per check (splash screen, title blocks, model, graphical and non-graphical elements). Open the check's own tab, command or button, or pick its rule set.";
         if (InBackup(null, path))
             return $"{name} is an old copy from an install backup folder ({Path.GetFileName(Path.GetDirectoryName(path))}). Pick the rule set in the Rules folder itself.";
         return null;

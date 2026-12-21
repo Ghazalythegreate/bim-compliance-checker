@@ -19,7 +19,31 @@ public class RulesFolderTests
         Assert.Equal([Path.Combine(root, "hsr-model.rules.json")], files);
 
         Assert.Null(RuleSetLoader.RetiredReason(Path.Combine(root, "hsr-model.rules.json")));
-        Assert.Contains("split into one rule set per tool", RuleSetLoader.RetiredReason(Path.Combine(root, "hsr-qa.rules.json")));
+        Assert.Contains("replaced by one rule set per check", RuleSetLoader.RetiredReason(Path.Combine(root, "hsr-qa.rules.json")));
+        Assert.NotNull(RuleSetLoader.RetiredReason(Path.Combine(root, "hsr-general.rules.json")));
         Assert.Contains("install backup folder", RuleSetLoader.RetiredReason(Path.Combine(backup, "hsr-model.rules.json")));
+    }
+
+    [Fact]
+    public void Every_HSR_check_has_its_own_rule_set_and_no_rule_is_lost()
+    {
+        var dir = Path.Combine(SplashScreenTests.RepoRoot(), "rulesets", "hsr");
+        var ids = new List<string>();
+        foreach (var tool in new[] { "splash", "titleblocks", "model", "graphical", "nongraphical" })
+        {
+            var path = RuleSetLoader.FindTool(dir, tool);
+            Assert.NotNull(path);
+            var rules = RuleSetLoader.Load(path!);
+            Assert.Equal(tool, rules.Tool);
+            ids.AddRange(rules.Rules.Select(r => r.Id));
+        }
+        Assert.Equal(ids.Count, ids.Distinct().Count());           // no rule in two tabs
+        Assert.Contains("HSR-CHECKLIST-1.7.5", ids);              // layers: Model
+        Assert.Contains("HSR-CHECKLIST-1.6.2-C3D", ids);          // Uniclass: Non-graphical
+        Assert.Contains("HSR-CHECKLIST-1.8.4", ids);              // connections: Graphical
+        Assert.Contains("HSR-CHECKLIST-1.7.10", ids);             // file size: Model
+        Assert.Equal(17 + 13 + 46, ids.Count);
+        Assert.True(BimChecker.Core.Engine.BuiltInRules.TakesGeometry(RuleSetLoader.Load(RuleSetLoader.FindTool(dir, "graphical")!)));
+        Assert.False(BimChecker.Core.Engine.BuiltInRules.TakesGeometry(RuleSetLoader.Load(RuleSetLoader.FindTool(dir, "model")!)));
     }
 }

@@ -1,0 +1,222 @@
+{
+  "schemaVersion": "1.1",
+  "name": "HSR P2426 - Graphical elements",
+  "purpose": "modelQa",
+  "client": "Etihad Rail",
+  "tool": "graphical",
+  "description": "The modelled geometry: duplicates and overlaps, pipe and structure connections and clearances (plus the built-in geometry checks), graphical LOD, and sizes, levels, slopes and set-out against the drawings. Coming once agreed: zero-level elements, 2D elements before export, xrefs and data references, and a reviewer-like geometry check.",
+  "rules": [
+    {
+      "id": "HSR-CHECKLIST-1.3.2",
+      "title": "No duplicated or overlapping elements",
+      "platform": "revit",
+      "category": "Compliance with Scope of Work",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring",
+        "3dCoordination"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.3.2",
+        "text": "The BIM model doesn’t include Duplicated or overlapping elements (Native & Exchange Files)"
+      },
+      "check": {
+        "type": "no_duplicates",
+        "target": {
+          "kind": "FamilyInstance"
+        }
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Delete one of each highlighted pair after checking which carries the data.",
+        "snapshot": true
+      },
+      "rationale": "Identical-instance warnings and a bounding-box test find duplicates."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.3.2-C3D",
+      "title": "No duplicated or overlapping elements",
+      "platform": "civil3D",
+      "category": "Compliance with Scope of Work",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring",
+        "3dCoordination"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.3.2",
+        "text": "The BIM model doesn’t include Duplicated or overlapping elements (Native & Exchange Files)"
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "duplicateLinework",
+        "max": 0
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Delete one of each duplicated pair (keep the one on the right layer).",
+        "snapshot": true
+      },
+      "rationale": "Civil 3D version of 1.3.2 (agreed 2026-12-18: every check fits its platform). Uses the add-in's duplicate linework test.",
+      "description": "Civil 3D: no duplicated lines, arcs or polylines lying on top of each other in model space."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.6.1",
+      "title": "Graphical LOD as per LOIN matrix",
+      "platform": "any",
+      "category": "BIM Models LOD",
+      "severity": "high",
+      "automation": "assisted",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.6.1",
+        "text": "BIM Model Graphical Level of Development “LOD” is compliant with the BIM Forum LOD Specifications for the DCP stages as per LOIN Matrix. DCP1- 66% - LOD 200 DCP2- 95% - LOD 300 DCP3- 100% - LOD 300-350"
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Review element detail against the LOD for this stage.",
+        "snapshot": true
+      },
+      "rationale": "Graphical LOD needs a person; the tool snapshots elements per Uniclass system."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.8.1",
+      "title": "Element sizes match the drawings",
+      "platform": "any",
+      "category": "BIM Models Reliability",
+      "severity": "high",
+      "automation": "manual",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.8.1",
+        "text": "Size & Dimensions (Length, width, height, Depth, diameter) of the elements are correct matching the submitted drawings"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Spot-check sizes against the submitted drawings.",
+        "snapshot": false
+      },
+      "rationale": "Drawings are a separate deliverable."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.8.2",
+      "title": "Element elevations match the drawings",
+      "platform": "any",
+      "category": "BIM Models Reliability",
+      "severity": "high",
+      "automation": "manual",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.8.2",
+        "text": "The Elevation of all elements are matching the submitted drawings (Cable trays, Ducts, pipes)"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Spot-check elevations of trays, ducts and pipes against the drawings.",
+        "snapshot": false
+      },
+      "rationale": "Drawings are a separate deliverable."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.8.3",
+      "title": "Element slopes match the drawings",
+      "platform": "any",
+      "category": "BIM Models Reliability",
+      "severity": "medium",
+      "automation": "manual",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.8.3",
+        "text": "Elements Slope is matching the submitted drawings (where applicable)"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Spot-check slopes against the drawings.",
+        "snapshot": false
+      },
+      "rationale": "Drawings are a separate deliverable."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.8.4",
+      "title": "Utility clearances as per details",
+      "platform": "civil3D",
+      "category": "BIM Models Reliability",
+      "severity": "high",
+      "automation": "assisted",
+      "status": "proposed",
+      "bimUses": [
+        "3dCoordination"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.8.4",
+        "text": "Utilities and Utility Protections are modelled as per the submitted details in terms of the clearances from other services and clearance from Surface Level (Existing or New)."
+      },
+      "check": {
+        "type": "connectivity",
+        "target": {
+          "kind": "Pipe"
+        }
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Review the highlighted clearances against the utility details.",
+        "snapshot": true
+      },
+      "rationale": "Cover and separation can be measured; the required clearances come from the details."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.8.5",
+      "title": "Set-out coordinates of structures correct",
+      "platform": "any",
+      "category": "BIM Models Reliability",
+      "severity": "high",
+      "automation": "manual",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.8.5",
+        "text": "SOP coordinates of structure elements and buildings are correct and matching the drawings"
+      },
+      "fix": {
+        "type": "instruction",
+        "instruction": "Compare set-out points with the drawings.",
+        "snapshot": false
+      },
+      "rationale": "Needs the drawings."
+    }
+  ]
+}
