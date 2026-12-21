@@ -37,9 +37,10 @@
   },
   "layers": "TODO: Category to workset/layer mapping (e.g. {\"Walls\": \"ARC-Walls\"})",
   "limits": {
-    "fileSizeMb": "TODO: Maximum discipline model size in MB (e.g. 500)",
+    "fileSizeMb": 500,
     "maxGenericModels": "TODO: Maximum Generic Model instances allowed (e.g. 50)",
-    "maxWarnings": "TODO: Maximum number of model warnings allowed (e.g. 200)"
+    "maxWarnings": "TODO: Maximum number of model warnings allowed (e.g. 200)",
+    "fileSizeFederatedMb": 2048
   },
   "loin": {
     "requiredParameters": [
@@ -3298,6 +3299,23 @@
       "confidence": "high",
       "status": "approved",
       "date": "2026-12-21"
+    },
+    "limits.fileSizeMb": {
+      "document": "HSR P2426 BIM QA/QC (Appendix D) checklist",
+      "location": "Sheet CHECKLIST, item 1.7.10",
+      "quote": "Model File Sizes as per DDAIEP (i.e. 500 mb) max. for discipline models and (i.e. 2GB) for Federated",
+      "confidence": "high",
+      "status": "approved",
+      "date": "2026-12-21",
+      "note": "BEP PL-00004 rev AB and AIDP / LOIN PL-00003 rev AB give no figure; Ghazaly 2026-12-21: use the project documents already given. Federated 2 GB is for the submission checker."
+    },
+    "splashScreen.logos": {
+      "document": "Ghazaly, HSR thread 2026-12-21 (splash screen and title block images)",
+      "location": "Logo boxes: client, PMEC, contractor, designer",
+      "quote": "Etihad Rail; SYSTRA / AECOM; NPC, CCC, Kalyon, Trojan; Jacobs",
+      "confidence": "high",
+      "status": "approved",
+      "date": "2026-12-21"
     }
   },
   "exports": {
@@ -4737,7 +4755,13 @@
         "CURRENT REVISION DATE"
       ]
     },
-    "titlePattern": "(?i)^\\s*SECTION\\s*([0-9][A-Z][0-9]?)\\s*-\\s*[^_]+_\\s*\\1\\s*-\\s*\\S.*$"
+    "titlePattern": "(?i)^\\s*SECTION\\s*([0-9][A-Z][0-9]?)\\s*-\\s*[^_]+_\\s*\\1\\s*-\\s*\\S.*$",
+    "logos": [
+      "Etihad Rail (client)",
+      "SYSTRA / AECOM (PMEC)",
+      "NPC, CCC, Kalyon, Trojan (contractor)",
+      "Jacobs (designer)"
+    ]
   },
   "markup": {
     "boxes": {

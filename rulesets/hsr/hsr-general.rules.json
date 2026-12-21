@@ -667,7 +667,7 @@
       "category": "BIM Models major check",
       "severity": "medium",
       "automation": "automated",
-      "status": "proposed",
+      "status": "approved",
       "source": {
         "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
         "sheet": "CHECKLIST",
@@ -684,7 +684,7 @@
         "instruction": "Purge, compact and split the model if needed.",
         "snapshot": false
       },
-      "rationale": "File size is known at check time."
+      "rationale": "500 MB for a discipline model, as written in checklist item 1.7.10 (the BEP and AIDP give no other figure). The 2 GB federated limit belongs to the submission checker."
     },
     {
       "id": "HSR-CHECKLIST-1.8.4",
