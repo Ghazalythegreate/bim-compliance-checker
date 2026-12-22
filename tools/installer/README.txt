@@ -115,6 +115,25 @@ Collect reference model (Civil 3D, from test version 9.2)
   example or one with problems (add a comment), and save.
   The drawing is not changed and is not included in the file.
 
+Collect from a folder (Civil 3D, from test version 9.6)
+  Type BIMCOLLECTFOLDER, or press "Collect from a folder..." on the Summary
+  tab. Pick the folder, untick what is not a model, and press Collect.
+    - Civil 3D opens each model read-only, one after the other, reads it and
+      closes it without saving. It is busy meanwhile. A model you already
+      have open is read as it is on screen and left open.
+    - A small window at the bottom right shows the progress. Stop works at
+      the next step (opening a file cannot be interrupted).
+    - A model that cannot be read is listed with the reason and the next one
+      is read. Data references whose source is not found are listed too.
+    - Each model is kept as soon as it is read. After a Stop, or if Civil 3D
+      closes, collect the same folder again and choose Yes to go on. The
+      model that was being read when it closed is not tried again.
+    - Then one window: the models (what was read, approved / with problems /
+      leave out, comment) and all their networks (check the type).
+      "Save all in one file" makes ONE .zip to send.
+  Nothing is written to the folder with the models. The results are in
+  Documents\BIM Checker\Reference models.
+
 What changed in test version 9.1
   - Civil 3D: one window with tabs (above) and a Summary tab.
   - The HSR checks are five rule files, one per tab: hsr-splash,

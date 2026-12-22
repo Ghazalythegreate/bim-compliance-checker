@@ -43,11 +43,18 @@ namespace BimChecker.AddinUi
         };
         private readonly Button _runAll = new Button { Text = "Run all checks", Width = 150, Height = 32 };
         private readonly Button _collect = new Button { Text = "Collect reference model...", Width = 190, Height = 32, Visible = false };
+        private readonly Button _collectFolder = new Button { Text = "Collect from a folder...", Width = 170, Height = 32, Visible = false };
         private readonly Label _summaryStatus = new Label { AutoSize = true, ForeColor = Color.FromArgb(0x52, 0x60, 0x6D) };
         private readonly Button _close = new Button { Text = "Close", Width = 90, Height = 28, DialogResult = DialogResult.Cancel };
 
         /// <summary>Element ids to show in the drawing after the window closes (from whichever tab asked).</summary>
         public List<string> ShowRequest { get; } = new List<string>();
+
+        /// <summary>
+        /// "Collect from a folder" was pressed. The window closes first: drawings can only be opened and closed with no
+        /// window over Civil 3D, so the add-in starts it afterwards.
+        /// </summary>
+        public bool FolderCollectRequested { get; private set; }
 
         /// <param name="sessionFor">The last check per tool in this Civil 3D session, so reopening shows it again.</param>
         /// <param name="startTool">The tab to open on (null: Summary when a check has run, else Splash screen).</param>
@@ -67,6 +74,8 @@ namespace BimChecker.AddinUi
             if (host is IReferenceCollector collector)
             {
                 _collect.Visible = true;
+                _collectFolder.Visible = true;
+                _collectFolder.Click += (s, e) => { FolderCollectRequested = true; DialogResult = DialogResult.Cancel; Close(); };
                 _collect.Click += (s, e) => OpenCollect(collector, host.ModelName);
             }
             _tabs.TabPages.Add(summaryPage);
@@ -129,6 +138,7 @@ namespace BimChecker.AddinUi
             var actions = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(0, 0, 0, 10) };
             actions.Controls.Add(_runAll);
             actions.Controls.Add(_collect);
+            actions.Controls.Add(_collectFolder);
             _summaryStatus.Padding = new Padding(10, 9, 0, 0);
             actions.Controls.Add(_summaryStatus);
 

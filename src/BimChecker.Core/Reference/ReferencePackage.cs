@@ -55,7 +55,7 @@ public static class ReferencePackage
     {
         var sb = new StringBuilder();
         sb.AppendLine($"{m.FileName}: {m.Networks.Count} network(s), {m.Parts.Count} parts, {m.Alignments.Count} alignment(s), {m.Surfaces.Count} surface(s), {m.Blocks.Count} block(s), {m.Lines.Count} line(s).");
-        sb.AppendLine($"Example: {(m.Example.Status == "problems" ? "has problems" : "approved")}{(string.IsNullOrEmpty(m.Example.Comment) ? "" : " - " + m.Example.Comment)}");
+        sb.AppendLine($"Example: {(m.Example.Status switch { "problems" => "has problems", ReferenceExample.NotSaid => "not said yet", _ => "approved" })}{(string.IsNullOrEmpty(m.Example.Comment) ? "" : " - " + m.Example.Comment)}");
         foreach (var n in m.Networks)
             sb.AppendLine($"  {n.Name} ({n.Kind}, {n.PartCount} parts): {(n.Type is null ? "type not set" : NetworkTypes.NameOf(n.Type))}{(n.Voltage is null ? "" : " " + n.Voltage)}. Suggested: {(n.SuggestedType is null ? "none" : NetworkTypes.NameOf(n.SuggestedType))}. {n.SuggestedReason}");
         foreach (var note in m.Notes) sb.AppendLine("  Note: " + note);
@@ -69,7 +69,7 @@ public static class ReferencePackage
         "approved example. It is used to learn what good networks of each type look like. The drawing itself is not included.\r\n\r\n" +
         Summary(m).Replace("\n", "\r\n");
 
-    private static void Write(ZipArchive zip, string name, string text)
+    internal static void Write(ZipArchive zip, string name, string text)
     {
         var entry = zip.CreateEntry(name, CompressionLevel.Optimal);
         using var s = entry.Open();

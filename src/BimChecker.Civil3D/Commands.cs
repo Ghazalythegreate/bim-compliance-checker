@@ -22,7 +22,7 @@ namespace BimChecker.Civil3D
             DependencyResolver.Register(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? "");
             try
             {
-                AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nBIM compliance checker loaded. Type BIMCHECK to check this drawing (tabs: Splash screen, Model, Graphical, Non-graphical, Summary), BIMCHECKDRAWINGS to check a folder of DWGs and PDFs, or BIMCOLLECT to collect a reference model.\n");
+                AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nBIM compliance checker loaded. Type BIMCHECK to check this drawing (tabs: Splash screen, Model, Graphical, Non-graphical, Summary), BIMCHECKDRAWINGS to check a folder of DWGs and PDFs, BIMCOLLECT to collect a reference model, or BIMCOLLECTFOLDER to collect a folder of models.\n");
             }
             catch (System.Exception) { }
         }
@@ -82,6 +82,26 @@ namespace BimChecker.Civil3D
             }
         }
 
+        /// <summary>
+        /// Collect from a folder: opens each model read-only, reads it and closes it without saving, then one table for all.
+        /// Session: only in the application context can drawings be opened and closed.
+        /// </summary>
+        [CommandMethod("BIMCOLLECTFOLDER", CommandFlags.Session)]
+        public void BimCollectFolder()
+        {
+            try
+            {
+                System.Windows.Forms.Application.EnableVisualStyles();
+                Civil3DFolderCollect.Run();
+            }
+            catch (System.Exception ex)
+            {
+                AddinSettings.Log("Civil 3D BIMCOLLECTFOLDER: " + ex);
+                System.Windows.Forms.MessageBox.Show("Collecting from the folder stopped with an error: " + ex.Message +
+                    "\n\nThe models read so far are kept. Collect the same folder again to go on.", "Collect reference models");
+            }
+        }
+
         /// <summary>Test version 9 command, kept so it still works: its checks are now on the Model tab.</summary>
         [CommandMethod("BIMCHECKGENERAL", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public void BimCheckGeneral() => Open("model");
@@ -96,6 +116,7 @@ namespace BimChecker.Civil3D
                 var host = new Civil3DModelHost(doc);
                 using var window = new CheckerTabsWindow(host, SessionFor, tool);
                 var result = AcApp.ShowModalDialog(window);
+                if (window.FolderCollectRequested) { doc.SendStringToExecute("BIMCOLLECTFOLDER ", true, false, false); return; }
                 if (result == System.Windows.Forms.DialogResult.OK && window.ShowRequest.Count > 0) Show(doc, window.ShowRequest);
             }
             catch (System.Exception ex)

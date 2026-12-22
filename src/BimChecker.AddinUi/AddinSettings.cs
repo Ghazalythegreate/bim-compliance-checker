@@ -15,6 +15,9 @@ namespace BimChecker.AddinUi
         public string? DrawingsFolder { get; set; }
         public bool DrawingsSubfolders { get; set; } = true;
         public System.Collections.Generic.List<string>? DrawingChecksOff { get; set; }
+        /// <summary>Collect from a folder: the last folder of models.</summary>
+        public string? CollectFolder { get; set; }
+        public bool CollectSubfolders { get; set; }
         public bool IncludeProposed { get; set; } = true;
         public bool HidePassed { get; set; }
         public bool IncludeGeometry { get; set; } = true;

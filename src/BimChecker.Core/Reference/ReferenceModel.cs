@@ -34,6 +34,8 @@ public sealed class ReferenceModel
     public List<RefLine> Lines { get; set; } = [];
     /// <summary>Other 3D objects with only their extents (corridors, 3D solids).</summary>
     public List<RefBox> Boxes { get; set; } = [];
+    /// <summary>Data references (objects that live in another drawing) and whether their source was found.</summary>
+    public List<RefReference> References { get; set; } = [];
     /// <summary>What could not be read, or was cut short, in plain words.</summary>
     public List<string> Notes { get; set; } = [];
 
@@ -46,10 +48,24 @@ public sealed class ReferenceModel
 
 public sealed class ReferenceExample
 {
-    /// <summary>"approved" (a good example to learn from) or "problems" (an example with known problems).</summary>
+    /// <summary>Nobody said whether the model is a good example: it is not used for learning.</summary>
+    public const string NotSaid = "not-said";
+
+    /// <summary>"approved" (a good example to learn from), "problems" (an example with known problems) or "not-said".</summary>
     public string Status { get; set; } = "approved";
     public string? Comment { get; set; }
     public string? CollectedBy { get; set; }
+}
+
+public sealed class RefReference
+{
+    /// <summary>Surface, Alignment, Profile, Pipe network, Pressure network or Corridor.</summary>
+    public string Kind { get; set; } = "";
+    public string Name { get; set; } = "";
+    /// <summary>The source drawing or object was not found, so what was read may be old or empty.</summary>
+    public bool Broken { get; set; }
+    /// <summary>The source has changed since the reference was last synchronised.</summary>
+    public bool OutOfDate { get; set; }
 }
 
 public sealed class RefNetwork

@@ -64,6 +64,7 @@ namespace BimChecker.Civil3D
         {
             ModelSnapshot? snapshot = null;
             try { snapshot = ReadModel(new List<string>(), new Dictionary<string, double>(), progress); }
+            catch (System.OperationCanceledException) { throw; } // Stop pressed in a folder run
             catch (System.Exception ex) { AddinSettings.Log("Collect reference, model read: " + ex); }
             var m = Civil3DReference.Collect(_doc, snapshot, ProductName, progress);
             if (snapshot is not null) foreach (var note in snapshot.ReadNotes) m.Notes.Add(note);

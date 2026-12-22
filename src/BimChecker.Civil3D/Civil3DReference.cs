@@ -57,6 +57,7 @@ namespace BimChecker.Civil3D
             Step(m, "ground levels under the parts", () => ReadGround(m, surfaces), progress);
             Step(m, "corridors", () => ReadCorridors(m, civil, tr), progress);
             tr.Commit();
+            NoteReferences(m);
 
             if (snapshot is not null) AddProperties(m, snapshot);
             progress("Suggesting network types...");
@@ -95,6 +96,31 @@ namespace BimChecker.Civil3D
             try { var v = read(); return double.IsNaN(v) || double.IsInfinity(v) ? (double?)null : R(v); } catch (Exception) { return null; }
         }
 
+        // ---------------- data references ----------------
+
+        /// <summary>Notes an object that comes from another drawing by data reference, and whether its source was found.</summary>
+        private static void Reference(ReferenceModel m, CivilEntity e, string kind, string name)
+        {
+            try
+            {
+                if (!e.IsReferenceObject || e.IsReferenceSubObject) return;
+                m.References.Add(new RefReference
+                {
+                    Kind = kind, Name = name, Broken = !e.IsReferenceValid || !e.IsReferencedSourceExisting, OutOfDate = e.IsReferenceStale,
+                });
+            }
+            catch (Exception ex) { AddinSettings.Log($"Collect reference, data reference {name}: {ex.Message}"); }
+        }
+
+        private static void NoteReferences(ReferenceModel m)
+        {
+            string List(IEnumerable<RefReference> r) { var l = r.Select(x => x.Kind + " " + x.Name).ToList(); return string.Join(", ", l.Take(5)) + (l.Count > 5 ? $" and {l.Count - 5} more" : ""); }
+            var broken = m.References.Where(r => r.Broken).ToList();
+            var old = m.References.Where(r => !r.Broken && r.OutOfDate).ToList();
+            if (broken.Count > 0) m.Notes.Add($"Source drawing not found for {broken.Count} data reference(s): {List(broken)}. Their geometry may be missing or old.");
+            if (old.Count > 0) m.Notes.Add($"{old.Count} data reference(s) are not synchronised with their source: {List(old)}.");
+        }
+
         // ---------------- surfaces ----------------
 
         private static void ReadSurfaces(ReferenceModel m, CivilDocument civil, Transaction tr, List<CivilSurface> keep)
@@ -105,6 +131,7 @@ namespace BimChecker.Civil3D
                 var r = new RefSurface { Id = Id(id), Name = s.Name, Kind = s.GetType().Name };
                 Box(s, (a, b) => { r.Min = a; r.Max = b; });
                 m.Surfaces.Add(r);
+                Reference(m, s, "Surface", r.Name);
                 if (keep.Count < MaxSurfaces) keep.Add(s);
             }
             if (m.Surfaces.Count > MaxSurfaces)
@@ -124,6 +151,7 @@ namespace BimChecker.Civil3D
             foreach (var id in ids)
             {
                 if (tr.GetObject(id, OpenMode.ForRead) is not Alignment a) continue;
+                Reference(m, a, "Alignment", a.Name);
                 var r = new RefAlignment { Id = Id(id), Name = a.Name, Layer = a.Layer, StartStation = R(a.StartingStation), EndStation = R(a.EndingStation) };
                 var stations = Stations(a.StartingStation, a.EndingStation);
                 foreach (var st in stations)
@@ -139,6 +167,7 @@ namespace BimChecker.Civil3D
                 foreach (ObjectId pid in a.GetProfileIds())
                 {
                     if (tr.GetObject(pid, OpenMode.ForRead) is not Profile p) continue;
+                    Reference(m, p, "Profile", p.Name);
                     var rp = new RefProfile { Name = p.Name, Kind = Safe(() => p.ProfileType.ToString()) };
                     foreach (var st in Stations(Math.Max(p.StartingStation, a.StartingStation), Math.Min(p.EndingStation, a.EndingStation)))
                     {
@@ -166,6 +195,7 @@ namespace BimChecker.Civil3D
             foreach (ObjectId nid in civil.GetPipeNetworkIds())
             {
                 if (tr.GetObject(nid, OpenMode.ForRead) is not Network net) continue;
+                Reference(m, net, "Pipe network", net.Name);
                 var rn = new RefNetwork
                 {
                     Id = Id(nid), Name = net.Name, Kind = "gravity",
@@ -239,6 +269,7 @@ namespace BimChecker.Civil3D
             foreach (ObjectId nid in civil.GetPressurePipeNetworkIds())
             {
                 if (tr.GetObject(nid, OpenMode.ForRead) is not PressurePipeNetwork net) continue;
+                Reference(m, net, "Pressure network", net.Name);
                 var rn = new RefNetwork { Id = Id(nid), Name = net.Name, Kind = "pressure" };
                 void Add(ObjectId id, string kind)
                 {
@@ -404,6 +435,7 @@ namespace BimChecker.Civil3D
             foreach (ObjectId id in civil.CorridorCollection)
             {
                 if (tr.GetObject(id, OpenMode.ForRead) is not Corridor c) continue;
+                Reference(m, c, "Corridor", c.Name);
                 var box = new RefBox { Id = Id(id), Kind = "Corridor", Name = c.Name, Layer = c.Layer };
                 Box(c, (a, b) => { box.Min = a; box.Max = b; });
                 m.Boxes.Add(box);
