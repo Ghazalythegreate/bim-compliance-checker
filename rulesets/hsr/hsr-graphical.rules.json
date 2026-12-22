@@ -170,7 +170,7 @@
       "platform": "civil3D",
       "category": "BIM Models Reliability",
       "severity": "high",
-      "automation": "assisted",
+      "automation": "manual",
       "status": "proposed",
       "bimUses": [
         "3dCoordination"
@@ -181,18 +181,12 @@
         "ref": "1.8.4",
         "text": "Utilities and Utility Protections are modelled as per the submitted details in terms of the clearances from other services and clearance from Surface Level (Existing or New)."
       },
-      "check": {
-        "type": "connectivity",
-        "target": {
-          "kind": "Pipe"
-        }
-      },
       "fix": {
-        "type": "highlight",
-        "instruction": "Review the highlighted clearances against the utility details.",
-        "snapshot": true
+        "type": "instruction",
+        "instruction": "Compare the clearances and the cover with the submitted utility details.",
+        "snapshot": false
       },
-      "rationale": "Cover and separation can be measured; the required clearances come from the details."
+      "rationale": "Clearances are not measured yet, so this is a check by eye. The open pipe ends it used to list are the geometry check 'Pipes with no structure at the start or end', for wet networks only (2026-12-22)."
     },
     {
       "id": "HSR-CHECKLIST-1.8.5",

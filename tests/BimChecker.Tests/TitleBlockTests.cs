@@ -128,14 +128,19 @@ public class TitleBlockTests
         }), "splash");
         Assert.Contains("splash screen", results["HSR-SPLASH-10"].Message);
         Assert.DoesNotContain("title block", results["HSR-SPLASH-10"].Message);
-        Assert.Equal(ResultStatus.Fail, results["HSR-SPLASH-16"].Status);
+        Assert.False(results.ContainsKey("HSR-SPLASH-16")); // the MIDP description is the only reference for the title
+        Assert.Equal(ResultStatus.Fail, results["HSR-SPLASH-06"].Status);
         Assert.Equal(ResultStatus.Pass, results["HSR-SPLASH-17"].Status);
 
         var elsewhere = SplashScreenTests.Model();
         elsewhere.FilePath = "C:/Users/me/Desktop/" + elsewhere.FileName + ".dwg";
         var moved = Run(elsewhere, "splash")["HSR-SPLASH-17"];
-        Assert.Equal(ResultStatus.Review, moved.Status);
-        Assert.True(moved.Findings.Single().ForReview);
+        Assert.Equal(ResultStatus.NotChecked, moved.Status); // a local copy says nothing about the package
+        elsewhere.FilePath = "C:/ACC/HSR/REVIEW/PKG_B1_SB1_HYW_009/" + elsewhere.FileName + ".dwg";
+        var other = Run(elsewhere, "splash")["HSR-SPLASH-17"];
+        Assert.Equal(ResultStatus.Review, other.Status);
+        Assert.True(other.Findings.Single().ForReview);
+        Assert.Null(other.Findings.Single().Suggested);
     }
 
     [Fact]

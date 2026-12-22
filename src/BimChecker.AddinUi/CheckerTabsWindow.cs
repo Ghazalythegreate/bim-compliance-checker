@@ -8,7 +8,7 @@ using BimChecker.Core.Engine;
 namespace BimChecker.AddinUi
 {
     /// <summary>
-    /// The Civil 3D checker: one window, one tab per check (splash screen, title blocks, model, graphical and
+    /// The Civil 3D checker: one window, one tab per check (splash screen, model, graphical and
     /// non-graphical elements) and a Summary tab with each check's score. Each tab is the normal checker window for
     /// that check, with its own rule set, report and findings JSON, so every tab stays a separate tool (and a separate
     /// MCP tool later). Read-only: nothing in the drawing is changed.
@@ -19,7 +19,6 @@ namespace BimChecker.AddinUi
         public static readonly IReadOnlyList<(string Tool, string Tab, string About, string? Note)> Checks = new (string, string, string, string?)[]
         {
             ("splash", "Splash screen", "Models: the splash screen against the MIDP and the BEP.", null),
-            ("titleblocks", "Title blocks", "The open drawing: every sheet's title block against its MIDP row.", null),
             ("model", "Model", "Set-up and naming: file name, units, coordinates, purging, file size, layers, object names.", null),
             ("graphical", "Graphical elements", "Geometry: duplicates, pipe and structure connections, levels and slopes.",
                 "Coming once agreed: zero-level elements, 2D elements before export, xrefs and data references, and a reviewer-like geometry check."),
@@ -123,7 +122,7 @@ namespace BimChecker.AddinUi
         {
             var intro = new Label
             {
-                Text = "One tab per check. Run each tab on its own, or run them all here. Double-click a row to open its tab. These check the open file; the Drawings tab checks a folder of DWGs and PDFs.",
+                Text = "One tab per check. Run each tab on its own, or run them all here. Double-click a row to open its tab. These check the open model; title blocks are checked in the Drawings tab, on a folder of DWGs and PDFs.",
                 AutoSize = true,
                 Padding = new Padding(0, 0, 0, 8),
             };

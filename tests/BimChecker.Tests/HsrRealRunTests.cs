@@ -43,13 +43,12 @@ public class HsrRealRunTests
         var r = Run(Model(), "HSR-CHECKLIST-1.7.5")["HSR-CHECKLIST-1.7.5"];
         Assert.Equal(ResultStatus.Fail, r.Status);
         var bad = r.Findings.Select(f => f.Found).ToList();
-        Assert.Equal(new[] { "A-DETL-THIN", "GN-ANNO-TTLB", "C-ROAD-AV3D" }, bad);
+        Assert.Equal(new[] { "GN-ANNO-TTLB" }, bad);
         Assert.All(r.Findings, f => Assert.DoesNotContain("$profile", f.Problem));
-        Assert.Contains("approved layer list", r.Findings[0].Problem);
     }
 
     [Fact]
-    public void Layers_fail_only_on_discipline_status_or_structure_and_new_codes_are_logged()
+    public void Layers_fail_only_on_discipline_status_or_structure_and_the_rest_is_not_listed()
     {
         var m = Model();
         void Use(string name, int count, bool purge) { var e = m.Elements.Single(x => x.Name == name); e.Props["ObjectCount"] = count.ToString(); e.Props["CanPurge"] = purge ? "true" : "false"; }
@@ -65,18 +64,9 @@ public class HsrRealRunTests
         var r = Run(m, "HSR-CHECKLIST-1.7.5")["HSR-CHECKLIST-1.7.5"];
         var f = r.Findings.ToDictionary(x => x.Found!);
         Assert.Equal(ResultStatus.Fail, r.Status);
-        Assert.Contains("not logged yet", r.Message);
-
-        // Follows the structure (only new minor codes or not logged): a to-do for the team, never a move.
-        var pole = f["C-LITE-POLE-TYP14B"];
-        Assert.True(pole.ForReview);
-        Assert.Equal("Add TYP14B to the DATA sheet and log C-LITE-POLE-TYP14B in the New Layers Log.", pole.Suggested);
-        Assert.Contains(pole.Explanation!, l => l.Contains("TYP14B (minor group)"));
-        Assert.DoesNotContain("TYP1-E", pole.Suggested);
-        Assert.True(f["C-ROAD-ASPT"].ForReview);
-        Assert.StartsWith("Add ASPT to the DATA sheet", f["C-ROAD-ASPT"].Suggested);
-        Assert.StartsWith("Purge this layer (nothing uses it), or if it is needed", f["A-DETL-THIN"].Suggested);
-        Assert.True(f["C-ROAD-AV3D"].ForReview);
+        // Valid discipline, status and structure: right, whatever the minor group, and not mentioned at all.
+        Assert.Equal(new[] { "C-LITE-POLE-TYP1-Q", "GN-ANNO-TTLB", "Z-Zz_60_50_30-P_CadSprElevSmooth" }, f.Keys.OrderBy(x => x, StringComparer.Ordinal));
+        Assert.DoesNotContain("log", r.Message);
 
         // The fixed parts fail.
         Assert.False(f["GN-ANNO-TTLB"].ForReview);
@@ -142,7 +132,7 @@ public class HsrRealRunTests
         Assert.Contains(f[alignment.Id].Explanation!, l => l.Contains("2 other alignments") && l.Contains("SL_80_35"));
 
         // A name that says nothing: no suggestion.
-        Assert.Null(f[unknown.Id].Suggested);
+        Assert.StartsWith("Name the object with the naming convention first", f[unknown.Id].Suggested);
         Assert.Contains(f[unknown.Id].Explanation!, l => l.StartsWith("No suggestion"));
     }
 

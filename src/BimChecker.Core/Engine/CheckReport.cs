@@ -41,6 +41,12 @@ public sealed class Finding
     public FieldBox? Box { get; set; }
     /// <summary>Lines explaining this one finding: why it is flagged, what is expected, why this fix. Shown when the finding is selected.</summary>
     public List<string>? Explanation { get; set; }
+    /// <summary>What the finding is on, for its text: "splash screen", "title block". Null = the model.</summary>
+    public string? On { get; set; }
+    /// <summary>What it should be for this file, and where that comes from: "Access Control (MIDP, Discipline Name for P2426-...)".</summary>
+    public string? ShouldBe { get; set; }
+    /// <summary>What to do about this one finding, with its real values.</summary>
+    public string? Action { get; set; }
     /// <summary>Not a failure: listed for the team to accept or reject.</summary>
     public bool ForReview { get; set; }
 }

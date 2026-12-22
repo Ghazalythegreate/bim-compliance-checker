@@ -90,6 +90,8 @@ Only ticks you change, or rows where you type a reason, become per-rule override
 
 ## Register checks (`field_match`)
 
+For `field_match` with a pattern only, `fix.suggestFrom` can name a register value (`"{Scale Name}"`): it is shown as the fix when it follows the pattern.
+
 Compares what a title block or splash screen shows with the project's deliverables register (the MIDP Manager
 Excel export), loaded in the checker window or with `bimcheck check ... --register midp.xlsx`.
 

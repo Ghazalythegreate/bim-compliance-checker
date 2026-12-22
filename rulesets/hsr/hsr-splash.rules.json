@@ -197,10 +197,10 @@
       "fix": {
         "type": "set_property",
         "property": "MODEL TITLE",
-        "instruction": "Use the MIDP description: SECTION <WBS 1>-<WBS 2 asset & location>-<description>.",
+        "instruction": "Write the MIDP description of this model as the title.",
         "snapshot": true
       },
-      "rationale": "The MIDP description already follows the title naming convention (WBS 1 and WBS 2). Case and spaces are ignored.",
+      "rationale": "The MIDP description already follows the title naming convention (WBS 1 and WBS 2). Case and spaces are ignored. The MIDP description is the only reference for the title (Ghazaly, 2026-12-22).",
       "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A)."
     },
     {
@@ -234,7 +234,7 @@
       "fix": {
         "type": "set_property",
         "property": "PROJECT STAGE",
-        "instruction": "Use the MIDP's current design stage, e.g. DETAIL DESIGN CONTROL POINT 2.",
+        "instruction": "Write the MIDP's current design stage.",
         "snapshot": true
       },
       "rationale": "MIDP column Current Design Stage Name.",
@@ -271,7 +271,7 @@
       "fix": {
         "type": "set_property",
         "property": "DISCIPLINE",
-        "instruction": "Use the MIDP discipline name, e.g. Highways / Road.",
+        "instruction": "Write the MIDP discipline name.",
         "snapshot": true
       },
       "rationale": "MIDP column Discipline Name. Case and spaces are ignored.",
@@ -308,7 +308,7 @@
       "fix": {
         "type": "set_property",
         "property": "PACKAGE NUMBER",
-        "instruction": "Use the MIDP WBS 3 package, e.g. PKG. B1_SB1_HYW_002 (it is also in the REVIEW folder name).",
+        "instruction": "Write the MIDP package (WBS 3).",
         "snapshot": true
       },
       "rationale": "MIDP column WBS 3 - Package. A label in front of the value (PKG.) is allowed.",
@@ -463,9 +463,9 @@
         "instruction": "Write the Civil 3D version the model is saved in; the BEP allows Civil 3D 2024.",
         "snapshot": true
       },
-      "rationale": "BEP PL-00004 rev AB, 5.3 Table 16. The C3D VERSION box is plain text on the splash screen (from v9 plain texts are read too) and must match the Civil 3D version running the check.",
+      "rationale": "BEP PL-00004 rev AB, 5.3 Table 16. The C3D VERSION box is plain text on the splash screen (from v9 plain texts are read too) and must match the Civil 3D version running the check. When no version can be read on the splash screen, the running Civil 3D is compared with the BEP (agreed 2026-12-21).",
       "reviewerNote": "Approved by Ghazaly 2026-12-16 (splash screen method: MIDP Manager values, DCP suffix, revision Option A).",
-      "description": "The splash screen must show the Civil 3D version the model is saved in, and the BEP must allow it (Civil 3D 2024)."
+      "description": "The model must be in the Civil 3D version the BEP asks for (Civil 3D 2024), and the version on the splash screen, when it can be read, must say the same."
     },
     {
       "id": "HSR-SPLASH-14",
@@ -550,43 +550,6 @@
       "description": "The splash screen's latest revision row must show who drew, checked and approved the model, and the date."
     },
     {
-      "id": "HSR-SPLASH-16",
-      "title": "Model title follows the drawing title convention",
-      "platform": "any",
-      "category": "Splash Screen",
-      "severity": "medium",
-      "automation": "automated",
-      "status": "approved",
-      "bimUses": [
-        "designAuthoring"
-      ],
-      "source": {
-        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
-        "sheet": "CHECKLIST",
-        "ref": "1.2.2",
-        "text": "Splash Screen details (Model Name, Model Title, Logos, Date, Rev, Author, checker, approver, DCP stage. etc.). are populated correctly"
-      },
-      "check": {
-        "type": "field_match",
-        "target": {
-          "kind": "TitleBlock",
-          "where": {
-            "Container": "$profile.splashScreen.match"
-          }
-        },
-        "property": "$profile.splashScreen.fields.modelTitle",
-        "pattern": "$profile.splashScreen.titlePattern"
-      },
-      "fix": {
-        "type": "set_property",
-        "property": "MODEL TITLE",
-        "instruction": "Write the title as SECTION <WBS 1>-<WBS 2 name>_<WBS 1>- <model title>, e.g. SECTION 1B1-ROADS AND HIGHWAYS_1B1- ROAD ALIGNMENT 3D MODEL.",
-        "snapshot": true
-      },
-      "rationale": "The splash title must carry WBS 1 and WBS 2 like a drawing title, even when the MIDP row itself is wrong (SPLASH-06 only compares with the MIDP).",
-      "reviewerNote": "Agreed by Ghazaly 2026-12-21 (splash screen sample 08001-2 markups, test version 9)."
-    },
-    {
       "id": "HSR-SPLASH-17",
       "title": "Model is in its package review folder",
       "platform": "any",
@@ -619,7 +582,7 @@
         "type": "instruction",
         "instruction": "Check the model is saved in the REVIEW folder of its package (the folder name carries the MIDP WBS 3 package)."
       },
-      "rationale": "The package number also shows in the REVIEW folder path. A miss is listed for the team to check (local copies sit elsewhere), never failed.",
+      "rationale": "The package number also shows in the REVIEW folder path. A miss is listed for the team to check (local copies sit elsewhere), never failed. Not checked when the model is opened from a folder that is not a review folder, such as the Desktop (2026-12-22).",
       "reviewerNote": "Agreed by Ghazaly 2026-12-21 (splash screen sample 08001-2 markups, test version 9)."
     }
   ]

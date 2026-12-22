@@ -2237,6 +2237,19 @@
       "C-POWR-CABL-33UG": "Civil-Power-Cable-33KV Under Ground Cable",
       "T-DUCT": "Telecom-Duct",
       "EL-SITE-POLE": "Electrical Lighting-Site features-Pole"
+    },
+    "nameHints": {
+      "Originator": "JCB"
+    },
+    "typeByKind": {
+      "Surface": "SU",
+      "Alignment": "M",
+      "Profile": "V",
+      "ProfileView": "PV",
+      "Assembly": "AS",
+      "Corridor": "C",
+      "PipeNetwork": "N",
+      "PressureNetwork": "N"
     }
   },
   "required": {
@@ -3281,14 +3294,6 @@
       "location": "Slide 9. Information Technical Standards - Title Block (AutoCAD and Revit)",
       "quote": "Drawing title max 40 characters per line, '_' in the MIDP description splits the title; WBS 1 section, WBS 2a/2b asset & location; sheet no '1 OF 2'; scale actual / AS SHOWN / NTS; original size A1; project stage DCP1/2/3, IFC; document status; drawing no with stage suffix (e.g. P2426-1A2-ECB-DG-89605-2); revision AA/AB/AC; package no PKG_A2_B01_STR_001; revision table REV/DATE/DESCRIPTION/DRAW/CHKD/APPD.",
       "confidence": "medium",
-      "status": "approved",
-      "date": "2026-12-21"
-    },
-    "splashScreen.titlePattern": {
-      "document": "Ghazaly, HSR thread 2026-12-21 (splash screen sample 08001-2, marked up)",
-      "location": "Splash screen image",
-      "quote": "Model title follows the drawing title convention with WBS 1 & 2, e.g. SECTION 1B1-ROADS AND HIGHWAYS_1B1- ROAD ALIGNMENT 3D MODEL (same as the MIDP description).",
-      "confidence": "high",
       "status": "approved",
       "date": "2026-12-21"
     },
@@ -4755,7 +4760,6 @@
         "CURRENT REVISION DATE"
       ]
     },
-    "titlePattern": "(?i)^\\s*SECTION\\s*([0-9][A-Z][0-9]?)\\s*-\\s*[^_]+_\\s*\\1\\s*-\\s*\\S.*$",
     "logos": [
       "Etihad Rail (client)",
       "SYSTRA / AECOM (PMEC)",
@@ -4859,7 +4863,7 @@
       "DCP3": "-3"
     },
     "sheetPattern": "(?i)^\\s*\\d+\\s*OF\\s*\\d+\\s*$",
-    "scalePattern": "(?i)^\\s*(1\\s*:\\s*\\d+(\\.\\d+)?(\\s*(,|&|/|AND)\\s*1\\s*:\\s*\\d+(\\.\\d+)?)*|AS\\s*SHOWN|N\\.?\\s*T\\.?\\s*S\\.?)\\s*$",
+    "scalePattern": "(?i)^\\s*(1\\s*:\\s*\\d+(\\.\\d+)?(\\s*(,|&|/|AND)\\s*1\\s*:\\s*\\d+(\\.\\d+)?)*|AS\\s*SHOWN|NOT\\s*TO\\s*SCALE|N\\.?\\s*T\\.?\\s*S\\.?)\\s*$",
     "sizes": [
       "A1"
     ],
@@ -5115,5 +5119,12 @@
   "drawings": {
     "numberPattern": "P2426-[A-Z0-9]{3}-[A-Z]{3}-[A-Z]{2}-[0-9]{5,6}(?![0-9])",
     "packageColumn": "WBS 3 - Package"
+  },
+  "networks": {
+    "openEndsAllowed": [
+      "power",
+      "street-lighting",
+      "ict"
+    ]
   }
 }

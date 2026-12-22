@@ -42,7 +42,7 @@ public class RulesFolderTests
         Assert.Contains("HSR-CHECKLIST-1.6.2-C3D", ids);          // Uniclass: Non-graphical
         Assert.Contains("HSR-CHECKLIST-1.8.4", ids);              // connections: Graphical
         Assert.Contains("HSR-CHECKLIST-1.7.10", ids);             // file size: Model
-        Assert.Equal(17 + 13 + 46, ids.Count);
+        Assert.Equal(16 + 13 + 44, ids.Count);
         Assert.True(BimChecker.Core.Engine.BuiltInRules.TakesGeometry(RuleSetLoader.Load(RuleSetLoader.FindTool(dir, "graphical")!)));
         Assert.False(BimChecker.Core.Engine.BuiltInRules.TakesGeometry(RuleSetLoader.Load(RuleSetLoader.FindTool(dir, "model")!)));
     }

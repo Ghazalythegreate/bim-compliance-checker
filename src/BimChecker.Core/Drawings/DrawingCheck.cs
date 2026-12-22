@@ -33,6 +33,8 @@ public sealed class DrawingFinding
     public bool ForReview { get; set; }
     /// <summary>Layer names, xref names or long title lines.</summary>
     public List<string>? Items { get; set; }
+    /// <summary>A title over the limit: the lines it fits in.</summary>
+    public List<string>? Split { get; set; }
     public string? RuleId { get; set; }
 }
 
@@ -251,6 +253,11 @@ public sealed class DrawingCheck
                     n.Items = Lines(Value(side.Block!, "drawingTitle")).Where(l => l.Length > max).ToList();
                     n.Expected = max.ToString(CultureInfo.InvariantCulture);
                     n.Problem = $"Title line longer than {max} characters: " + string.Join("; ", n.Items.Select(l => $"'{l}' ({l.Length})")) + ".";
+                    if (f.Suggested is { Length: > 0 })
+                    {
+                        n.Split = f.Suggested.Split(new[] { " / " }, StringSplitOptions.None).ToList();
+                        n.Problem += " It fits as " + string.Join(", ", n.Split.Select((l, i) => $"line {i + 1} '{l}'")) + ".";
+                    }
                 }
                 Add(r, n);
             }
@@ -363,10 +370,8 @@ public sealed class DrawingCheck
         foreach (var x in new CheckRunner(_layers, _profile, new CheckOptions()).Run(m).Results)
         {
             if (x.Status == ResultStatus.NotChecked) { r.Notes.Add($"Layers: {x.Message}"); continue; }
-            var wrong = x.Findings.Where(f => !f.ForReview).ToList();
-            var toLog = x.Findings.Where(f => f.ForReview).ToList();
+            var wrong = x.Findings;
             if (wrong.Count > 0) r.Findings.Add(new DrawingFinding { Topic = DrawingTopic.Layers, Source = "DWG", Label = "layers", RuleId = x.Rule.Id, Items = wrong.Select(f => f.Found ?? "").ToList(), Problem = $"{wrong.Count} layer(s) with elements on them do not follow the layer naming guide: {string.Join(", ", wrong.Select(f => f.Found))}." });
-            if (toLog.Count > 0) r.Findings.Add(new DrawingFinding { Topic = DrawingTopic.Layers, Source = "DWG", Label = "layers to log", RuleId = x.Rule.Id, ForReview = true, Items = toLog.Select(f => f.Found ?? "").ToList(), Problem = $"{toLog.Count} layer(s) follow the structure but are not in the layer guide yet: {string.Join(", ", toLog.Select(f => f.Found))}." });
         }
     }
 

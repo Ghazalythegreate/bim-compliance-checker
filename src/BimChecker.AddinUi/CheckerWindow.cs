@@ -187,7 +187,7 @@ namespace BimChecker.AddinUi
             top.Controls.Add(new Label { Text = "MIDP (register):", AutoSize = true, Anchor = AnchorStyles.Left }, 0, 2);
             top.Controls.Add(_register, 1, 2);
             top.Controls.Add(browseRegister, 2, 2);
-            top.Controls.Add(new Label { Text = "Optional. The MIDP Manager Excel export, for the splash screen / title block checks.", AutoSize = true, ForeColor = Color.DimGray, Anchor = AnchorStyles.Left }, 3, 2);
+            top.Controls.Add(new Label { Text = "Optional. The MIDP Manager Excel export, for the splash screen checks.", AutoSize = true, ForeColor = Color.DimGray, Anchor = AnchorStyles.Left }, 3, 2);
 
             var summaryRow = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8, 6, 8, 4), FlowDirection = FlowDirection.TopDown };
             summaryRow.Controls.Add(_summary);
@@ -519,34 +519,15 @@ namespace BimChecker.AddinUi
         }
 
         /// <summary>
-        /// The box at the bottom right. With one finding selected: that finding explained (why it is flagged, what is
-        /// expected, why this fix, other options), then the rule. With none: the rule's outcome and expectation.
+        /// The box at the bottom right. With one finding selected: what is there, what it should be and what to do, with
+        /// the model's real values. With none: the check's outcome and its first findings (see FindingText).
         /// </summary>
         private void ShowDetail()
         {
             var res = SelectedResult;
             if (res is null) { _detail.Text = ""; return; }
-            var rule = res.Rule;
-            var lines = new List<string>();
             var picked = _findings.SelectedRows.Cast<DataGridViewRow>().Select(r => r.Tag).OfType<Finding>().ToList();
-            if (picked.Count == 1 && picked[0].Explanation is { Count: > 0 } why)
-            {
-                lines.AddRange(why);
-                lines.Add("");
-                lines.Add("────────");
-                lines.Add("");
-            }
-            lines.Add(rule.Id + "  " + rule.Title);
-            lines.Add("");
-            lines.Add("Outcome: " + res.Message);
-            if (!string.IsNullOrEmpty(res.Expected)) { lines.Add(""); lines.Add("Expected: " + res.Expected); }
-            if (!string.IsNullOrEmpty(res.FixInstruction)) { lines.Add(""); lines.Add("How to fix: " + res.FixInstruction); }
-            if (res.FailCount > res.Findings.Count && res.Findings.Count > 0) { lines.Add(""); lines.Add($"Showing the first {res.Findings.Count} of {res.FailCount}."); }
-            lines.Add("");
-            lines.Add($"Source: {rule.Source.Checklist}{(rule.Source.Ref is null ? "" : " " + rule.Source.Ref)}");
-            lines.Add(rule.Source.Text);
-            if (rule.Status == RuleStatus.Proposed) { lines.Add(""); lines.Add("This rule is not yet approved in the review sheet."); }
-            if (picked.Count == 0 && res.Findings.Count > 0) { lines.Add(""); lines.Add("Click a line above to see why that item is flagged and why its fix was chosen."); }
+            var lines = FindingText.Panel(res, picked.Count == 1 ? picked[0] : null);
             _detail.Text = string.Join(Environment.NewLine, lines);
             _detail.SelectionStart = 0; _detail.ScrollToCaret();
         }

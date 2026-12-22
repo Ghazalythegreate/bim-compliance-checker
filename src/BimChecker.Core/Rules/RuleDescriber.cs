@@ -45,15 +45,12 @@ public static class RuleDescriber
         if (f is null) return "";
         var text = f.Type switch
         {
-            FixTypes.Rename => "The suggested name is in the 'Suggested fix' column.",
             FixTypes.SetProperty => f.Value is { Length: > 0 } v && !v.StartsWith("$", StringComparison.Ordinal)
                 ? $"Set {Field(f.Property ?? "the value")} to '{v}'." : "",
             FixTypes.MoveToLayer => "Move the objects to the correct layer.",
             FixTypes.Remove => "Remove or purge the items.",
-            FixTypes.Highlight => "The items are highlighted with a snapshot for the reviewer.",
             _ => "",
         };
-        if (f.Snapshot && f.Type != FixTypes.Highlight) text += " A snapshot is attached.";
         return string.Join(" ", new[] { f.Instruction, text }.Where(s => !string.IsNullOrWhiteSpace(s))).Trim();
     }
 
@@ -108,9 +105,8 @@ public static class RuleDescriber
                 "naming.file" => "the project's file naming convention",
                 "naming.workset" => "the project's workset naming convention",
                 "coordinates.system" => "the project coordinate system",
-                "splashScreen.titlePattern" => "the drawing title convention (SECTION <WBS 1>-<WBS 2 name>_<WBS 1>- <model title>, e.g. SECTION 1B1-ROADS AND HIGHWAYS_1B1- ROAD ALIGNMENT 3D MODEL)",
-                "titleBlock.sheetPattern" => "the sheet number form 'n OF m' (e.g. 1 OF 2)",
-                "titleBlock.scalePattern" => "a real scale (e.g. 1:250), AS SHOWN or NTS",
+                "titleBlock.sheetPattern" => "written like 1 OF 2",
+                "titleBlock.scalePattern" => "a real scale (like 1:250), AS SHOWN, NTS or NOT TO SCALE",
                 _ when key.StartsWith("naming.", StringComparison.Ordinal) => $"the project's {Words(key.Split('.').Last())} naming convention",
                 _ => "the project's " + Words(key.Split('.').Last()),
             };

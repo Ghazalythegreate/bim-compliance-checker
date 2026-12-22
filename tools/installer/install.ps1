@@ -112,6 +112,6 @@ if (Test-Path $bundle) { Get-ChildItem $bundle -Recurse -File | Unblock-File }
 
 Say ''
 Say 'Done. Close and reopen Revit / Civil 3D, then:'
-Say '  Civil 3D: type BIMCHECK (one window: Splash screen, Title blocks, Model, Graphical, Non-graphical, Summary tabs)'
+Say '  Civil 3D: type BIMCHECK (one window: Splash screen, Model, Graphical, Non-graphical, Drawings, Summary tabs)'
 Say '            BIMCOLLECT (or the Summary tab button) saves a reference model file for learning'
 Say '  Revit:    BIM Checker tab > Splash screen / Title blocks / Model / Graphical elements / Non-graphical elements'

@@ -1,4 +1,4 @@
-BIM COMPLIANCE CHECKER - TEST VERSION 9.4 (work PC add-ins)
+BIM COMPLIANCE CHECKER - TEST VERSION 9.5 (work PC add-ins)
 =========================================================
 
 What it does
@@ -42,18 +42,39 @@ Use in Civil 3D 2024 / 2025 / 2026
   2. Type BIMCHECK and press Enter. One window opens with a tab per check:
        Summary                 each check's score; "Run all checks"
        Splash screen           models: the splash screen against the MIDP
-       Title blocks            drawings: every sheet's title block vs MIDP
        Model                   set-up and naming: units, coordinates, purge,
                                file size (500 MB), layers, object names
        Graphical elements      geometry: duplicates, pipe and structure
                                connections (more checks coming once agreed)
        Non-graphical elements  Uniclass against the project LOIN, LOI
                                parameters
+       Drawings (DWG + PDF)    title blocks and layers of a folder of
+                               drawings (see below)
      Each tab has its own rule set, report and findings file. You can also
-     open a tab directly: BIMCHECKSPLASH, BIMCHECKTITLE, BIMCHECKMODEL,
+     open a tab directly: BIMCHECKSPLASH, BIMCHECKMODEL, BIMCHECKDRAWINGS,
      BIMCHECKGRAPHICAL, BIMCHECKNONGRAPHICAL.
 
-Drawing check: DWG and PDF (test version 9.4)
+What changed in test version 9.5
+  - Layers: a layer with a valid discipline, status and structure passes and
+    is not listed, also when its minor group is not in the Excel sheet. Same
+    in the Drawings tab and its ACC comment.
+  - Splash title: the MIDP description is the only reference.
+  - The Title blocks tab is gone (Civil 3D): title blocks are checked in the
+    Drawings tab. BIMCHECKTITLE opens that tab.
+  - Civil 3D version: read from Civil 3D itself when the splash screen has
+    no version that can be read.
+  - Drawing titles over 40 characters show how to split them; a wrong scale
+    shows the MIDP scale; NOT TO SCALE is accepted.
+  - Open pipe ends are not listed for power, lighting and telecom networks
+    (known from the network or part names, layers or Uniclass codes).
+  - Purge is one check. A model that is not in a review folder is "not
+    checked" for its package folder.
+  - Default names ("Alignment - (1)") get the naming pattern filled in as
+    far as it is known; the parts in [brackets] are yours to fill in.
+  - The panel on the right says what is on the model, what it should be and
+    where that comes from, and what to do.
+
+Drawing check: DWG and PDF
   Type BIMCHECKDRAWINGS, or open the "Drawings (DWG + PDF)" tab.
   1. Browse to the folder with the DWGs and PDFs, and pick the MIDP export.
   2. Press "Check drawings". The DWGs are read without opening them on
@@ -63,7 +84,7 @@ Drawing check: DWG and PDF (test version 9.4)
      ACC. "Save results..." saves all comments (.txt) or the findings (.json).
   Checked on every drawing: the title block against its MIDP row, on the DWG
   and on the PDF, and the layers of the elements on the DWG. No model checks.
-  New in 9.4: hidden title block fields and template placeholders (XX, XXX,
+  Hidden title block fields and template placeholders (XX, XXX,
   DD/MM/YYYY) are ignored or listed as not filled in, only real attribute
   values are read, and layers with nothing on them are left out.
   Extra checks, each with its own tick box: DWG and PDF both there with the
@@ -110,8 +131,8 @@ HSR checks - from test version 9
   Uniclass is checked on pipes, structures and pressure parts (not on the
   networks), codes listed in the project LOIN Matrix are accepted, and
   layers fail only for a wrong discipline, a wrong status or a broken
-  structure; new codes are listed to log in the guide.
-  Title blocks: each sheet is found in the MIDP by its DRAWINGNUMBER and
+  structure.
+  Title blocks (Drawings tab): each sheet is found in the MIDP by its DRAWINGNUMBER and
   its title (SH_TITLE1-3), sheet no, scale, size, stage, status, revision,
   package, revision table and drawn / checked / approved are checked.
 

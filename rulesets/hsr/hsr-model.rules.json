@@ -7,65 +7,6 @@
   "description": "Model set-up and naming: file name, units, coordinate system, purging, file size, warnings, links, and the layer, object, view and family naming conventions. Taught by Ghazaly from the HSR P2426 BIM QA/QC (Appendix D) checklist.",
   "rules": [
     {
-      "id": "HSR-CHECKLIST-1.3.3",
-      "title": "Model cleaned of extraneous items",
-      "platform": "revit",
-      "category": "Compliance with Scope of Work",
-      "severity": "medium",
-      "automation": "assisted",
-      "status": "proposed",
-      "bimUses": [
-        "designAuthoring"
-      ],
-      "source": {
-        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
-        "sheet": "CHECKLIST",
-        "ref": "1.3.3",
-        "text": "The BIM Models have been cleaned of extraneous components and miscellaneous items (Native & Exchange Files)"
-      },
-      "check": {
-        "type": "collection_max_count",
-        "max": 0,
-        "collection": "unusedFamilies"
-      },
-      "fix": {
-        "type": "instruction",
-        "instruction": "Purge unused content and remove construction aids.",
-        "snapshot": true
-      },
-      "rationale": "Unused families/styles are countable; 'extraneous' modelled items need a person."
-    },
-    {
-      "id": "HSR-CHECKLIST-1.3.3-C3D",
-      "title": "Model cleaned of extraneous items",
-      "platform": "civil3D",
-      "category": "Compliance with Scope of Work",
-      "severity": "medium",
-      "automation": "assisted",
-      "status": "proposed",
-      "bimUses": [
-        "designAuthoring"
-      ],
-      "source": {
-        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
-        "sheet": "CHECKLIST",
-        "ref": "1.3.3",
-        "text": "The BIM Models have been cleaned of extraneous components and miscellaneous items (Native & Exchange Files)"
-      },
-      "check": {
-        "type": "collection_max_count",
-        "collection": "purgeable",
-        "max": 0
-      },
-      "fix": {
-        "type": "instruction",
-        "instruction": "Run PURGE (Purge All, nested items) and save.",
-        "snapshot": false
-      },
-      "rationale": "Civil 3D version (agreed 2026-12-18). Items in use by Civil 3D styles are not listed, because AutoCAD does not purge them.",
-      "description": "Civil 3D: no unused blocks, layers, linetypes, text styles or dimension styles (what PURGE would remove)."
-    },
-    {
       "id": "HSR-CHECKLIST-1.3.4",
       "title": "Drawings extracted from the model",
       "platform": "revit",
@@ -420,10 +361,10 @@
     },
     {
       "id": "HSR-CHECKLIST-1.7.2",
-      "title": "Models purged",
+      "title": "Model purged and cleaned of unused items",
       "platform": "revit",
       "category": "BIM Models major check",
-      "severity": "low",
+      "severity": "medium",
       "automation": "automated",
       "status": "proposed",
       "bimUses": [
@@ -432,8 +373,8 @@
       "source": {
         "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
         "sheet": "CHECKLIST",
-        "ref": "1.7.2",
-        "text": "Are the models purged?"
+        "ref": "1.3.3 and 1.7.2",
+        "text": "1.7.2 Are the models purged? 1.3.3 The BIM Models have been cleaned of extraneous components and miscellaneous items (Native & Exchange Files)"
       },
       "check": {
         "type": "collection_max_count",
@@ -442,17 +383,17 @@
       },
       "fix": {
         "type": "instruction",
-        "instruction": "Purge unused (Revit) / PURGE (Civil 3D).",
+        "instruction": "Run Purge Unused and save.",
         "snapshot": false
       },
       "rationale": "Unused content is countable."
     },
     {
       "id": "HSR-CHECKLIST-1.7.2-C3D",
-      "title": "Models purged",
+      "title": "Model purged and cleaned of unused items",
       "platform": "civil3D",
       "category": "BIM Models major check",
-      "severity": "low",
+      "severity": "medium",
       "automation": "automated",
       "status": "proposed",
       "bimUses": [
@@ -461,8 +402,8 @@
       "source": {
         "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
         "sheet": "CHECKLIST",
-        "ref": "1.7.2",
-        "text": "Are the models purged?"
+        "ref": "1.3.3 and 1.7.2",
+        "text": "1.7.2 Are the models purged? 1.3.3 The BIM Models have been cleaned of extraneous components and miscellaneous items (Native & Exchange Files)"
       },
       "check": {
         "type": "collection_max_count",
@@ -816,7 +757,7 @@
     },
     {
       "id": "HSR-CHECKLIST-1.7.5",
-      "title": "Civil 3D layers are in the HSR layer list",
+      "title": "Civil 3D layer names follow the HSR layer guide",
       "platform": "civil3D",
       "category": "BIM Models major check",
       "severity": "high",
@@ -843,11 +784,11 @@
       },
       "fix": {
         "type": "instruction",
-        "instruction": "Wrong discipline, status letter or structure: rename the layer as shown. A layer that follows the structure but is not in the guide yet: add its new major / minor code to the DATA sheet and log the layer in the New Layers Log (or purge it if nothing uses it). Objects are never moved to a layer of another type or status.",
+        "instruction": "Correct the discipline, the status letter or the structure of the layer name as shown.",
         "snapshot": false
       },
       "rationale": "Changed 2026-12-18 after the first real run: the code lists in the guide are not complete (codes can be added), so matching a code pattern flagged 118 layers that are in the Layer Database. The guide's own rule is to use a listed layer or log a new one.",
-      "description": "Every layer must be in the HSR Layer Naming Tool Guide v2: the Layer Database, the New Layers Log or the Sample Layers. 0 and Defpoints are always allowed."
+      "description": "Layer names must be built as Discipline-Major-Minor-Minor-Status, with a discipline and a status from the project's layer guide. Major and minor codes that are not in the guide's Excel sheet are accepted."
     },
     {
       "id": "HSR-CHECKLIST-1.7.5-NAME",

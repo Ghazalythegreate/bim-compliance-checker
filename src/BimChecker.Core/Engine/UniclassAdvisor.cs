@@ -181,6 +181,8 @@ public sealed class UniclassAdvisor
             a.Explanation.Add(peerGroups.Count > 1
                 ? $"No suggestion: other {Plural(kind, 2)} with function {func} in this model use different values, and {_source} has no row for this object."
                 : $"No suggestion: {_source} has no row that fits this object" + (func is null ? " and its name does not say what it is." : "."));
+            a.Suggested = func is null ? "Name the object with the naming convention first: its name tells which codes it needs."
+                : $"Pick the codes with the team: the LOIN Matrix has no row for function {func}.";
             a.Explanation.Add("How to fix: attach the project property set and fill in the Uniclass Ss and Pr codes and titles from the LOIN Matrix.");
         }
         return a;

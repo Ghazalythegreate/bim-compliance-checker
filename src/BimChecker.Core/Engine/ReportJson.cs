@@ -20,7 +20,7 @@ public static class ReportJson
                 findings.Add(new JsonObject
                 {
                     ["elementId"] = f.ElementId, ["element"] = f.ElementName, ["category"] = f.Category,
-                    ["problem"] = f.Problem, ["found"] = f.Found, ["suggested"] = f.Suggested,
+                    ["problem"] = f.Problem, ["found"] = f.Found, ["suggested"] = f.Suggested, ["shouldBe"] = f.ShouldBe, ["whatToDo"] = f.Action,
                     ["fixType"] = f.FixType, ["fixProperty"] = f.FixProperty, ["forReview"] = f.ForReview ? true : null,
                     ["explanation"] = f.Explanation is null ? null : new JsonArray(f.Explanation.Select(x => (JsonNode?)JsonValue.Create(x)).ToArray()),
                 });

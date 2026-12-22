@@ -22,7 +22,7 @@ namespace BimChecker.Civil3D
             DependencyResolver.Register(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? "");
             try
             {
-                AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nBIM compliance checker loaded. Type BIMCHECK to check this drawing (tabs: Splash screen, Title blocks, Model, Graphical, Non-graphical, Summary), BIMCHECKDRAWINGS to check a folder of DWGs and PDFs, or BIMCOLLECT to collect a reference model.\n");
+                AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nBIM compliance checker loaded. Type BIMCHECK to check this drawing (tabs: Splash screen, Model, Graphical, Non-graphical, Summary), BIMCHECKDRAWINGS to check a folder of DWGs and PDFs, or BIMCOLLECT to collect a reference model.\n");
             }
             catch (System.Exception) { }
         }
@@ -43,9 +43,9 @@ namespace BimChecker.Civil3D
         [CommandMethod("BIMCHECKSPLASH", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public void BimCheckSplash() => Open("splash");
 
-        /// <summary>Opens the checker on the Title blocks tab (drawings).</summary>
+        /// <summary>Title blocks are checked in the Drawings tab (from test version 9.5); the old command opens it.</summary>
         [CommandMethod("BIMCHECKTITLE", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
-        public void BimCheckTitle() => Open("titleblocks");
+        public void BimCheckTitle() => Open("drawings");
 
         /// <summary>Opens the checker on the Model tab: set-up and naming.</summary>
         [CommandMethod("BIMCHECKMODEL", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]

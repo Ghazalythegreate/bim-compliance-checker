@@ -93,7 +93,7 @@ public static class DrawingComment
         if (sign.Count > 0) list.Add(w.Pick($"{Capital(And(sign))} {(sign.Count == 1 ? "is" : "are")} not filled in yet in the title block.", $"Please fill in {And(sign)} in the title block."));
 
         foreach (var f in Take(DrawingTopic.Scale))
-            list.Add(Empty(f) ? "The scale is empty, please add it (or AS SHOWN / NTS)." : $"The scale is written as {V(f.Found)}, please use the normal format (1:500, AS SHOWN or NTS).");
+            list.Add(Empty(f) ? f.Expected is null ? "The scale is empty, please add it (or AS SHOWN / NTS)." : $"The scale is empty, it should be {f.Expected}{w.AsPer()}." : $"The scale is written as {V(f.Found)}, {(f.Expected is null ? "please use the normal format (1:500, AS SHOWN or NTS)" : $"it should be {f.Expected}{w.AsPer()}")}.");
         foreach (var f in Take(DrawingTopic.SheetNumber))
             list.Add(Empty(f) ? "The sheet number is empty, it should read like 1 OF 1." : $"The sheet number shows {V(f.Found)}, it should be written like 1 OF 2.");
         foreach (var f in Take(DrawingTopic.Size))
@@ -103,7 +103,10 @@ public static class DrawingComment
         {
             var items = longLines.SelectMany(f => f.Items ?? []).Distinct().ToList();
             var max = longLines[0].Expected;
-            if (items.Count == 1)
+            var split = longLines.Select(f => f.Split).FirstOrDefault(s => s is not null);
+            if (split is not null)
+                list.Add($"The title is over the {max} characters per line, please split it as: {string.Join(" / ", split.Select(l => $"\"{l}\""))}.");
+            else if (items.Count == 1)
                 list.Add(w.Pick($"This title line is too long ({items[0].Length} characters, the limit is {max}): \"{items[0]}\". Please split or shorten it.",
                                 $"The title line \"{items[0]}\" has {items[0].Length} characters and the limit is {max}, please split it."));
             else list.Add($"{Capital(Count(items.Count))} title lines are over the {max} character limit, please split or shorten them: {string.Join("; ", items.Select(i => $"\"{i}\" ({i.Length})"))}.");
@@ -155,7 +158,6 @@ public static class DrawingComment
                 DrawingTopic.Xrefs => f.Items!.Count == 1 ? $"the xref {f.Items[0]}, it can't be found" : $"the xrefs, {Count(f.Items.Count)} can't be found ({Some(f.Items)})",
                 DrawingTopic.PlotStamp when f.Label == "path" => f.Found == "WIP" ? "the plot stamp, it prints a local path from a WIP folder" : "the plot stamp, it prints a path from a local computer",
                 DrawingTopic.PlotStamp => $"the plot stamp, it shows the file {f.Found}",
-                DrawingTopic.Layers => f.Items!.Count == 1 ? $"layer {f.Items[0]}, it is not in the layer guide yet and needs to be logged" : $"the layers, {Count(f.Items.Count)} are not in the layer guide yet and need to be logged ({Some(f.Items)})",
                 _ => Lower(f.Problem.TrimEnd('.')),
             });
         return list;

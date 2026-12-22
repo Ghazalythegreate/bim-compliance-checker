@@ -43,7 +43,7 @@ public static class HtmlReport
             if (r.Findings.Count > 0)
             {
                 sb.Append("<details><summary>").Append(r.Findings.Count).Append(r.FailCount > r.Findings.Count ? $" of {r.FailCount}" : "").Append(" item(s)");
-                if (!string.IsNullOrEmpty(r.FixInstruction)) sb.Append(" · Fix: ").Append(H(r.FixInstruction));
+                if (!string.IsNullOrEmpty(r.FixInstruction) && r.Findings.All(f => string.IsNullOrEmpty(f.Suggested))) sb.Append(" · Fix: ").Append(H(r.FixInstruction));
                 sb.Append("</summary><table><tr><th>Element</th><th>Id</th><th>Problem</th><th>Suggested fix</th></tr>");
                 foreach (var f in r.Findings)
                 {

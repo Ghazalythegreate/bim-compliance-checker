@@ -38,7 +38,7 @@
       "fix": {
         "type": "set_property",
         "property": "DRAWINGNUMBER",
-        "instruction": "Use the MIDP number with the stage ending: -1 DCP1, -2 DCP2, -3 DCP3 (e.g. P2426-1A2-ECB-DG-89605-2).",
+        "instruction": "Write the MIDP number with the stage ending: -1 for DCP1, -2 for DCP2, -3 for DCP3.",
         "snapshot": true
       },
       "rationale": "Each sheet is found in the MIDP by its drawing number (the stage ending is ignored for the lookup). A sheet whose number is not in the MIDP fails here.",
@@ -183,16 +183,19 @@
           }
         },
         "property": "$profile.titleBlock.fields.scale",
-        "pattern": "$profile.titleBlock.scalePattern"
+        "pattern": "$profile.titleBlock.scalePattern",
+        "registerKey": "$profile.titleBlock.fields.drawingNumber"
       },
       "fix": {
         "type": "set_property",
         "property": "DRAWINGSCALE",
-        "instruction": "Write the real scale (1:250), AS SHOWN or NTS.",
-        "snapshot": true
+        "instruction": "Write the real scale (like 1:250), AS SHOWN, NTS or NOT TO SCALE.",
+        "snapshot": true,
+        "suggestFrom": "{Scale Name}"
       },
       "rationale": "Slide 9: scale = actual scale, AS SHOWN or NTS.",
-      "reviewerNote": "Agreed by Ghazaly 2026-12-21 (separate Check title blocks tool, test version 9)."
+      "reviewerNote": "Agreed by Ghazaly 2026-12-21 (separate Check title blocks tool, test version 9).",
+      "description": "Drawing title blocks: the scale must be a real scale (like 1:250), AS SHOWN, NTS or NOT TO SCALE."
     },
     {
       "id": "HSR-TB-06",
@@ -266,7 +269,7 @@
       "fix": {
         "type": "set_property",
         "property": "PURPOSEOFISSUE",
-        "instruction": "Use the MIDP current design stage name, e.g. DETAIL DESIGN CONTROL POINT 2.",
+        "instruction": "Write the MIDP current design stage name.",
         "snapshot": true
       },
       "rationale": "MIDP column Current Design Stage Name. The same control point in other words (DETAILED / DETAIL DESIGN) is listed to check, not failed.",
@@ -304,7 +307,7 @@
       "fix": {
         "type": "set_property",
         "property": "SH_SUITABILITY",
-        "instruction": "Use the MIDP document status, e.g. ISSUED FOR REVIEW.",
+        "instruction": "Write the MIDP document status.",
         "snapshot": true
       },
       "rationale": "MIDP column Document Status Name.",
