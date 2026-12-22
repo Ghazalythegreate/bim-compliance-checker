@@ -58,7 +58,14 @@ namespace BimChecker.Civil3D
                 var reader = new Civil3DModelHost(db);
                 reader.ReadLayersAndLayouts(m, tr);
                 reader.ReadTitleBlocks(m, tr);
+                var used = LayersOnDrawing(db, tr);
                 file.Layers = m.Elements.Where(e => e.Kind == "Layer").ToList();
+                foreach (var l in file.Layers)
+                {
+                    int n = used.TryGetValue(l.Id, out var c) ? c : 0;
+                    l.Props["ObjectCount"] = n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    l.Props["OnDrawing"] = n > 0 ? "true" : "false";
+                }
                 foreach (var g in m.Elements.Where(e => e.Kind == "TitleBlock").GroupBy(e => e.Get("Container") ?? ""))
                 {
                     // A layout can hold other blocks with attributes (north arrow, key plan): the title block has the drawing number.
@@ -71,6 +78,39 @@ namespace BimChecker.Civil3D
                 tr.Commit();
             }
             finally { HostApplicationServices.WorkingDatabase = before; }
+        }
+
+        /// <summary>
+        /// How many elements of the drawing are on each layer (by layer id): model space, layouts, and the parts of the
+        /// blocks inserted there. Unused block definitions and the content of xrefs do not count.
+        /// </summary>
+        private static Dictionary<string, int> LayersOnDrawing(Database db, Transaction tr)
+        {
+            var counts = new Dictionary<string, int>();
+            var done = new HashSet<ObjectId>();
+            var todo = new Stack<ObjectId>();
+            var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            foreach (ObjectId id in bt) if (((BlockTableRecord)tr.GetObject(id, OpenMode.ForRead)).IsLayout) todo.Push(id);
+            void Count(Entity e) { var k = Civil3DModelHost.Id(e.LayerId); counts[k] = counts.TryGetValue(k, out var n) ? n + 1 : 1; }
+            while (todo.Count > 0)
+            {
+                var at = todo.Pop();
+                if (!done.Add(at)) continue;
+                var space = (BlockTableRecord)tr.GetObject(at, OpenMode.ForRead);
+                if (space.IsFromExternalReference) continue;
+                foreach (ObjectId id in space)
+                {
+                    if (tr.GetObject(id, OpenMode.ForRead, false, true) is not Entity e || !e.Visible) continue;
+                    // The definition of an attribute is not drawn; the attributes of the inserted block are.
+                    if (e is AttributeDefinition d && !d.Constant && !space.IsLayout) continue;
+                    Count(e);
+                    if (e is not BlockReference br) continue;
+                    todo.Push(br.BlockTableRecord);
+                    foreach (ObjectId aid in br.AttributeCollection)
+                        if (tr.GetObject(aid, OpenMode.ForRead) is AttributeReference a && a.Visible && !a.Invisible) Count(a);
+                }
+            }
+            return counts;
         }
 
         private static bool IsTitleBlock(SnapshotElement e)

@@ -112,4 +112,6 @@ No Uniclass and no 3D checks. Agreed with Ghazaly 2026-12-22:
 - Scale, xrefs, plot stamp and a stage with the right control point in other words are "to check", not wrong.
 - Left out on purpose: PDF older than the DWG, status / dates against the revision row, duplicate or missing sheet
   numbers, model objects in a drawing DWG.
+- Test version 9.4: hidden title block fields are not read (the JCB template has a hidden revision row 5 with "XX"), XX / XXX /
+  DD/MM/YYYY count as not filled in, no plain text instead of an attribute, and only layers of elements on the drawing.
 - One comment per drawing to copy into ACC, written by code (no AI) and edited by the reviewer.

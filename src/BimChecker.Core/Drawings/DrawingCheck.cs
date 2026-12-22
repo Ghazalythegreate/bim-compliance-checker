@@ -359,13 +359,13 @@ public sealed class DrawingCheck
         if (_layers is not { Rules.Count: > 0 } || file.Error is not null) return;
         var m = Snapshot(file);
         m.Collection("kinds.Layer");
-        m.Elements.AddRange(file.Layers);
+        m.Elements.AddRange(file.Layers.Where(l => l.Get("OnDrawing") != "false")); // unused layers left in the file say nothing about the drawing
         foreach (var x in new CheckRunner(_layers, _profile, new CheckOptions()).Run(m).Results)
         {
             if (x.Status == ResultStatus.NotChecked) { r.Notes.Add($"Layers: {x.Message}"); continue; }
             var wrong = x.Findings.Where(f => !f.ForReview).ToList();
             var toLog = x.Findings.Where(f => f.ForReview).ToList();
-            if (wrong.Count > 0) r.Findings.Add(new DrawingFinding { Topic = DrawingTopic.Layers, Source = "DWG", Label = "layers", RuleId = x.Rule.Id, Items = wrong.Select(f => f.Found ?? "").ToList(), Problem = $"{wrong.Count} layer(s) do not follow the layer naming guide: {string.Join(", ", wrong.Select(f => f.Found))}." });
+            if (wrong.Count > 0) r.Findings.Add(new DrawingFinding { Topic = DrawingTopic.Layers, Source = "DWG", Label = "layers", RuleId = x.Rule.Id, Items = wrong.Select(f => f.Found ?? "").ToList(), Problem = $"{wrong.Count} layer(s) with elements on them do not follow the layer naming guide: {string.Join(", ", wrong.Select(f => f.Found))}." });
             if (toLog.Count > 0) r.Findings.Add(new DrawingFinding { Topic = DrawingTopic.Layers, Source = "DWG", Label = "layers to log", RuleId = x.Rule.Id, ForReview = true, Items = toLog.Select(f => f.Found ?? "").ToList(), Problem = $"{toLog.Count} layer(s) follow the structure but are not in the layer guide yet: {string.Join(", ", toLog.Select(f => f.Found))}." });
         }
     }

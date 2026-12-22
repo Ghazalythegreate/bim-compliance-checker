@@ -54,9 +54,13 @@ public static class RevisionTable
         }).ToList();
     }
 
+    /// <summary>A template's text for "to be filled in": XX, XXX, DD/MM/YYYY.</summary>
+    public static bool IsPlaceholder(string? value) =>
+        value is not null && Regex.IsMatch(value, @"^\s*(X{2,}|D{1,2}\s*[/.\-]\s*M{1,3}\s*[/.\-]\s*Y{2,4})\s*$", RegexOptions.IgnoreCase);
+
     /// <summary>The filled-in row with the highest revision code, or null when every row is empty.</summary>
     public static Row? Latest(List<Row> rows) =>
-        rows.Where(r => r.Rev.Length > 0).OrderBy(r => r.Rev.Length).ThenBy(r => r.Rev.ToUpperInvariant(), StringComparer.Ordinal).ThenBy(r => r.Number).LastOrDefault();
+        rows.Where(r => r.Rev.Length > 0 && !IsPlaceholder(r.Rev)).OrderBy(r => r.Rev.Length).ThenBy(r => r.Rev.ToUpperInvariant(), StringComparer.Ordinal).ThenBy(r => r.Number).LastOrDefault();
 
     /// <summary>
     /// The fields plus the derived "RevisionTable.LatestRev" (empty when the table has no filled row) and

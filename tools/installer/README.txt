@@ -1,4 +1,4 @@
-BIM COMPLIANCE CHECKER - TEST VERSION 9.3 (work PC add-ins)
+BIM COMPLIANCE CHECKER - TEST VERSION 9.4 (work PC add-ins)
 =========================================================
 
 What it does
@@ -53,7 +53,7 @@ Use in Civil 3D 2024 / 2025 / 2026
      open a tab directly: BIMCHECKSPLASH, BIMCHECKTITLE, BIMCHECKMODEL,
      BIMCHECKGRAPHICAL, BIMCHECKNONGRAPHICAL.
 
-Drawing check: DWG and PDF (Civil 3D, new in test version 9.3)
+Drawing check: DWG and PDF (test version 9.4)
   Type BIMCHECKDRAWINGS, or open the "Drawings (DWG + PDF)" tab.
   1. Browse to the folder with the DWGs and PDFs, and pick the MIDP export.
   2. Press "Check drawings". The DWGs are read without opening them on
@@ -62,7 +62,10 @@ Drawing check: DWG and PDF (Civil 3D, new in test version 9.3)
      ACC. Edit the comment if you like, press "Copy comment", paste it in
      ACC. "Save results..." saves all comments (.txt) or the findings (.json).
   Checked on every drawing: the title block against its MIDP row, on the DWG
-  and on the PDF, and the layers of the DWG. No Uniclass, no 3D checks.
+  and on the PDF, and the layers of the elements on the DWG. No model checks.
+  New in 9.4: hidden title block fields and template placeholders (XX, XXX,
+  DD/MM/YYYY) are ignored or listed as not filled in, only real attribute
+  values are read, and layers with nothing on them are left out.
   Extra checks, each with its own tick box: DWG and PDF both there with the
   same values; file name against the MIDP number; scale against the main
   viewport; missing xrefs; plot stamp path; drawings missing from the MIDP

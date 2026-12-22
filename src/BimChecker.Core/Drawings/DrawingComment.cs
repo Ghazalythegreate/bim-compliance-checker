@@ -90,7 +90,7 @@ public static class DrawingComment
         var row = Take(DrawingTopic.RevisionRow).Select(f => f.Label).Distinct().ToList();
         if (row.Count > 0) list.Add($"In the revision table the latest row has no {And(row, "or")}, please fill {(row.Count == 1 ? "it" : "them")} in.");
         var sign = Take(DrawingTopic.SignOff).Select(f => f.Label).Distinct().ToList();
-        if (sign.Count > 0) list.Add(w.Pick($"{Capital(And(sign))} {(sign.Count == 1 ? "is" : "are")} still empty in the title block.", $"Please fill in {And(sign)} in the title block."));
+        if (sign.Count > 0) list.Add(w.Pick($"{Capital(And(sign))} {(sign.Count == 1 ? "is" : "are")} not filled in yet in the title block.", $"Please fill in {And(sign)} in the title block."));
 
         foreach (var f in Take(DrawingTopic.Scale))
             list.Add(Empty(f) ? "The scale is empty, please add it (or AS SHOWN / NTS)." : $"The scale is written as {V(f.Found)}, please use the normal format (1:500, AS SHOWN or NTS).");

@@ -161,7 +161,7 @@ namespace BimChecker.Civil3D
                 e.Props["Color"] = l.Color.ColorNameForDisplay;
                 m.Elements.Add(e);
             }
-            CountLayerUse(m, tr);
+            if (_side is null) CountLayerUse(m, tr); // the drawing check counts what is on the drawing itself (Civil3DDrawings)
             var layouts = m.Collection("layouts");
             var dict = (DBDictionary)tr.GetObject(db.LayoutDictionaryId, OpenMode.ForRead);
             foreach (DBDictionaryEntry entry in dict)
@@ -212,7 +212,7 @@ namespace BimChecker.Civil3D
                 }
             }
             catch (System.Exception ex) { m.ReadNotes.Add("Layer use: " + ex.Message); }
-            if (_side is null) ReadPurgeable(m, tr);
+            ReadPurgeable(m, tr);
         }
 
         /// <summary>
@@ -279,7 +279,7 @@ namespace BimChecker.Civil3D
                         continue;
                     }
                     var br = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
-                    if (br.AttributeCollection.Count == 0) continue;
+                    if (br.AttributeCollection.Count == 0 || !br.Visible || LayerHidden(br.LayerId, tr, frozenOnly: true)) continue;
                     // Plain texts drawn inside the block (labels and fixed values such as "C3D VERSION" "2024").
                     try
                     {
@@ -298,6 +298,8 @@ namespace BimChecker.Civil3D
                     foreach (ObjectId aid in br.AttributeCollection)
                     {
                         if (tr.GetObject(aid, OpenMode.ForRead) is not AttributeReference a || string.IsNullOrEmpty(a.Tag)) continue;
+                        // Not seen on the sheet, so not part of it: the template keeps a hidden revision row with "XX" in it.
+                        if (a.Invisible || !a.Visible || LayerHidden(a.LayerId, tr, frozenOnly: false)) continue;
                         var text = a.IsMTextAttribute ? a.MTextAttribute.Text : a.TextString;
                         // Multi-line attributes keep their line breaks (title lines are checked for length).
                         e.Props[a.Tag] = (text ?? "").Replace("\r", "").Trim();
@@ -312,12 +314,17 @@ namespace BimChecker.Civil3D
                 }
                 // Values written as plain text, not attributes, go on the layout's largest block (the splash screen
                 // or title block itself), unless an attribute of the same name is already there.
-                if (onLayout.Count == 0 || texts.Count == 0) continue;
+                // The drawing check takes real attribute values only.
+                if (_side is not null || onLayout.Count == 0 || texts.Count == 0) continue;
                 var main = onLayout.OrderByDescending(x => x.Area).First().E;
                 foreach (var kv in LooseText.Fields(texts, main.Props.Keys.ToList()))
                     if (!main.Props.ContainsKey(kv.Key)) main.Props[kv.Key] = kv.Value;
             }
         }
+
+        /// <summary>The layer is frozen, or (unless <paramref name="frozenOnly"/>) switched off. An insert on a layer that is only off still shows its parts on other layers.</summary>
+        private static bool LayerHidden(ObjectId layer, Transaction tr, bool frozenOnly) =>
+            tr.GetObject(layer, OpenMode.ForRead) is LayerTableRecord l && (l.IsFrozen || (!frozenOnly && l.IsOff));
 
         /// <summary>A plain text or MText (not an attribute definition) as a <see cref="TextItem"/>, moved by <paramref name="to"/>.</summary>
         private static TextItem? TextOf(Autodesk.AutoCAD.DatabaseServices.DBObject obj, Matrix3d to)

@@ -689,7 +689,7 @@ public sealed class CheckRunner
                     var hits = FindFields(fields, aliases);
                     if (hits.Count == 0) { notFound.Add(Short(p!)); continue; }
                     found++;
-                    empty.AddRange(hits.Where(h => string.IsNullOrWhiteSpace(h.Value)).Select(h => (h.Key, aliases)));
+                    empty.AddRange(hits.Where(h => string.IsNullOrWhiteSpace(h.Value) || RevisionTable.IsPlaceholder(h.Value)).Select(h => (h.Key, aliases)));
                 }
                 if (empty.Count == 0) continue;
                 fails++;
@@ -702,6 +702,11 @@ public sealed class CheckRunner
                     f.Problem = field.StartsWith(RevisionTable.LatestRowPrefix, StringComparison.Ordinal)
                         ? $"{tag} (latest revision row) is not filled in." : $"{tag} is not filled in.";
                     f.Found = "";
+                    if (fields.TryGetValue(field, out var text) && !string.IsNullOrWhiteSpace(text))
+                    {
+                        f.Found = text!.Trim();
+                        f.Problem = f.Problem.Replace("is not filled in.", $"still has the template's '{f.Found}': not filled in.");
+                    }
                     f.FixProperty = tag;
                     f.Box = BoxFor(e, field, sources, aliases);
                     r.Findings.Add(f);

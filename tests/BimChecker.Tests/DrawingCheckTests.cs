@@ -195,6 +195,38 @@ public class DrawingCheckTests
     }
 
     [Fact]
+    public void Template_placeholders_are_never_a_revision_and_count_as_not_filled_in()
+    {
+        // The template's spare row, should it ever be visible: AA stays the latest revision.
+        var row = new Dictionary<string, string> { ["REV5"] = "XX", ["DAY5"] = "DD/MM/YYYY", ["DESCR5"] = "ISSUED FOR REVIEW", ["DWR5"] = "XXX", ["CHK5"] = "XXX", ["APP5"] = "XXX" };
+        foreach (var i in new[] { 1, 2, 3, 4 }) foreach (var c in new[] { "REV", "DAY", "DESCR", "DWR", "CHK", "APP" }) row[c + i] = "";
+        Assert.Empty(One(Run(Midp(), ["pairs"], File(No, false, row))).Findings);
+
+        // A blank cell in the real AA row is no longer hidden by it, and a visible XXX is not a name.
+        row["CHK0"] = ""; row["DRAWN"] = "XXX";
+        var d = One(Run(Midp(), ["pairs"], File(No, false, row)));
+        Assert.Equal(new[] { (DrawingTopic.RevisionRow, "checked by"), (DrawingTopic.SignOff, "drawn by name") }, d.Findings.Select(f => (f.Topic, f.Label)));
+        Assert.DoesNotContain("XX", d.Comment);
+    }
+
+    [Fact]
+    public void Only_layers_with_elements_on_the_drawing_count()
+    {
+        var dwg = File(No, false, more: f =>
+        {
+            foreach (var (n, on) in new[] { ("0", "true"), ("BAD_USED", "true"), ("BAD_UNUSED", "false"), ("C-ROAD-MASS-VIEW-GRID-MAJR", "false") })
+            {
+                var e = new SnapshotElement { Id = n, Kind = "Layer", Name = n };
+                e.Props["OnDrawing"] = on;
+                f.Layers.Add(e);
+            }
+        });
+        var d = One(Run(Midp(), ["pairs"], dwg));
+        Assert.Equal(new[] { "BAD_USED" }, d.Findings.Single().Items);
+        Assert.DoesNotContain("Civil", d.Comment + d.Findings.Single().Problem);
+    }
+
+    [Fact]
     public void Xrefs_are_looked_for_by_path_and_in_the_drawing_folder()
     {
         var dir = Fixtures.TempDir();
