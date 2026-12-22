@@ -260,7 +260,8 @@
         },
         "property": "$profile.titleBlock.fields.projectStage",
         "expected": "{Current Design Stage Name}",
-        "registerKey": "$profile.titleBlock.fields.drawingNumber"
+        "registerKey": "$profile.titleBlock.fields.drawingNumber",
+        "compare": "stage"
       },
       "fix": {
         "type": "set_property",
@@ -268,7 +269,7 @@
         "instruction": "Use the MIDP current design stage name, e.g. DETAIL DESIGN CONTROL POINT 2.",
         "snapshot": true
       },
-      "rationale": "MIDP column Current Design Stage Name.",
+      "rationale": "MIDP column Current Design Stage Name. The same control point in other words (DETAILED / DETAIL DESIGN) is listed to check, not failed.",
       "reviewerNote": "Agreed by Ghazaly 2026-12-21 (separate Check title blocks tool, test version 9)."
     },
     {

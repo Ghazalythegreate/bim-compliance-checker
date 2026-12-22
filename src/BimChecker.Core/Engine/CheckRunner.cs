@@ -16,6 +16,8 @@ public sealed class CheckOptions
     public int MaxFindingsPerRule { get; set; } = 500;
     /// <summary>The project's deliverables register (MIDP export), for field_match rules. Null = not loaded.</summary>
     public DocumentRegister? Register { get; set; }
+    /// <summary>The register row to compare every title block with (drawing check: the row of the file's own number). Null = found per title block.</summary>
+    public Dictionary<string, string>? RegisterRow { get; set; }
 }
 
 /// <summary>
@@ -751,7 +753,7 @@ public sealed class CheckRunner
         var folderPath = compare == "folder" ? FolderOf(model.FilePath!) : "";
         var folder = DocumentRegister.Normal(folderPath);
 
-        int failCount = 0, checkedCount = 0, reviewCount = 0;
+        int failCount = 0, checkedCount = 0, reviewCount = 0, wordingCount = 0;
         string lastField = "", lastValue = "";
         foreach (var e in targets)
         {
@@ -770,7 +772,7 @@ public sealed class CheckRunner
             if (perTarget)
             {
                 var key = FindFields(fields, Names(c.RegisterKey!)).Select(h => h.Value?.Trim()).FirstOrDefault(v => !string.IsNullOrEmpty(v));
-                var rowHere = key is null ? null : _options.Register!.Find(key);
+                var rowHere = _options.RegisterRow ?? (key is null ? null : _options.Register!.Find(key));
                 rowHere ??= _options.Register!.Find(model.FileName);
                 if (rowHere is null)
                 {
@@ -814,6 +816,19 @@ public sealed class CheckRunner
                         }
                     }
                 }
+                else if (compare == "stage" && !SameField(value, expectedHere) && SameStage(value, expectedHere))
+                {
+                    // "DETAILED DESIGN CONTROL POINT 3" for "DETAIL DESIGN CONTROL POINT 3": the right stage in other words.
+                    wordingCount++;
+                    if (r.Findings.Count < _options.MaxFindingsPerRule)
+                    {
+                        var rf = NewFinding(e, rule);
+                        rf.Found = value; rf.FixProperty = field; rf.ForReview = true; rf.Suggested = expectedHere;
+                        rf.Problem = $"{field} is '{Show(value)}'; {Source(c.Expected!)} writes the same stage as '{expectedHere}'.";
+                        rf.Box = BoxFor(e, field, sources, names);
+                        r.Findings.Add(rf);
+                    }
+                }
                 else if (compare == "lines" ? !SameLines(value, expectedHere) : !SameField(value, expectedHere))
                     problems.Add(value == "" ? $"{field} is empty; {Source(c.Expected!)} gives '{expectedHere}'." : $"{field} is '{Show(value)}'; {Source(c.Expected!)} gives '{expectedHere}'.");
             }
@@ -851,6 +866,11 @@ public sealed class CheckRunner
             var note = compare == "folder" ? $"{reviewCount} to check by eye: the model's folder does not name its package."
                                            : $"{reviewCount} to check by eye: the expected value could not be worked out.";
             if (failCount == 0) Set(r, ResultStatus.Review, note); else r.Message += " Also " + char.ToLowerInvariant(note[0]) + note.Substring(1);
+        }
+        else if (wordingCount > 0)
+        {
+            var note = $"{wordingCount} with the right control point but other wording than the {reg}.";
+            if (failCount == 0) Set(r, ResultStatus.Review, note); else r.Message += " Also " + note;
         }
         else if (r.Status == ResultStatus.Pass && checkedCount == 1)
             r.Message = compare == "folder" ? $"The model's folder names its package ({Show(lastValue)})." : $"{lastField} is '{Show(lastValue)}', as expected.";
@@ -897,6 +917,13 @@ public sealed class CheckRunner
         // The label: "PKG." / "PACKAGE NO:" (any text ending in "." or ":") or a short code joined by "_" ("PKG_").
         var label = v.Substring(0, v.Length - e.Length);
         return label[label.Length - 1] is '.' or ':' || Regex.IsMatch(label, "^[A-Z]{2,8}_$");
+    }
+
+    /// <summary>Both texts name the same control point ("CONTROL POINT 3", "DCP3").</summary>
+    public static bool SameStage(string a, string b)
+    {
+        static string? N(string s) => Regex.Match(DocumentRegister.Normal(s), @"(?:CONTROLPOINT|DCP|CP)0*(\d+)") is { Success: true } m ? m.Groups[1].Value : null;
+        return N(a) is { } n && n == N(b);
     }
 
     /// <summary>
@@ -976,10 +1003,10 @@ public sealed class CheckRunner
         return text;
     }
 
-    private static string FieldKey(string s) => new string(s.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
+    internal static string FieldKey(string s) => new string(s.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
 
     /// <summary>The element's fields whose names match one of the names (case, spaces and punctuation ignored), in the order of the names.</summary>
-    private static List<KeyValuePair<string, string?>> FindFields(IReadOnlyDictionary<string, string?> fields, List<string> names)
+    internal static List<KeyValuePair<string, string?>> FindFields(IReadOnlyDictionary<string, string?> fields, List<string> names)
     {
         var result = new List<KeyValuePair<string, string?>>();
         foreach (var n in names)

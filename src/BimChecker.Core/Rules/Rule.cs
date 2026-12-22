@@ -135,6 +135,7 @@ public sealed record CheckSpec
     public string? RegisterKey { get; init; }
     /// <summary>
     /// field_match only: how the field is compared with Expected. "equal" (default: same text, case and spaces ignored);
+    /// "stage" (as "equal", but the same control point in other words is listed for review, not failed);
     /// "lines" (as "equal", but "_" and line breaks are ignored: a title split over lines at the register's "_");
     /// "folder" (the expected value must appear in the model file's folder path; a miss is listed for review).
     /// </summary>

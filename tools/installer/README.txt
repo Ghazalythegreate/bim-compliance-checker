@@ -1,4 +1,4 @@
-BIM COMPLIANCE CHECKER - TEST VERSION 9.2 (work PC add-ins)
+BIM COMPLIANCE CHECKER - TEST VERSION 9.3 (work PC add-ins)
 =========================================================
 
 What it does
@@ -53,7 +53,24 @@ Use in Civil 3D 2024 / 2025 / 2026
      open a tab directly: BIMCHECKSPLASH, BIMCHECKTITLE, BIMCHECKMODEL,
      BIMCHECKGRAPHICAL, BIMCHECKNONGRAPHICAL.
 
-Collect reference model (Civil 3D, new in test version 9.2)
+Drawing check: DWG and PDF (Civil 3D, new in test version 9.3)
+  Type BIMCHECKDRAWINGS, or open the "Drawings (DWG + PDF)" tab.
+  1. Browse to the folder with the DWGs and PDFs, and pick the MIDP export.
+  2. Press "Check drawings". The DWGs are read without opening them on
+     screen, and no file is changed.
+  3. Pick a drawing in the list to see what was found and the comment for
+     ACC. Edit the comment if you like, press "Copy comment", paste it in
+     ACC. "Save results..." saves all comments (.txt) or the findings (.json).
+  Checked on every drawing: the title block against its MIDP row, on the DWG
+  and on the PDF, and the layers of the DWG. No Uniclass, no 3D checks.
+  Extra checks, each with its own tick box: DWG and PDF both there with the
+  same values; file name against the MIDP number; scale against the main
+  viewport; missing xrefs; plot stamp path; drawings missing from the MIDP
+  or from the folder (same packages as the drawings in the folder).
+  Scale, xrefs, plot stamp and other stage wording are "to check", not wrong.
+  A PDF that is a scan, or has another title block, is listed as not read.
+
+Collect reference model (Civil 3D, from test version 9.2)
   Type BIMCOLLECT, or press "Collect reference model..." on the Summary tab.
   It reads the drawing's geometry and saves ONE file (a .zip) to send, so
   the graphical check can learn what good networks of each type look like:

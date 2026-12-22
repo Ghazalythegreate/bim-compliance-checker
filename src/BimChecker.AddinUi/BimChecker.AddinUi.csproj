@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\BimChecker.Core\BimChecker.Core.csproj" />
+    <ProjectReference Include="..\BimChecker.Pdf\BimChecker.Pdf.csproj" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net48'">

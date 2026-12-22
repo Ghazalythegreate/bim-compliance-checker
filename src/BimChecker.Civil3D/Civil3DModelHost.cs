@@ -20,10 +20,12 @@ namespace BimChecker.Civil3D
     /// Reads a Civil 3D drawing into a <see cref="ModelSnapshot"/>, including the pipe network geometry checks. Read-only.
     /// Ids are AutoCAD handles (hex).
     /// </summary>
-    public sealed class Civil3DModelHost : IModelHost, IReferenceCollector
+    public sealed class Civil3DModelHost : IModelHost, IReferenceCollector, IDrawingReader
     {
         private readonly AcDocument _doc;
-        private Database Db => _doc.Database;
+        /// <summary>A drawing read from its file without opening it (drawing check); null: the open drawing.</summary>
+        private readonly Database? _side;
+        private Database Db => _side ?? _doc.Database;
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
 #if C3D2024
@@ -35,6 +37,12 @@ namespace BimChecker.Civil3D
 #endif
 
         public Civil3DModelHost(AcDocument doc) { _doc = doc; }
+
+        /// <summary>For the drawing check: only the layer and title block readers below may be used on it.</summary>
+        internal Civil3DModelHost(Database side) { _side = side; _doc = null!; }
+
+        /// <summary>Reads a DWG for the drawing check without opening it on screen.</summary>
+        public BimChecker.Core.Drawings.DrawingFile ReadDwg(string path) => Civil3DDrawings.Read(path);
 
         public string ProductName => "Civil 3D " + Version;
         public string Platform => "civil3D";
@@ -138,7 +146,7 @@ namespace BimChecker.Civil3D
             d["Insunits"] = Db.Insunits.ToString();
         }
 
-        private void ReadLayersAndLayouts(ModelSnapshot m, Transaction tr)
+        internal void ReadLayersAndLayouts(ModelSnapshot m, Transaction tr)
         {
             var db = Db;
             m.Collection("kinds.Layer");
@@ -204,7 +212,7 @@ namespace BimChecker.Civil3D
                 }
             }
             catch (System.Exception ex) { m.ReadNotes.Add("Layer use: " + ex.Message); }
-            ReadPurgeable(m, tr);
+            if (_side is null) ReadPurgeable(m, tr);
         }
 
         /// <summary>
@@ -249,10 +257,10 @@ namespace BimChecker.Civil3D
         /// with every attribute as a field (tag → text). "Container" is the layout name, so rules can pick the splash screen layout.
         /// Also records the layout open now (CurrentLayout).
         /// </summary>
-        private void ReadTitleBlocks(ModelSnapshot m, Transaction tr)
+        internal void ReadTitleBlocks(ModelSnapshot m, Transaction tr)
         {
             m.Collection("kinds.TitleBlock");
-            try { m.Document["CurrentLayout"] = LayoutManager.Current.CurrentLayout; }
+            try { if (_side is null) m.Document["CurrentLayout"] = LayoutManager.Current.CurrentLayout; }
             catch (System.Exception ex) { m.ReadNotes.Add("Current layout: " + ex.Message); }
 
             var dict = (DBDictionary)tr.GetObject(Db.LayoutDictionaryId, OpenMode.ForRead);

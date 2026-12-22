@@ -4929,6 +4929,191 @@
       "approvedDate": [
         "APRV_DT"
       ]
+    },
+    "pdf": {
+      "note": "Where the A1 title block boxes are on the printed sheet: x and y as fractions of the page from its top-left corner (y = base line of the text). labels line the boxes up with each page. Measured on P2426-ZIA-EUT-DG-49100 (2026-12-22).",
+      "labels": {
+        "DESCRIPTION": [
+          0.5221,
+          0.8895
+        ],
+        "DRAWN": [
+          0.6265,
+          0.8901
+        ],
+        "DRAWING TITLE": [
+          0.8638,
+          0.8901
+        ],
+        "CHECKED": [
+          0.6266,
+          0.9197
+        ],
+        "SHEET No": [
+          0.8639,
+          0.9248
+        ],
+        "SCALE": [
+          0.9041,
+          0.9248
+        ],
+        "ORIGINAL SIZE": [
+          0.9476,
+          0.9248
+        ],
+        "PROJECT STAGE": [
+          0.8638,
+          0.9422
+        ],
+        "DOCUMENT STATUS": [
+          0.9322,
+          0.9422
+        ],
+        "APPROVED": [
+          0.6268,
+          0.95
+        ],
+        "DRAWING No": [
+          0.8638,
+          0.9614
+        ],
+        "REVISION": [
+          0.9475,
+          0.9613
+        ],
+        "PACKAGE No": [
+          0.8638,
+          0.9893
+        ]
+      },
+      "boxes": {
+        "SH_TITLE*": [
+          0.862,
+          0.892,
+          0.981,
+          0.9195
+        ],
+        "SHEETNUMBER": [
+          0.862,
+          0.927,
+          0.9025,
+          0.936
+        ],
+        "DRAWINGSCALE": [
+          0.9025,
+          0.927,
+          0.9455,
+          0.936
+        ],
+        "CUSTOM1": [
+          0.9455,
+          0.927,
+          0.981,
+          0.936
+        ],
+        "PURPOSEOFISSUE": [
+          0.862,
+          0.9445,
+          0.9303,
+          0.9565
+        ],
+        "SH_SUITABILITY": [
+          0.9303,
+          0.9445,
+          0.981,
+          0.9565
+        ],
+        "DRAWINGNUMBER": [
+          0.862,
+          0.9635,
+          0.9455,
+          0.9735
+        ],
+        "NR1": [
+          0.9455,
+          0.9635,
+          0.981,
+          0.9735
+        ],
+        "PACKAGENUMBER": [
+          0.862,
+          0.985,
+          0.985,
+          0.994
+        ],
+        "DRAWN": [
+          0.625,
+          0.892,
+          0.684,
+          0.9065
+        ],
+        "DRN_DT": [
+          0.625,
+          0.9065,
+          0.684,
+          0.914
+        ],
+        "CHECKED": [
+          0.625,
+          0.922,
+          0.684,
+          0.9365
+        ],
+        "CHK_DT": [
+          0.625,
+          0.9365,
+          0.684,
+          0.944
+        ],
+        "APPROVED": [
+          0.625,
+          0.952,
+          0.684,
+          0.9665
+        ],
+        "APRV_DT": [
+          0.625,
+          0.9665,
+          0.684,
+          0.9735
+        ]
+      },
+      "strip": "^\\s*(PACKAGE\\s*No\\s*:?|DATE)\\s*",
+      "revisionTable": {
+        "top": 0.891,
+        "rowHeight": 0.00817,
+        "rows": 10,
+        "columns": {
+          "REV": [
+            0.4516,
+            0.4635
+          ],
+          "DAY": [
+            0.4635,
+            0.49
+          ],
+          "DESCR": [
+            0.49,
+            0.5797
+          ],
+          "DWR": [
+            0.5797,
+            0.5942
+          ],
+          "CHK": [
+            0.5942,
+            0.6098
+          ],
+          "APP": [
+            0.6098,
+            0.625
+          ]
+        }
+      }
     }
+  },
+  "drawings": {
+    "numberPattern": "P2426-[A-Z0-9]{3}-[A-Z]{3}-[A-Z]{2}-[0-9]{5,6}(?![0-9])",
+    "packageColumn": "WBS 3 - Package"
   }
 }

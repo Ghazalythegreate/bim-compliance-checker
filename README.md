@@ -136,6 +136,7 @@ The `*.proposals.json` files are the saved proposals, rebuilt by `tools/*.py`.
 src/BimChecker.Core       rule model, profile, validation (no dependencies; will load inside Revit / Civil 3D)
 src/BimChecker.Importer   Excel reader, Claude proposer, review workbook (stays outside the add-ins)
 src/BimChecker.Cli        bimcheck command line
+src/BimChecker.Pdf        reads title blocks from drawing PDFs (PdfPig, no AI, offline)
 src/BimChecker.AddinUi    checker window shared by both add-ins (WinForms, net48 + net8.0-windows)
 src/BimChecker.Revit      Revit 2024/2025/2026 add-in: reads the model, MEP connections, snapshots
 src/BimChecker.Civil3D    Civil 3D 2024/2025/2026 add-in: reads the drawing, networks, property sets, snapshots

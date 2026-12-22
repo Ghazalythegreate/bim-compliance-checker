@@ -60,6 +60,7 @@ foreach ($v in '2024', '2025', '2026') {
         <Command Local="BIMCHECKMODEL" Global="BIMCHECKMODEL" />
         <Command Local="BIMCHECKGRAPHICAL" Global="BIMCHECKGRAPHICAL" />
         <Command Local="BIMCHECKNONGRAPHICAL" Global="BIMCHECKNONGRAPHICAL" />
+        <Command Local="BIMCHECKDRAWINGS" Global="BIMCHECKDRAWINGS" />
         <Command Local="BIMCOLLECT" Global="BIMCOLLECT" />
       </Commands>
     </ComponentEntry>

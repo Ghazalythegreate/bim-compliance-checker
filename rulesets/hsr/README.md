@@ -98,3 +98,18 @@ Civil 3D opens one window (BIMCHECK) with a tab per check and a Summary tab; Rev
 | Non-graphical elements | `hsr-nongraphical.rules.json` | 1.3.1, 1.5.10, 1.6.2, 1.6.2-C3D, 1.8.7, 1.8.8 |
 
 File size (1.7.10): 500 MB for a discipline model, from the checklist item itself (the BEP and AIDP give no figure).
+
+## Drawing check, DWG and PDF (test version 9.3)
+
+Civil 3D command BIMCHECKDRAWINGS (tab "Drawings (DWG + PDF)"), or `bimcheck drawings <folder>` for PDFs only.
+It uses `hsr-titleblocks` on every sheet of a folder of DWGs and PDFs, and the layer rule 1.7.5 of `hsr-model` on the DWGs.
+No Uniclass and no 3D checks. Agreed with Ghazaly 2026-12-22:
+
+- Each drawing is compared with the MIDP row of its own file name (several sheets in one DWG: of each sheet's number).
+- PDF title blocks are read by box position: `titleBlock.pdf` in the profile, lined up by the printed labels.
+- Extra checks, each can be switched off: DWG / PDF pair with the same values, file name = MIDP number, scale against the
+  main viewport, missing xrefs, plot stamp path, drawings missing from the MIDP or from the folder (same package and type).
+- Scale, xrefs, plot stamp and a stage with the right control point in other words are "to check", not wrong.
+- Left out on purpose: PDF older than the DWG, status / dates against the revision row, duplicate or missing sheet
+  numbers, model objects in a drawing DWG.
+- One comment per drawing to copy into ACC, written by code (no AI) and edited by the reviewer.

@@ -1,0 +1,125 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Autodesk.AutoCAD.DatabaseServices;
+using BimChecker.AddinUi;
+using BimChecker.Core.Drawings;
+using BimChecker.Core.Engine;
+using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
+
+namespace BimChecker.Civil3D
+{
+    /// <summary>
+    /// Reads a drawing DWG for the drawing check without opening it on screen: title blocks on every layout, layers,
+    /// viewport scales and xrefs. The file is opened for reading only and never saved. No Civil 3D objects are read.
+    /// </summary>
+    internal static class Civil3DDrawings
+    {
+        public static DrawingFile Read(string path)
+        {
+            var file = new DrawingFile { Path = path };
+            try
+            {
+                using var db = new Database(false, true);
+                db.ReadDwgFile(path, FileOpenMode.OpenForReadAndAllShare, true, "");
+                db.CloseInput(true);
+                Read(db, file);
+            }
+            catch (System.Exception ex)
+            {
+                AddinSettings.Log($"Drawing check, {Path.GetFileName(path)}: {ex}");
+                // A drawing that is open here and locked can still be read where it is open.
+                try
+                {
+                    foreach (Autodesk.AutoCAD.ApplicationServices.Document doc in AcApp.DocumentManager)
+                    {
+                        if (!string.Equals(doc.Name, path, StringComparison.OrdinalIgnoreCase)) continue;
+                        file = new DrawingFile { Path = path };
+                        Read(doc.Database, file);
+                        return file;
+                    }
+                }
+                catch (System.Exception again) { AddinSettings.Log($"Drawing check, open drawing {Path.GetFileName(path)}: {again}"); }
+                file.Error = "The DWG could not be opened: " + ex.Message;
+            }
+            return file;
+        }
+
+        private static void Read(Database db, DrawingFile file)
+        {
+            var before = HostApplicationServices.WorkingDatabase;
+            try
+            {
+                // Text sizes and block positions are worked out in the working database.
+                HostApplicationServices.WorkingDatabase = db;
+                using var tr = db.TransactionManager.StartOpenCloseTransaction();
+                var m = new ModelSnapshot { Platform = "civil3D", FileName = file.Name, FilePath = file.Path };
+                var reader = new Civil3DModelHost(db);
+                reader.ReadLayersAndLayouts(m, tr);
+                reader.ReadTitleBlocks(m, tr);
+                file.Layers = m.Elements.Where(e => e.Kind == "Layer").ToList();
+                foreach (var g in m.Elements.Where(e => e.Kind == "TitleBlock").GroupBy(e => e.Get("Container") ?? ""))
+                {
+                    // A layout can hold other blocks with attributes (north arrow, key plan): the title block has the drawing number.
+                    var block = g.FirstOrDefault(IsTitleBlock);
+                    if (block is null || g.Key.IndexOf("SPLASH", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    file.Sheets.Add(new DrawingSheet { Name = g.Key, TitleBlock = block, Viewports = Viewports(db, tr, g.Key) });
+                }
+                try { file.Xrefs = Xrefs(db, tr, file.Path); }
+                catch (System.Exception ex) { AddinSettings.Log($"Drawing check, xrefs of {file.Name}: {ex.Message}"); }
+                tr.Commit();
+            }
+            finally { HostApplicationServices.WorkingDatabase = before; }
+        }
+
+        private static bool IsTitleBlock(SnapshotElement e)
+        {
+            string Key(string s) => new string(s.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
+            var tags = new HashSet<string>(e.Props.Keys.Select(Key));
+            return tags.Contains("DRAWINGNUMBER") || tags.Contains("DRAWINGNO") || tags.Contains("DWGNO");
+        }
+
+        private static List<DrawingViewport> Viewports(Database db, Transaction tr, string layoutName)
+        {
+            var list = new List<DrawingViewport>();
+            try
+            {
+                var dict = (DBDictionary)tr.GetObject(db.LayoutDictionaryId, OpenMode.ForRead);
+                if (!dict.Contains(layoutName)) return list;
+                var lay = (Layout)tr.GetObject(dict.GetAt(layoutName), OpenMode.ForRead);
+                var space = (BlockTableRecord)tr.GetObject(lay.BlockTableRecordId, OpenMode.ForRead);
+                var all = new List<Viewport>();
+                foreach (ObjectId id in space) if (tr.GetObject(id, OpenMode.ForRead) is Viewport v) all.Add(v);
+                // The first viewport of a layout is the paper itself. Layouts are drawn in millimetres.
+                double mm = db.Insunits switch
+                {
+                    UnitsValue.Millimeters => 1, UnitsValue.Centimeters => 10, UnitsValue.Feet => 304.8, UnitsValue.Inches => 25.4, _ => 1000,
+                };
+                foreach (var v in all.Skip(1))
+                {
+                    if (!v.On || v.PerspectiveOn || v.CustomScale <= 0) continue;
+                    // Drawings with the wrong units setting are common, so metres and millimetres are both accepted.
+                    var scales = new[] { mm, 1000.0, 1.0 }.Distinct().Select(f => f / v.CustomScale).ToList();
+                    list.Add(new DrawingViewport { Area = v.Width * v.Height, Scales = scales });
+                }
+            }
+            catch (System.Exception ex) { AddinSettings.Log($"Drawing check, viewports of {layoutName}: {ex.Message}"); }
+            return list;
+        }
+
+        /// <summary>Drawings attached to this one (an xref inside an xref is that drawing's own matter).</summary>
+        private static List<DrawingXref> Xrefs(Database db, Transaction tr, string path)
+        {
+            var list = new List<DrawingXref>();
+            var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            foreach (ObjectId id in bt)
+            {
+                var b = (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                if (!b.IsFromExternalReference || b.GetBlockReferenceIds(true, false).Count == 0) continue;
+                list.Add(new DrawingXref { Name = b.Name, SavedPath = b.PathName ?? "", Found = DrawingXref.Exists(path, b.PathName ?? "") });
+            }
+            return list;
+        }
+    }
+}

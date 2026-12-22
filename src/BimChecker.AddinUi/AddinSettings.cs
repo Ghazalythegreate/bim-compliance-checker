@@ -11,6 +11,10 @@ namespace BimChecker.AddinUi
         public string? ProfilePath { get; set; }
         /// <summary>The project's deliverables register (MIDP Excel export) last used.</summary>
         public string? RegisterPath { get; set; }
+        /// <summary>Drawing check: the last folder of DWGs and PDFs, and the extra checks switched off.</summary>
+        public string? DrawingsFolder { get; set; }
+        public bool DrawingsSubfolders { get; set; } = true;
+        public System.Collections.Generic.List<string>? DrawingChecksOff { get; set; }
         public bool IncludeProposed { get; set; } = true;
         public bool HidePassed { get; set; }
         public bool IncludeGeometry { get; set; } = true;

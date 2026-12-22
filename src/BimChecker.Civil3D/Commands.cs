@@ -22,7 +22,7 @@ namespace BimChecker.Civil3D
             DependencyResolver.Register(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? "");
             try
             {
-                AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nBIM compliance checker loaded. Type BIMCHECK to check this drawing (tabs: Splash screen, Title blocks, Model, Graphical, Non-graphical, Summary), or BIMCOLLECT to collect a reference model.\n");
+                AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nBIM compliance checker loaded. Type BIMCHECK to check this drawing (tabs: Splash screen, Title blocks, Model, Graphical, Non-graphical, Summary), BIMCHECKDRAWINGS to check a folder of DWGs and PDFs, or BIMCOLLECT to collect a reference model.\n");
             }
             catch (System.Exception) { }
         }
@@ -58,6 +58,10 @@ namespace BimChecker.Civil3D
         /// <summary>Opens the checker on the Non-graphical elements tab: Uniclass and LOI parameters.</summary>
         [CommandMethod("BIMCHECKNONGRAPHICAL", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public void BimCheckNonGraphical() => Open("nongraphical");
+
+        /// <summary>Opens the checker on the Drawings tab: a folder of DWGs and PDFs.</summary>
+        [CommandMethod("BIMCHECKDRAWINGS", CommandFlags.Modal | CommandFlags.Redraw)]
+        public void BimCheckDrawings() => Open("drawings");
 
         /// <summary>Collect reference model: saves the drawing's geometry and network types in one file, for learning. Read-only.</summary>
         [CommandMethod("BIMCOLLECT", CommandFlags.Modal | CommandFlags.Redraw)]

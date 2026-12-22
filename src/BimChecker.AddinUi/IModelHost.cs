@@ -42,6 +42,15 @@ namespace BimChecker.AddinUi
         BimChecker.Core.Reference.ReferenceModel CollectReference(Action<string> progress);
     }
 
+    /// <summary>
+    /// A host that can read DWG files from disk for the drawing check (Civil 3D), without opening them on screen.
+    /// Must never save or change a file. Called on the product's main thread.
+    /// </summary>
+    public interface IDrawingReader
+    {
+        BimChecker.Core.Drawings.DrawingFile ReadDwg(string path);
+    }
+
     /// <summary>The last check, kept while the product is open so reopening the window shows it again.</summary>
     public sealed class CheckSession
     {

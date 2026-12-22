@@ -27,6 +27,7 @@ try
         "standards" when args.Length >= 5 && args[1] == "name" => StandardsName(args[2], args[3], args[4..]),
         "coverage" when args.Length >= 2 => Coverage(args[1], Options(args[2..])),
         "check" when Positional(args[1..]).Count >= 2 => Check(Positional(args[1..])[0], Positional(args[1..])[1], Options(args[1..])),
+        "drawings" when args.Length >= 2 => Drawings(args[1], Options(args[2..])),
         "reference" when args.Length >= 2 => Reference(args[1], Options(args[2..])),
         _ => Usage(),
     };
@@ -35,6 +36,31 @@ catch (Exception ex) when (ex is IOException or InvalidDataException or System.T
 {
     Console.Error.WriteLine($"Error: {ex.Message}");
     return 1;
+}
+
+// Drawing check on PDFs (a file or a folder). DWGs need the Civil 3D add-in, which can read them.
+static int Drawings(string path, Dictionary<string, string> o)
+{
+    if (!o.TryGetValue("rules", out var rulesFolder) || !o.TryGetValue("profile", out var profilePath))
+    { Console.Error.WriteLine("drawings needs --rules <folder> and --profile <profile.json>."); return 1; }
+    var profile = ProjectProfile.Load(profilePath);
+    var titleBlocks = RuleSetLoader.FindTool(rulesFolder, "titleblocks") ?? throw new InvalidDataException("No title block rule set in " + rulesFolder);
+    var layers = RuleSetLoader.FindTool(rulesFolder, "model");
+    var register = o.TryGetValue("register", out var reg)
+        ? BimChecker.Core.Registers.DocumentRegister.Load(reg, profile.ResolveString("$profile.register.sheet"), profile.ResolveString("$profile.register.keyColumn")) : null;
+    var pdfs = File.Exists(path) ? [path] : Directory.GetFiles(path, "*.pdf", SearchOption.AllDirectories).OrderBy(f => f).ToArray();
+    var off = o.TryGetValue("off", out var x) ? x.Split(',') : [];
+    var check = new BimChecker.Core.Drawings.DrawingCheck(RuleSetLoader.Load(titleBlocks), layers is null ? null : RuleSetLoader.Load(layers), profile, register, off);
+    var report = check.Run(pdfs.Select(f => BimChecker.Pdf.PdfDrawingReader.Read(f, profile)).ToList(), path);
+    foreach (var d in report.Drawings)
+    {
+        Console.WriteLine($"\n{d.Number} [{d.Files}] {d.Status}: {d.Wrong} wrong, {d.ToCheck} to check");
+        foreach (var f in d.Findings) Console.WriteLine($"  {(f.ForReview ? "check" : "WRONG")} {f.Source,-11} {f.Problem}");
+        foreach (var n in d.Notes) Console.WriteLine($"  note  {n}");
+        Console.WriteLine("  --- comment ---\n" + d.Comment);
+    }
+    if (o.TryGetValue("out", out var json)) File.WriteAllText(json, report.ToJson());
+    return 0;
 }
 
 static int Read(string checklist)
@@ -404,6 +430,9 @@ static int Usage()
 
           bimcheck check <rules.json | rules folder --tool splash|titleblocks|model|graphical|nongraphical> <model-data.json> [--profile project-profile.json] [--json findings.json] [--geometry] [--out report.html] [--approved-only] [--register midp-export.xlsx] [--review <base name>]
               Run the checks on model data saved by the Revit / Civil 3D add-in ("Save model data").
+
+          bimcheck drawings <pdf | folder> --rules <rules folder> --profile <profile.json> [--register <MIDP.xlsx>] [--off pairs,scale...] [--out findings.json]
+              Check drawing PDFs: title block against the MIDP, with a comment per drawing to paste in ACC. (DWGs: Civil 3D add-in.)
 
           bimcheck reference <reference model.zip | reference.json> [--pictures <folder>]
               Show what a reference model (Civil 3D "Collect reference model") holds: networks, their types and why.

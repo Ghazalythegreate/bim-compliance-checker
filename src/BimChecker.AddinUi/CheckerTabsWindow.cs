@@ -19,7 +19,7 @@ namespace BimChecker.AddinUi
         public static readonly IReadOnlyList<(string Tool, string Tab, string About, string? Note)> Checks = new (string, string, string, string?)[]
         {
             ("splash", "Splash screen", "Models: the splash screen against the MIDP and the BEP.", null),
-            ("titleblocks", "Title blocks", "Drawings: every sheet's title block against its MIDP row.", null),
+            ("titleblocks", "Title blocks", "The open drawing: every sheet's title block against its MIDP row.", null),
             ("model", "Model", "Set-up and naming: file name, units, coordinates, purging, file size, layers, object names.", null),
             ("graphical", "Graphical elements", "Geometry: duplicates, pipe and structure connections, levels and slopes.",
                 "Coming once agreed: zero-level elements, 2D elements before export, xrefs and data references, and a reviewer-like geometry check."),
@@ -27,6 +27,7 @@ namespace BimChecker.AddinUi
         };
 
         private readonly TabControl _tabs = new TabControl { Dock = DockStyle.Fill, Padding = new Point(14, 5) };
+        private readonly DrawingsPanel? _drawingsTab;
         private readonly List<CheckerWindow> _windows = new List<CheckerWindow>();
         private readonly DataGridView _summary = new DataGridView
         {
@@ -89,6 +90,14 @@ namespace BimChecker.AddinUi
                 _windows.Add(window);
             }
 
+            if (host is IDrawingReader reader)
+            {
+                _drawingsTab = new DrawingsPanel(reader);
+                var page = new TabPage("Drawings (DWG + PDF)") { Tag = "drawings" };
+                page.Controls.Add(_drawingsTab);
+                _tabs.TabPages.Add(page);
+            }
+
             var bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(8) };
             bottom.Controls.Add(_close);
             bottom.Controls.Add(new Label
@@ -103,18 +112,18 @@ namespace BimChecker.AddinUi
             Controls.Add(bottom);
 
             FillSummary();
-            _tabs.SelectedIndex = startTool is null
+            _tabs.SelectedIndex = startTool == "drawings" && _drawingsTab is not null ? _tabs.TabPages.Count - 1 : startTool is null
                 ? (_windows.Any(w => w.Report is not null) ? 0 : 1)
                 : 1 + Math.Max(0, Checks.Select(c => c.Tool).ToList().FindIndex(t => string.Equals(t, startTool, StringComparison.OrdinalIgnoreCase)));
             _tabs.SelectedIndexChanged += (s, e) => { if (_tabs.SelectedIndex == 0) FillSummary(); };
-            FormClosing += (s, e) => { foreach (var w in _windows) w.SaveChoices(); };
+            FormClosing += (s, e) => { foreach (var w in _windows) w.SaveChoices(); _drawingsTab?.CloseDown(); };
         }
 
         private void BuildSummary(TabPage page)
         {
             var intro = new Label
             {
-                Text = "One tab per check. Run each tab on its own, or run them all here. Double-click a row to open its tab.",
+                Text = "One tab per check. Run each tab on its own, or run them all here. Double-click a row to open its tab. These check the open file; the Drawings tab checks a folder of DWGs and PDFs.",
                 AutoSize = true,
                 Padding = new Padding(0, 0, 0, 8),
             };
