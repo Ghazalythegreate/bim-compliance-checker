@@ -140,6 +140,7 @@ src/BimChecker.AddinUi    checker window shared by both add-ins (WinForms, net48
 src/BimChecker.Revit      Revit 2024/2025/2026 add-in: reads the model, MEP connections, snapshots
 src/BimChecker.Civil3D    Civil 3D 2024/2025/2026 add-in: reads the drawing, networks, property sets, snapshots
 tools/build-addins.sh     builds all six add-ins and the installer zip (tools/installer)
+tools/navisworks/build.sh  builds the Navisworks federated model reader (src/BimChecker.Navisworks) and its installer zip
 tests/BimChecker.Tests    xUnit tests with synthetic checklists
 rulesets/samples          model QA rule sets, review sheets, profiles
 rulesets/template-specs   template specifications (build + verify DWT/RTE)
