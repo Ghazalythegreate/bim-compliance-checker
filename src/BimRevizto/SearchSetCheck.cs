@@ -29,7 +29,7 @@ public static class SearchSetCheck
         if (before.State == "ERROR")
             warnings.Add("Revizto says its last object update finished with errors, so results may be inaccurate. Sync the project again and re-run.");
         else if (before.State != "SUCCESS")
-            throw new CheckStoppedException($"Revizto is still preparing the object data of this project ({before.Progress}%). Try again when it has finished.");
+            throw new CheckStoppedException(NotReady(before));
 
         // If the object data is hidden from us, every set would look empty.
         if (!await revizto.HasElements(project.Uuid, ct))
@@ -70,6 +70,21 @@ public static class SearchSetCheck
             RunAt = DateTime.Now,
             Sets = results.OrderBy(r => r.Result).ThenBy(r => r.Folder, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ToList(),
             Warnings = warnings,
+        };
+    }
+
+    /// <summary>Says whether to wait or to do something: Revizto only starts preparing the data when a project version is synced.</summary>
+    static string NotReady(PropertyStatus s)
+    {
+        var version = $"project version {s.Revision + 1}";
+        var details = $" (Revizto's answer: {(s.State.Length > 0 ? s.State : "no status")}, {s.Progress}%)";
+        var started = DateTimeOffset.TryParse(s.StartedAt, out var at) ? $", started {at.ToLocalTime():yyyy-MM-dd HH:mm}" : "";
+        return s.State switch
+        {
+            "UPDATING" => $"Revizto is preparing the object data of {version}: {s.Progress}% done{started}. Nothing to do but wait. Press the button again later to see if the percentage has moved.",
+            "INTERRUPTED_NEW_REVISION" => $"A newer project version was synced, so Revizto is starting the object data again. Wait a little and try again.{details}",
+            _ => $"Revizto has not started preparing the object data of {version}, so waiting may not help. Check that Project info > Extended API access > \"Enable API access to object properties\" is selected, "
+                + $"then sync a new version of the project from the Revizto app. Revizto starts the preparation when a version is synced.{details}",
         };
     }
 

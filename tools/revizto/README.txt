@@ -1,4 +1,4 @@
-REVIZTO SEARCH SET CHECK - TEST VERSION 1
+REVIZTO SEARCH SET CHECK - TEST VERSION 2
 =========================================
 
 Finds the search sets in a Revizto folder that collect no objects, and saves a
@@ -10,6 +10,8 @@ Before the first run (once, by a Revizto account owner or admin)
      Keep the client ID and client secret, then activate the app.
   2. For each project: Tools > My projects > open the project > Extended API
      access > Edit > select "Enable API access to object properties" > Apply.
+     Then sync a new version of the project from the Revizto app: Revizto
+     prepares the object data when a version is synced.
 
 Start
   Windows: unzip, then double-click "Start search set check.cmd".

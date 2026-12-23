@@ -13,7 +13,7 @@ public class ReviztoException(int code, string message) : Exception(message)
 
 public record Account(string Uuid, string Title, bool ApiAllowed);
 public record Project(string Uuid, string Title);
-public record PropertyStatus(string State, int Progress, int Revision, string? CompletedAt);
+public record PropertyStatus(string State, int Progress, int Revision, string? StartedAt);
 
 /// <summary>A search set or a search set folder, as Revizto lists them. ParentUuid is empty at the top level.</summary>
 public record SearchNode(string Uuid, string Title, string ParentUuid, bool IsFolder, bool Shared);
@@ -65,7 +65,7 @@ public class ReviztoClient(HttpClient http, string baseUrl, Func<string?, Cancel
     {
         var d = await Call(HttpMethod.Get, $"/v5/project/{Uri.EscapeDataString(project)}/object-properties/import-status", null, ct);
         return new PropertyStatus(Text(d, "objectTreeStatus"), d["objectTreeProgress"]?.GetValue<int>() ?? 0,
-            d["revision"]?.GetValue<int>() ?? 0, d["completedAt"]?.GetValue<string>());
+            d["revision"]?.GetValue<int>() ?? 0, d["startedAt"]?.GetValue<string>());
     }
 
     /// <summary>True when the project gives this user any model element at all.</summary>

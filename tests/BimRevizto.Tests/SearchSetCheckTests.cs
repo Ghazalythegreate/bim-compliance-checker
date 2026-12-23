@@ -32,7 +32,7 @@ class FakeRevizto : HttpMessageHandler
         if (ExpireFirstToken && req.Headers.Authorization!.Parameter == "old") return Reply(-206, null);
         var path = req.RequestUri!.PathAndQuery;
         if (path.Contains("import-status"))
-            return Reply(0, new JsonObject { ["objectTreeStatus"] = State, ["objectTreeProgress"] = 40, ["revision"] = _statusReads++ == 0 ? 4 : RevisionAfterFirstRead, ["completedAt"] = null });
+            return Reply(0, new JsonObject { ["objectTreeStatus"] = State, ["objectTreeProgress"] = 40, ["revision"] = _statusReads++ == 0 ? 4 : RevisionAfterFirstRead, ["startedAt"] = "2026-12-23T08:00:00+00:00", ["completedAt"] = null });
         if (path.Contains("/search-sets"))
         {
             bool second = path.Contains("cursor=Mg%3D%3D");
@@ -102,6 +102,13 @@ public class SearchSetCheckTests
     [Theory, InlineData("UPDATING"), InlineData("NOT_STARTED"), InlineData("INTERRUPTED_NEW_REVISION"), InlineData("")]
     public Task Stops_while_Revizto_is_still_preparing_the_objects(string state) =>
         Assert.ThrowsAsync<CheckStoppedException>(() => SearchSetCheck.Run(new FakeRevizto { State = state }.Client(), Project, null));
+
+    [Theory, InlineData("NOT_STARTED", "sync a new version"), InlineData("", "sync a new version"), InlineData("UPDATING", "40% done")]
+    public async Task Says_whether_to_wait_or_to_sync(string state, string expected)
+    {
+        var ex = await Assert.ThrowsAsync<CheckStoppedException>(() => SearchSetCheck.Run(new FakeRevizto { State = state }.Client(), Project, null));
+        Assert.Contains(expected, ex.Message);
+    }
 
     [Fact]
     public async Task Warns_when_the_project_is_synced_during_the_check()
