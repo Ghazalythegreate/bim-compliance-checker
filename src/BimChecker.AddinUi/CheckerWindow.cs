@@ -11,6 +11,7 @@ using BimChecker.Core.Registers;
 using BimChecker.Core.Review;
 using BimChecker.Core.Packages;
 using BimChecker.Core.Profiles;
+using BimChecker.Core.Reference;
 using BimChecker.Core.Rules;
 
 namespace BimChecker.AddinUi
@@ -44,7 +45,10 @@ namespace BimChecker.AddinUi
         private readonly Button _review = new Button { Text = "Review comments for ACC...", Width = 190, Height = 28 };
         private readonly Button _close = new Button { Text = "Close", Width = 90, Height = 28, DialogResult = DialogResult.Cancel };
 
+        private readonly PicturePanel _picture = new PicturePanel { Dock = DockStyle.Top, Visible = false };
+
         private CheckReport? _report;
+        private Justifications? _justifications;
 
         /// <summary>Element ids the user asked to see; the add-in selects and zooms to them after the window closes.</summary>
         public List<string> ShowRequest { get; } = new List<string>();
@@ -112,7 +116,13 @@ namespace BimChecker.AddinUi
             _saveData.Click += (s, e) => SaveModelData();
             _export.Click += (s, e) => ExportPackage();
             _review.Click += (s, e) => SaveReviewComments();
-            _findings.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) ShowSelected(); };
+            _findings.CellDoubleClick += (s, e) =>
+            {
+                if (e.RowIndex < 0) return;
+                if (e.ColumnIndex >= 0 && _findings.Columns[e.ColumnIndex].Name == "Justification") { if (!_findings.Rows[e.RowIndex].Cells[e.ColumnIndex].ReadOnly) _findings.BeginEdit(true); }
+                else ShowSelected();
+            };
+            _findings.CellEndEdit += (s, e) => KeepJustification(e.RowIndex);
             _findings.SelectionChanged += (s, e) => ShowDetail();
             FormClosing += (s, e) => RememberChoices();
 
@@ -120,6 +130,7 @@ namespace BimChecker.AddinUi
             if (session.Report is not null && string.Equals(session.ModelPath, host.ModelPath, StringComparison.OrdinalIgnoreCase))
             {
                 _report = session.Report;
+                LoadJustifications();
                 FillResults();
                 _status.Text = $"Last check: {_report.RunAt:HH:mm}. Press Run check to check again.";
             }
@@ -211,7 +222,16 @@ namespace BimChecker.AddinUi
             _findings.Columns.Add("Problem", "Problem");
             _findings.Columns.Add("Found", "Found");
             _findings.Columns.Add("Suggested", "Suggested fix");
+            _findings.Columns.Add("Level", "Level");
+            _findings.Columns.Add("Justification", "Justification");
             _findings.Columns.Add("Id", "Id");
+            // Only the justification of a minor finding can be typed in.
+            _findings.ReadOnly = false;
+            foreach (DataGridViewColumn c in _findings.Columns) c.ReadOnly = c.Name != "Justification";
+            _findings.Columns["Level"].Width = 100;
+            _findings.Columns["Level"].Visible = false;
+            _findings.Columns["Justification"].Width = 230;
+            _findings.Columns["Justification"].Visible = false;
             _findings.Columns["Element"].Width = 230;
             _findings.Columns["Category"].Width = 120;
             _findings.Columns["Problem"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
@@ -222,6 +242,7 @@ namespace BimChecker.AddinUi
             var lower = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Vertical };
             lower.Panel1.Controls.Add(_findings);
             lower.Panel2.Controls.Add(_detail);
+            lower.Panel2.Controls.Add(_picture);
             Shown += (s, e) => { try { lower.SplitterDistance = (int)(lower.Width * 0.72); } catch (Exception) { } };
             lower.SizeChanged += (s, e) => { if (_embedded && !_lowerSet && lower.Width > 200) { _lowerSet = true; try { lower.SplitterDistance = (int)(lower.Width * 0.72); } catch (Exception) { } } };
 
@@ -418,6 +439,7 @@ namespace BimChecker.AddinUi
                 _profileUsed = profile;
                 _report = runner.Run(model, ProfilePath is null ? null : Path.GetFileNameWithoutExtension(ProfilePath));
 
+                LoadJustifications();
                 _session.Report = _report;
                 _session.ModelPath = _host.ModelPath;
                 _session.RulesPath = RulesPath;
@@ -506,11 +528,17 @@ namespace BimChecker.AddinUi
         {
             _findings.Rows.Clear();
             var res = SelectedResult;
-            if (res is null) { _detail.Text = ""; UpdateButtons(); return; }
+            if (res is null) { _detail.Text = ""; _picture.Picture = null; UpdateButtons(); return; }
+            // The geometry checks have a level and room for a justification; the other checks do not need the columns.
+            _findings.Columns["Level"].Visible = res.Findings.Any(f => f.Level is not null);
+            _findings.Columns["Justification"].Visible = res.Findings.Any(f => f.Level == FindingLevels.Minor);
+            _findings.Columns["Found"].Visible = !_findings.Columns["Level"].Visible;
             foreach (var f in res.Findings)
             {
-                int i = _findings.Rows.Add(f.ElementName ?? "(model)", f.Category ?? "", f.Problem, f.Found ?? "", f.Suggested ?? "", f.ElementId ?? "");
+                int i = _findings.Rows.Add(f.ElementName ?? "(model)", f.Category ?? "", f.Problem, f.Found ?? "", f.Suggested ?? "",
+                    FindingLevels.NameOf(f.Level), f.Justification ?? "", f.ElementId ?? "");
                 _findings.Rows[i].Tag = f;
+                if (f.Level != FindingLevels.Minor) _findings.Rows[i].Cells["Justification"].ReadOnly = true;
             }
             _findings.ClearSelection();
 
@@ -525,11 +553,38 @@ namespace BimChecker.AddinUi
         private void ShowDetail()
         {
             var res = SelectedResult;
-            if (res is null) { _detail.Text = ""; return; }
+            if (res is null) { _detail.Text = ""; _picture.Picture = null; return; }
             var picked = _findings.SelectedRows.Cast<DataGridViewRow>().Select(r => r.Tag).OfType<Finding>().ToList();
+            _picture.Picture = picked.Count == 1 ? picked[0].Picture : null;
             var lines = FindingText.Panel(res, picked.Count == 1 ? picked[0] : null);
             _detail.Text = string.Join(Environment.NewLine, lines);
             _detail.SelectionStart = 0; _detail.ScrollToCaret();
+        }
+
+        private void LoadJustifications()
+        {
+            if (_report is null) return;
+            try
+            {
+                _justifications = Justifications.Load(Path.Combine(AddinSettings.Folder, "Justifications"), _report.Model.FileName);
+                _justifications.Apply(_report);
+            }
+            catch (Exception ex) { AddinSettings.Log("Justifications: " + ex); SetStatus("The saved justifications could not be read: " + ex.Message); }
+        }
+
+        private void KeepJustification(int row)
+        {
+            if (row < 0 || SelectedResult is not { } res || _findings.Rows[row].Tag is not Finding f || f.Level != FindingLevels.Minor) return;
+            var text = _findings.Rows[row].Cells["Justification"].Value as string;
+            if (string.Equals(text ?? "", f.Justification ?? "", StringComparison.Ordinal)) return;
+            try
+            {
+                if (_justifications is null) { f.Justification = text; SetStatus("This justification is kept only until the window closes."); return; }
+                _justifications.Set(res.Rule.Id, f, text);
+                SetStatus("Justification saved. It goes into the report and comes back on the next check of this model.");
+                ReportChanged?.Invoke(this, EventArgs.Empty);
+            }
+            catch (Exception ex) { AddinSettings.Log("Justification: " + ex); SetStatus("The justification could not be saved: " + ex.Message); }
         }
 
         private void UpdateButtons()
@@ -550,7 +605,8 @@ namespace BimChecker.AddinUi
             var picked = _findings.SelectedRows.Cast<DataGridViewRow>().Select(r => r.Tag).OfType<Finding>().ToList();
             var source = picked.Count > 0 ? picked : res.Findings;
             ShowRequest.Clear();
-            ShowRequest.AddRange(source.Select(f => f.ElementId ?? "").Where(id => id.Length > 0).Distinct());
+            // Both parts of a clash, or all the parts of one finding, are shown together.
+            ShowRequest.AddRange(source.SelectMany(f => new[] { f.ElementId ?? "" }.Concat(f.OtherIds ?? new List<string>())).Where(id => id.Length > 0).Distinct());
             if (ShowRequest.Count == 0) return;
             if (_embedded) { ShowRequested?.Invoke(this, EventArgs.Empty); return; }
             DialogResult = DialogResult.OK;

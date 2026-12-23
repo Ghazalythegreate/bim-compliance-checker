@@ -42,15 +42,18 @@ public static class HtmlReport
               .Append(H(r.Rule.Title)).Append("<div class=\"src\">").Append(H(r.Rule.Source.Text)).Append("</div></td><td>").Append(H(r.Message));
             if (r.Findings.Count > 0)
             {
+                bool levels = r.Findings.Any(f => f.Level is not null);
                 sb.Append("<details><summary>").Append(r.Findings.Count).Append(r.FailCount > r.Findings.Count ? $" of {r.FailCount}" : "").Append(" item(s)");
                 if (!string.IsNullOrEmpty(r.FixInstruction) && r.Findings.All(f => string.IsNullOrEmpty(f.Suggested))) sb.Append(" · Fix: ").Append(H(r.FixInstruction));
-                sb.Append("</summary><table><tr><th>Element</th><th>Id</th><th>Problem</th><th>Suggested fix</th></tr>");
+                sb.Append("</summary><table><tr><th>Element</th><th>Id</th><th>Problem</th><th>Suggested fix</th>").Append(levels ? "<th>Level</th><th>Justification</th>" : "").Append("</tr>");
                 foreach (var f in r.Findings)
                 {
                     sb.Append("<tr><td>").Append(H(f.ElementName)).Append("</td><td>").Append(H(f.ElementId)).Append("</td><td>").Append(H(f.Problem))
-                      .Append("</td><td class=\"sug\">").Append(H(f.Suggested)).Append("</td></tr>");
-                    if (f.Image is { Length: > 0 } img && img.StartsWith("data:image/", StringComparison.Ordinal))
-                        sb.Append("<tr><td colspan=\"4\"><img class=\"snap\" alt=\"snapshot\" src=\"").Append(img).Append("\"></td></tr>");
+                      .Append("</td><td class=\"sug\">").Append(H(f.Suggested)).Append("</td>");
+                    if (levels) sb.Append("<td>").Append(H(Reference.FindingLevels.NameOf(f.Level))).Append("</td><td>").Append(H(f.Justification)).Append("</td>");
+                    sb.Append("</tr>");
+                    if ((f.Image ?? f.Picture?.ToDataUri()) is { Length: > 0 } img && img.StartsWith("data:image/", StringComparison.Ordinal))
+                        sb.Append("<tr><td colspan=\"6\"><img class=\"snap\" alt=\"snapshot\" src=\"").Append(img).Append("\"></td></tr>");
                 }
                 sb.Append("</table></details>");
             }
@@ -94,14 +97,14 @@ public static class HtmlReport
     public static string Csv(CheckReport report)
     {
         static string C(string? s) => "\"" + (s ?? "").Replace("\"", "\"\"") + "\"";
-        var sb = new StringBuilder("Rule,Ref,Status,Rule title,Result,Element,Element id,Problem,Suggested fix\r\n");
+        var sb = new StringBuilder("Rule,Ref,Status,Rule title,Result,Element,Element id,Problem,Suggested fix,Level,Justification\r\n");
         foreach (var r in Order(report.Results))
         {
             if (r.Findings.Count == 0)
-                sb.Append(string.Join(",", C(r.Rule.Id), C(r.Rule.Source.Ref), C(Label(r.Status)), C(r.Rule.Title), C(r.Message), "", "", "", "")).Append("\r\n");
+                sb.Append(string.Join(",", C(r.Rule.Id), C(r.Rule.Source.Ref), C(Label(r.Status)), C(r.Rule.Title), C(r.Message), "", "", "", "", "", "")).Append("\r\n");
             foreach (var f in r.Findings)
                 sb.Append(string.Join(",", C(r.Rule.Id), C(r.Rule.Source.Ref), C(Label(r.Status)), C(r.Rule.Title), C(r.Message),
-                    C(f.ElementName), C(f.ElementId), C(f.Problem), C(f.Suggested))).Append("\r\n");
+                    C(f.ElementName), C(f.ElementId), C(f.Problem), C(f.Suggested), C(Reference.FindingLevels.NameOf(f.Level)), C(f.Justification))).Append("\r\n");
         }
         return sb.ToString();
     }

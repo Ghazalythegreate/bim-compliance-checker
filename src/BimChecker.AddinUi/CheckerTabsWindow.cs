@@ -20,8 +20,8 @@ namespace BimChecker.AddinUi
         {
             ("splash", "Splash screen", "Models: the splash screen against the MIDP and the BEP.", null),
             ("model", "Model", "Set-up and naming: file name, units, coordinates, purging, file size, layers, object names.", null),
-            ("graphical", "Graphical elements", "Geometry: duplicates, pipe and structure connections, levels and slopes.",
-                "Coming once agreed: zero-level elements, 2D elements before export, xrefs and data references, and a reviewer-like geometry check."),
+            ("graphical", "Graphical elements", "Geometry: modelling that is wrong to the eye, duplicates, pipe and structure connections.",
+                "The false geometry checks look inside this model only, and never at design values such as cover or spacing. Minor findings have a Justification column you can type in."),
             ("nongraphical", "Non-graphical elements", "Information: Uniclass codes against the project LOIN Matrix, LOI parameters.", null),
         };
 

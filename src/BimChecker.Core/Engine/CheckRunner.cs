@@ -622,8 +622,9 @@ public sealed class CheckRunner
     private void CollectionMax(RuleResult r, Rule rule, CheckSpec c, ModelSnapshot model)
     {
         if (!model.Collections.TryGetValue(c.Collection ?? "", out var items))
-        { Set(r, ResultStatus.NotChecked, $"The add-in could not read {c.Collection}."); return; }
+        { Set(r, ResultStatus.NotChecked, model.CollectionNotes.TryGetValue(c.Collection ?? "", out var why) ? why : $"The add-in could not read {c.Collection}."); return; }
         var left = 0;
+        var note = model.CollectionNotes.TryGetValue(c.Collection ?? "", out var n) ? " " + n : "";
         if (c.Collection == "pipesTouchingUnattachedStructures")
         {
             var dry = DryUtilities(model.Elements.Where(e => e.Kind.Equals("Pipe", StringComparison.OrdinalIgnoreCase)));
@@ -633,15 +634,24 @@ public sealed class CheckRunner
         }
         var max = c.Max ?? 0;
         r.CheckedCount = items.Count;
-        if (items.Count <= max) { Set(r, ResultStatus.Pass, (items.Count == 0 ? "None found." : $"{items.Count} found (limit {max}).") + (left > 0 ? DryNote(left) : "")); return; }
+        if (items.Count <= max && model.CollectionsIncomplete.Contains(c.Collection ?? ""))
+        { Set(r, ResultStatus.Review, (items.Count == 0 ? "None found in what could be read." : $"{items.Count} found.") + note); return; }
+        if (items.Count <= max) { Set(r, ResultStatus.Pass, (items.Count == 0 ? "None found." : $"{items.Count} found (limit {max}).") + (left > 0 ? DryNote(left) : "") + note); return; }
         foreach (var i in items.Take(_options.MaxFindingsPerRule))
             r.Findings.Add(new Finding
             {
                 ElementId = i.Id, ElementName = i.ElementName ?? i.Name, Category = i.Category, Problem = i.Name,
-                Suggested = i.Suggested, FixType = rule.Fix?.Type,
+                Suggested = i.Suggested, FixType = rule.Fix?.Type, Level = i.Level, At = i.At, OtherIds = i.OtherIds, Picture = i.Picture,
+                ForReview = i.Level is Reference.FindingLevels.Minor or Reference.FindingLevels.Ignore,
             });
         r.FailCount = items.Count;
-        Set(r, ResultStatus.Fail, (max == 0 ? $"{items.Count} found." : $"{items.Count} found; the limit is {max}.") + (left > 0 ? DryNote(left) : ""));
+        // Minor findings wait for a justification and the lowest level can be ignored: neither is a failure.
+        if (items.All(i => i.Level is Reference.FindingLevels.Minor or Reference.FindingLevels.Ignore))
+        {
+            Set(r, ResultStatus.Review, $"{items.Count} found. " + (items.All(i => i.Level == Reference.FindingLevels.Ignore) ? "These can be ignored." : "Minor: write a justification, or correct the model.") + note);
+            return;
+        }
+        Set(r, ResultStatus.Fail, (max == 0 ? $"{items.Count} found." : $"{items.Count} found; the limit is {max}.") + (left > 0 ? DryNote(left) : "") + note);
     }
 
     // ---------------- field_match (title block / splash screen against the register) ----------------

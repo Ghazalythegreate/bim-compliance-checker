@@ -115,6 +115,16 @@ Collect reference model (Civil 3D, from test version 9.2)
   example or one with problems (add a comment), and save.
   The drawing is not changed and is not included in the file.
 
+False geometry checks (Civil 3D, from test version 9.7)
+  They run in the Graphical elements tab with "Include geometry and
+  connection checks" ticked. They look for modelling that is wrong to the
+  eye, never at design values such as cover or spacing. Each finding is an
+  issue, minor, or can be ignored. Click a finding to see it in 3D and from
+  the side. For a minor finding, type the reason in the Justification
+  column: it goes into the report and comes back on the next check.
+  Bent cables and ducts are checked only when their route could be read;
+  the report notes say which could not.
+
 Collect from a folder (Civil 3D, from test version 9.6)
   Type BIMCOLLECTFOLDER, or press "Collect from a folder..." on the Summary
   tab. Pick the folder, untick what is not a model, and press Collect.

@@ -49,6 +49,18 @@ public sealed class Finding
     public string? Action { get; set; }
     /// <summary>Not a failure: listed for the team to accept or reject.</summary>
     public bool ForReview { get; set; }
+    /// <summary>"issue", "minor" or "ignore" (geometry checks); null on other checks.</summary>
+    public string? Level { get; set; }
+    /// <summary>The other elements of the same problem, shown together with this one.</summary>
+    public List<string>? OtherIds { get; set; }
+    /// <summary>Where the problem is, [x, y, z] in drawing units.</summary>
+    public double[]? At { get; set; }
+    /// <summary>3D and side view of the problem (geometry checks).</summary>
+    public Reference.GeometryPicture? Picture { get; set; }
+    /// <summary>Why the team accepts a minor finding, typed in the window and kept for the next check.</summary>
+    public string? Justification { get; set; }
+    /// <summary>Can be ignored, or minor with a justification.</summary>
+    public bool Accepted => Level == Reference.FindingLevels.Ignore || Level == Reference.FindingLevels.Minor && !string.IsNullOrWhiteSpace(Justification);
 }
 
 public sealed class RuleResult
@@ -90,7 +102,9 @@ public sealed class CheckReport
         get
         {
             int ran = Count(ResultStatus.Pass) + Count(ResultStatus.Fail) + Count(ResultStatus.Review);
-            return ran == 0 ? null : Math.Round(100.0 * Count(ResultStatus.Pass) / ran, 1);
+            // Findings that can be ignored, and minor ones with a justification, do not lower the score.
+            int fine = Count(ResultStatus.Pass) + Results.Count(r => r.Status == ResultStatus.Review && r.Findings.Count > 0 && r.Findings.All(f => f.Accepted));
+            return ran == 0 ? null : Math.Round(100.0 * fine / ran, 1);
         }
     }
 }

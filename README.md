@@ -164,6 +164,13 @@ Built-in geometry rules (`src/BimChecker.Core/BuiltIn/geometry.rules.json`) run 
 | | Pressure parts not joined |
 | | Duplicate pipes, structures and linework |
 
+False geometry (Civil 3D, `src/BimChecker.Core/Reference/FalseGeometry.cs`, rules GEO-FG-01 to 11) looks for modelling that is
+wrong to the eye whatever the design is: a pipe that misses its chamber, ducts to a missing pole, an end in nothing, pipes meeting
+without a fitting, clashes inside the model, parts of another system, a cable leaving its duct bank, loose parts, tiny pieces,
+objects far away and doubled parts. Design values (cover, spacing, clearances, slopes) are never checked there. Each finding is an
+issue, minor (with room for a justification) or can be ignored. Pipes that bend between their ends are judged on their route only
+when that route was read and its length agrees with the length Civil 3D records (`PipePath`).
+
 Tolerances come from `geometry.*` in the project profile, or the defaults in `GeometryTolerances`. Findings of rules with
 `fix.snapshot` get a picture in the HTML report: Revit uses a temporary section-boxed 3D view with the element in red
 (made in a transaction group that is rolled back), Civil 3D an off-screen plan view with a red ring.

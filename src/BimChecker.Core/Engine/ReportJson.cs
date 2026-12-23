@@ -22,6 +22,8 @@ public static class ReportJson
                     ["elementId"] = f.ElementId, ["element"] = f.ElementName, ["category"] = f.Category,
                     ["problem"] = f.Problem, ["found"] = f.Found, ["suggested"] = f.Suggested, ["shouldBe"] = f.ShouldBe, ["whatToDo"] = f.Action,
                     ["fixType"] = f.FixType, ["fixProperty"] = f.FixProperty, ["forReview"] = f.ForReview ? true : null,
+                    ["level"] = f.Level, ["justification"] = f.Justification, ["otherIds"] = f.OtherIds is null ? null : new JsonArray(f.OtherIds.Select(x => (JsonNode?)JsonValue.Create(x)).ToArray()),
+                    ["at"] = f.At is null ? null : new JsonArray(f.At.Select(x => (JsonNode?)JsonValue.Create(x)).ToArray()),
                     ["explanation"] = f.Explanation is null ? null : new JsonArray(f.Explanation.Select(x => (JsonNode?)JsonValue.Create(x)).ToArray()),
                 });
             }

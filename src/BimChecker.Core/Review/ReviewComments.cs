@@ -51,7 +51,9 @@ public sealed class ReviewComments
         {
             if (r.Status is not (ResultStatus.Fail or ResultStatus.Review)) continue;
             if (categories is not null && !categories.Contains(r.Rule.Category ?? "")) continue;
-            var findings = r.Findings.Count > 0 ? r.Findings : [new Finding { Problem = r.Message }];
+            // What can be ignored or is already justified is not worth a comment.
+            if (r.Findings.Count > 0 && r.Findings.All(f => f.Accepted)) continue;
+            var findings = r.Findings.Count > 0 ? r.Findings.Where(f => !f.Accepted).ToList() : [new Finding { Problem = r.Message }];
             foreach (var f in findings.Take(50))
             {
                 var label = FieldLabel(f.FixProperty);

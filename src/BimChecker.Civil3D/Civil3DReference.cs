@@ -65,6 +65,20 @@ namespace BimChecker.Civil3D
             return m;
         }
 
+        /// <summary>
+        /// The parts and blocks for the false geometry checks of a normal run: no surfaces, alignments, linework or ground.
+        /// </summary>
+        public static ReferenceModel CollectParts(Database db, Transaction tr, ModelSnapshot snapshot)
+        {
+            var m = new ReferenceModel { FileName = snapshot.FileName };
+            var civil = CivilDocument.GetCivilDocument(db);
+            Step(m, "pipe networks", () => ReadGravity(m, civil, tr), _ => { });
+            Step(m, "pressure networks", () => ReadPressure(m, civil, tr), _ => { });
+            Step(m, "blocks", () => ReadModelSpace(m, db, tr, blocksOnly: true), _ => { });
+            AddProperties(m, snapshot);
+            return m;
+        }
+
         private static void Step(ReferenceModel m, string what, Action read, Action<string> progress)
         {
             progress("Collecting " + what + "...");
@@ -192,6 +206,7 @@ namespace BimChecker.Civil3D
 
         private static void ReadGravity(ReferenceModel m, CivilDocument civil, Transaction tr)
         {
+            var path = new Civil3DPath(tr);
             foreach (ObjectId nid in civil.GetPipeNetworkIds())
             {
                 if (tr.GetObject(nid, OpenMode.ForRead) is not Network net) continue;
@@ -217,6 +232,7 @@ namespace BimChecker.Civil3D
                     r.Shape = Safe(() => p.CrossSectionalShape.ToString());
                     r.CoverStart = SafeD(() => p.CoverOfStartPoint);
                     r.CoverEnd = SafeD(() => p.CoverOfEndpoint);
+                    path.Read(p, r);
                     r.Connected = new List<string>();
                     foreach (var sid in new[] { p.StartStructureId, p.EndStructureId })
                     {
@@ -248,6 +264,7 @@ namespace BimChecker.Civil3D
                 }
                 m.Networks.Add(rn);
             }
+            path.Note(m.Notes);
         }
 
         private static RefPart Part(Part p, ObjectId id, string kind, string network, string networkKind)
@@ -266,11 +283,13 @@ namespace BimChecker.Civil3D
 
         private static void ReadPressure(ReferenceModel m, CivilDocument civil, Transaction tr)
         {
+            var path = new Civil3DPath(tr);
             foreach (ObjectId nid in civil.GetPressurePipeNetworkIds())
             {
                 if (tr.GetObject(nid, OpenMode.ForRead) is not PressurePipeNetwork net) continue;
                 Reference(m, net, "Pressure network", net.Name);
                 var rn = new RefNetwork { Id = Id(nid), Name = net.Name, Kind = "pressure" };
+                path.AddRuns(net);
                 void Add(ObjectId id, string kind)
                 {
                     if (tr.GetObject(id, OpenMode.ForRead) is not PressurePart p) return;
@@ -288,6 +307,7 @@ namespace BimChecker.Civil3D
                             r.InnerSize = SafeD(() => pp.InnerDiameter);
                             r.OuterSize = SafeD(() => pp.OuterDiameter);
                             r.Length = SafeD(() => pp.Length3DCenterToCenter);
+                            path.Read(pp, id, r);
                             break;
                         case PressureFitting f: r.Location = P(f.Location); break;
                         case PressureAppurtenance ap: r.Location = P(ap.Location); break;
@@ -309,11 +329,12 @@ namespace BimChecker.Civil3D
                 foreach (ObjectId id in net.GetAppurtenanceIds()) Add(id, "PressureAppurtenance");
                 m.Networks.Add(rn);
             }
+            path.Note(m.Notes);
         }
 
         // ---------------- model space ----------------
 
-        private static void ReadModelSpace(ReferenceModel m, Database db, Transaction tr)
+        private static void ReadModelSpace(ReferenceModel m, Database db, Transaction tr, bool blocksOnly = false)
         {
             var ms = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
             int points = 0;
@@ -323,14 +344,18 @@ namespace BimChecker.Civil3D
                 Autodesk.AutoCAD.DatabaseServices.DBObject obj;
                 try { obj = tr.GetObject(id, OpenMode.ForRead); }
                 catch (Exception) { continue; }
+                if (blocksOnly && obj is not BlockReference) continue;
                 switch (obj)
                 {
+                    // An attached xref sits at 0,0 and is not a part of this model.
+                    case BlockReference x when IsXref(x, tr): break;
                     case BlockReference br:
                         var b = new RefBlock
                         {
                             Id = Id(id), Name = Civil3DModelHost.BlockName(br, tr), Layer = br.Layer, Position = P(br.Position),
                             Rotation = R(br.Rotation * 180 / Math.PI), Scale = R(br.ScaleFactors.X),
                         };
+                        Box(br, (a, c) => { b.Min = a; b.Max = c; });
                         foreach (ObjectId aid in br.AttributeCollection)
                         {
                             try
@@ -368,6 +393,12 @@ namespace BimChecker.Civil3D
                 }
             }
             if (cut) m.Notes.Add($"Linework was cut at {MaxLinePoints} points; the rest of the lines and polylines are left out.");
+        }
+
+        private static bool IsXref(BlockReference br, Transaction tr)
+        {
+            try { return tr.GetObject(br.BlockTableRecord, OpenMode.ForRead) is BlockTableRecord t && (t.IsFromExternalReference || t.IsFromOverlayReference); }
+            catch (Exception) { return false; }
         }
 
         private static IEnumerable<Point3d> Vertices(Polyline3d p, Transaction tr)

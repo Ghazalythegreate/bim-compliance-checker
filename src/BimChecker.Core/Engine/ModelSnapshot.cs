@@ -32,6 +32,12 @@ public sealed class ModelSnapshot
     /// </summary>
     public Dictionary<string, List<SnapshotItem>> Collections { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>What a person must know about a collection: parts left out and why, or why it could not be made at all.</summary>
+    public Dictionary<string, string> CollectionNotes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Collections where some parts could not be judged: finding nothing in them is not a pass.</summary>
+    public HashSet<string> CollectionsIncomplete { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Elements and named objects: families, family instances, views, sheets, worksets, layers, pipes, surfaces...</summary>
     public List<SnapshotElement> Elements { get; set; } = [];
 
@@ -53,6 +59,7 @@ public sealed class ModelSnapshot
         // JSON gives plain dictionaries; names are matched without regard to case.
         m.Document = new Dictionary<string, string?>(m.Document, StringComparer.OrdinalIgnoreCase);
         m.Collections = new Dictionary<string, List<SnapshotItem>>(m.Collections, StringComparer.OrdinalIgnoreCase);
+        m.CollectionNotes = new Dictionary<string, string>(m.CollectionNotes, StringComparer.OrdinalIgnoreCase);
         foreach (var e in m.Elements) e.Props = new Dictionary<string, string?>(e.Props, StringComparer.OrdinalIgnoreCase);
         return m;
     }
@@ -84,6 +91,14 @@ public sealed class SnapshotItem
     public string? Category { get; set; }
     /// <summary>Suggested fix, when the add-in can work one out (e.g. "Connect to MH-12", "Set start invert to 12.345").</summary>
     public string? Suggested { get; set; }
+    /// <summary>"issue", "minor" or "ignore" (geometry checks, see FindingLevels); null = the rule decides.</summary>
+    public string? Level { get; set; }
+    /// <summary>Where the problem is, [x, y, z] in drawing units.</summary>
+    public double[]? At { get; set; }
+    /// <summary>The other parts of the same problem, shown together with this one.</summary>
+    public List<string>? OtherIds { get; set; }
+    /// <summary>A small picture of the problem (geometry checks).</summary>
+    public Reference.GeometryPicture? Picture { get; set; }
 }
 
 public sealed class SnapshotElement

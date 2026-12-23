@@ -104,6 +104,11 @@ public sealed class RefPart
     /// <summary>Pipe centreline start and end, [x, y, z] (z = centre level).</summary>
     public double[]? Start { get; set; }
     public double[]? End { get; set; }
+    /// <summary>
+    /// The true centreline [x, y, z] of a pipe that bends between its ends, when it could be read. Empty on a straight pipe.
+    /// See <see cref="PipePath"/>: a pipe with no path whose recorded length is longer than start to end is not straight.
+    /// </summary>
+    public List<double[]>? Path { get; set; }
     /// <summary>Structure, fitting or appurtenance insertion point.</summary>
     public double[]? Location { get; set; }
 
@@ -174,6 +179,9 @@ public sealed class RefBlock
     public double Rotation { get; set; }
     public double Scale { get; set; } = 1;
     public Dictionary<string, string>? Attributes { get; set; }
+    /// <summary>Outer box of the block's drawing, [x, y, z] (a block can be drawn far from its insertion point).</summary>
+    public double[]? Min { get; set; }
+    public double[]? Max { get; set; }
     /// <summary>Ground level under the block from each surface.</summary>
     public Dictionary<string, double?>? Ground { get; set; }
 }

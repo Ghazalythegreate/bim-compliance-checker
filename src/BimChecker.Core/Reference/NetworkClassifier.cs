@@ -161,12 +161,31 @@ public static class NetworkClassifier
         return (top.Key, $"From {Because(top)}; {kindNote}.{strength}");
     }
 
+    /// <summary>The type said by the function code in a network's name; null when there is none or they disagree.</summary>
+    internal static string? CodeType(string? network)
+    {
+        var types = FunctionCodesIn(network).Select(c => FunctionCodes[c]).Distinct().ToList();
+        return types.Count == 1 ? types[0] : null;
+    }
+
     /// <summary>R2 function codes among the name's "_" separated parts.</summary>
     internal static IEnumerable<string> FunctionCodesIn(string? name)
     {
         if (string.IsNullOrEmpty(name)) yield break;
         foreach (var token in name!.Split('_', ' '))
             if (FunctionCodes.ContainsKey(token.Trim())) yield return token.Trim().ToUpperInvariant();
+    }
+
+    /// <summary>Network type of a part from its own Uniclass system (Ss) code, or null.</summary>
+    internal static string? SystemType(RefPart part)
+    {
+        foreach (var v in part.Props?.Values ?? Enumerable.Empty<string?>())
+        {
+            if (v is null || !v.StartsWith("Ss_", StringComparison.OrdinalIgnoreCase)) continue;
+            var hit = SsCodes.Where(s => v.Trim().StartsWith(s.Prefix, StringComparison.OrdinalIgnoreCase)).OrderByDescending(s => s.Prefix.Length).FirstOrDefault();
+            if (hit.Type is not null) return hit.Type;
+        }
+        return null;
     }
 
     private static string Major(string layer)

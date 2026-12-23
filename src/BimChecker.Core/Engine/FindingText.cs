@@ -19,6 +19,7 @@ public static class FindingText
         if (!string.IsNullOrEmpty(should) && !Template(should!)) x.Add("Should be: " + should);
         var action = f.Action ?? (string.IsNullOrEmpty(f.Suggested) ? r.Rule.Fix?.Instruction : f.Suggested);
         if (!string.IsNullOrEmpty(action) && !Template(action!)) x.Add("What to do: " + action);
+        if (f.Level is not null) x.Add("Level: " + Reference.FindingLevels.NameOf(f.Level) + (f.Level == Reference.FindingLevels.Minor ? ". If it is right as it is, write why in the Justification column." : ""));
         return x;
     }
 

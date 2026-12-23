@@ -59,16 +59,27 @@ namespace BimChecker.Civil3D
         public IDictionary<string, byte[]> Snapshots(IList<string> elementIds, Action<string> progress) =>
             Civil3DSnapshots.Make(_doc, elementIds, progress);
 
+        private bool _collecting;
+
         /// <summary>"Collect reference model": the drawing's geometry, with the property set values of the parts. Read-only.</summary>
         public BimChecker.Core.Reference.ReferenceModel CollectReference(Action<string> progress)
         {
             ModelSnapshot? snapshot = null;
+            _collecting = true;
             try { snapshot = ReadModel(new List<string>(), new Dictionary<string, double>(), progress); }
             catch (System.OperationCanceledException) { throw; } // Stop pressed in a folder run
             catch (System.Exception ex) { AddinSettings.Log("Collect reference, model read: " + ex); }
+            finally { _collecting = false; }
             var m = Civil3DReference.Collect(_doc, snapshot, ProductName, progress);
             if (snapshot is not null) foreach (var note in snapshot.ReadNotes) m.Notes.Add(note);
             return m;
+        }
+
+        private void CheckFalseGeometry(ReadContext ctx)
+        {
+            var parts = Civil3DReference.CollectParts(Db, ctx.Tr, ctx.Model);
+            foreach (var note in parts.Notes) ctx.Model.ReadNotes.Add(note);
+            BimChecker.Core.Reference.FalseGeometry.Run(parts, ctx.Model, ctx.Tolerances, ctx.UnitsPerMm);
         }
 
         public ModelSnapshot ReadModel(ICollection<string> parameterNames, IDictionary<string, double> tolerances, Action<string> progress)
@@ -95,6 +106,8 @@ namespace BimChecker.Civil3D
             Step(m, "model space linework and blocks", () => ReadModelSpace(ctx), progress);
             Step(m, "pipe network geometry", () => Civil3DGeometry.Check(ctx), progress);
             Step(m, "property sets", () => ReadPropertySets(ctx), progress);
+            // After the property sets: a part's system is also judged by its Uniclass code.
+            if (!_collecting) Step(m, "false geometry", () => CheckFalseGeometry(ctx), progress);
 
             var has3D = m.Elements.Any(e => e.Kind is "Surface" or "Corridor" or "Pipe" or "Structure" or "PressurePipe" or "FeatureLine")
                         || ctx.Solids > 0;
