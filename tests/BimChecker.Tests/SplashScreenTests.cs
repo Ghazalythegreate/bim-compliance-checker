@@ -147,7 +147,8 @@ public class SplashScreenTests
     {
         var missing = Run(Model(fileName: "P2426-1B1-ECH-DD-09999"));
         Assert.Equal(ResultStatus.Fail, missing["HSR-SPLASH-04"].Status);
-        Assert.Equal(ResultStatus.Fail, missing["HSR-SPLASH-05"].Status);
+        Assert.Equal(1, missing.Values.Count(r => r.Status == ResultStatus.Fail)); // one finding, not one per field
+        Assert.Contains("not in the MIDP", missing["HSR-SPLASH-05"].Message);
 
         var local = Run(Model(fileName: Number + "_gsingh")); // a local copy still finds its row
         Assert.Equal(ResultStatus.Pass, local["HSR-SPLASH-04"].Status);

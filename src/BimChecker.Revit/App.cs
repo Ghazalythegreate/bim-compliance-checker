@@ -31,7 +31,7 @@ namespace BimChecker.Revit
                 {
                     var button = new PushButtonData(id, text, assembly, type.FullName)
                     {
-                        ToolTip = tip + " Read-only.",
+                        ToolTip = tip + " Read-only. Version " + BimChecker.Core.ToolVersion.Number + ".",
                         LongDescription = "Runs the checking tool's rules on the open model and lists every issue with a suggested fix. Nothing in the model is changed.",
                     };
                     if (icon is not null) button.LargeImage = icon;

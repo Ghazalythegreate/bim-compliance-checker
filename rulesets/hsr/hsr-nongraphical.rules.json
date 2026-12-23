@@ -9,7 +9,7 @@
     {
       "id": "HSR-CHECKLIST-1.3.1",
       "title": "No required elements missing; LOD per LOIN",
-      "platform": "any",
+      "platform": "revit",
       "category": "Compliance with Scope of Work",
       "severity": "high",
       "automation": "assisted",
@@ -65,7 +65,7 @@
     },
     {
       "id": "HSR-CHECKLIST-1.6.2",
-      "title": "LOI parameters populated (Uniclass, IFC)",
+      "title": "Uniclass codes and titles filled in",
       "platform": "revit",
       "category": "BIM Models LOD",
       "severity": "high",
@@ -88,6 +88,12 @@
         },
         "properties": [
           "$profile.loin.requiredParameters"
+        ],
+        "notAtStages": [
+          "DCP1"
+        ],
+        "placeholders": [
+          "$profile.loin.placeholders"
         ]
       },
       "fix": {
@@ -99,8 +105,93 @@
       "rationale": "Each element's required LOI parameters are checked for values."
     },
     {
+      "id": "HSR-CHECKLIST-1.6.2-IFC",
+      "title": "IFC entity, IFC enumeration and clash test code filled in",
+      "platform": "revit",
+      "category": "BIM Models LOD",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring",
+        "assetManagement"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.6.2",
+        "text": "BIM Model Level of Information LOI “Parameters/attributes” is compliant with DAIEP: 1-Uniclass Classification Codes (System & Product) & description are populated for all objects. 2-Asset Codes and attributes are populated in the model for all assets in line with asset register and MMIS Document once available. 3-Project Information parameters are populated"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "FamilyInstance"
+        },
+        "properties": [
+          "$profile.loin.ifcParameters"
+        ],
+        "placeholders": [
+          "$profile.loin.placeholders"
+        ],
+        "stages": [
+          "DCP3"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "instruction": "Fill in the real values in the project property set.",
+        "snapshot": false
+      },
+      "rationale": "LOIN Matrix and LOI sheet (P2426-AUH-GAM-PL-00003 Appendix A).",
+      "description": "LOI sheet of the LOIN Matrix: these fields start at DCP2 and must be complete at DCP3 (note 1). They are checked at DCP3 only, because what is not required at the stage is not highlighted (Ghazaly, 2026-12-23). \"PH\" counts as not filled in."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.6.2-COBIE",
+      "title": "COBie fields filled in for maintainable assets",
+      "platform": "revit",
+      "category": "BIM Models LOD",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring",
+        "assetManagement"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.6.2",
+        "text": "BIM Model Level of Information LOI “Parameters/attributes” is compliant with DAIEP: 1-Uniclass Classification Codes (System & Product) & description are populated for all objects. 2-Asset Codes and attributes are populated in the model for all assets in line with asset register and MMIS Document once available. 3-Project Information parameters are populated"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kind": "FamilyInstance"
+        },
+        "properties": [
+          "$profile.loin.cobieParameters"
+        ],
+        "placeholders": [
+          "$profile.loin.placeholders"
+        ],
+        "stages": [
+          "DCP3"
+        ],
+        "onlyCodes": [
+          "$profile.uniclass.maintainableCodes"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "instruction": "Fill in the real values in the project property set.",
+        "snapshot": false
+      },
+      "rationale": "LOIN Matrix and LOI sheet (P2426-AUH-GAM-PL-00003 Appendix A).",
+      "description": "LOI sheet: COBie fields are required from DCP3 on maintainable assets, which are the LOIN Matrix rows with \"Yes\" in column D. Pipes, manholes, valves, chambers and roads are \"No\", so they are not checked. \"By Contractor\" is a stated value."
+    },
+    {
       "id": "HSR-CHECKLIST-1.6.2-C3D",
-      "title": "LOI parameters populated (Uniclass, IFC)",
+      "title": "Uniclass codes and titles filled in",
       "platform": "civil3D",
       "category": "BIM Models LOD",
       "severity": "high",
@@ -130,6 +221,12 @@
         },
         "properties": [
           "$profile.classification.parameters"
+        ],
+        "notAtStages": [
+          "DCP1"
+        ],
+        "placeholders": [
+          "$profile.loin.placeholders"
         ]
       },
       "fix": {
@@ -140,6 +237,99 @@
       },
       "rationale": "Civil 3D version of 1.6.2 (agreed 2026-12-18). DAIEP 6.3.2 asks for Uniclass codes on all objects; in Civil 3D they live in property sets. Agreed in the review of test version 7: alignments and physical objects only; profiles and profile views are not checked, because the team puts the codes on the alignment itself. Missing codes are suggested from the LOIN Matrix (P2426-AUH-GAM-PL-00003 Appendix A).",
       "description": "Civil 3D: alignments, surfaces, corridors, and the pipes, structures and pressure parts of every network carry the Uniclass codes and titles (Ss and Pr) in their property sets. Profiles and profile views are not checked (the codes sit on the alignment), nor pipe and pressure networks (containers; the codes sit on their parts). A filled code is accepted when it is in the project LOIN Matrix; one that is not, or whose title differs, is listed for review."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.6.2-IFC-C3D",
+      "title": "IFC entity, IFC enumeration and clash test code filled in",
+      "platform": "civil3D",
+      "category": "BIM Models LOD",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring",
+        "assetManagement"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.6.2",
+        "text": "BIM Model Level of Information LOI “Parameters/attributes” is compliant with DAIEP: 1-Uniclass Classification Codes (System & Product) & description are populated for all objects. 2-Asset Codes and attributes are populated in the model for all assets in line with asset register and MMIS Document once available. 3-Project Information parameters are populated"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kinds": [
+            "Pipe",
+            "Structure",
+            "PressurePart"
+          ]
+        },
+        "properties": [
+          "$profile.loin.ifcParameters"
+        ],
+        "placeholders": [
+          "$profile.loin.placeholders"
+        ],
+        "stages": [
+          "DCP3"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "instruction": "Fill in the real values in the project property set.",
+        "snapshot": false
+      },
+      "rationale": "LOIN Matrix and LOI sheet (P2426-AUH-GAM-PL-00003 Appendix A).",
+      "description": "LOI sheet of the LOIN Matrix: these fields start at DCP2 and must be complete at DCP3 (note 1). They are checked at DCP3 only, because what is not required at the stage is not highlighted (Ghazaly, 2026-12-23). \"PH\" counts as not filled in."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.6.2-COBIE-C3D",
+      "title": "COBie fields filled in for maintainable assets",
+      "platform": "civil3D",
+      "category": "BIM Models LOD",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring",
+        "assetManagement"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.6.2",
+        "text": "BIM Model Level of Information LOI “Parameters/attributes” is compliant with DAIEP: 1-Uniclass Classification Codes (System & Product) & description are populated for all objects. 2-Asset Codes and attributes are populated in the model for all assets in line with asset register and MMIS Document once available. 3-Project Information parameters are populated"
+      },
+      "check": {
+        "type": "property_required",
+        "target": {
+          "kinds": [
+            "Pipe",
+            "Structure",
+            "PressurePart"
+          ]
+        },
+        "properties": [
+          "$profile.loin.cobieParameters"
+        ],
+        "placeholders": [
+          "$profile.loin.placeholders"
+        ],
+        "stages": [
+          "DCP3"
+        ],
+        "onlyCodes": [
+          "$profile.uniclass.maintainableCodes"
+        ]
+      },
+      "fix": {
+        "type": "set_property",
+        "instruction": "Fill in the real values in the project property set.",
+        "snapshot": false
+      },
+      "rationale": "LOIN Matrix and LOI sheet (P2426-AUH-GAM-PL-00003 Appendix A).",
+      "description": "LOI sheet: COBie fields are required from DCP3 on maintainable assets, which are the LOIN Matrix rows with \"Yes\" in column D. Pipes, manholes, valves, chambers and roads are \"No\", so they are not checked. \"By Contractor\" is a stated value."
     },
     {
       "id": "HSR-CHECKLIST-1.8.7",

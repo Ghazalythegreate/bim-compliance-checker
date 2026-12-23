@@ -85,6 +85,7 @@ namespace BimChecker.Revit
         private static void Step(ModelSnapshot m, string what, Action read, Action<string> progress)
         {
             progress("Reading " + what + "...");
+            StepTrace.Step("reading " + what);
             try { read(); }
             catch (Exception ex)
             {

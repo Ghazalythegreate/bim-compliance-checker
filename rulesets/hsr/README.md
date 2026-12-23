@@ -115,3 +115,18 @@ No Uniclass and no 3D checks. Agreed with Ghazaly 2026-12-22:
 - Test version 9.4: hidden title block fields are not read (the JCB template has a hidden revision row 5 with "XX"), XX / XXX /
   DD/MM/YYYY count as not filled in, no plain text instead of an attribute, and only layers of elements on the drawing.
 - One comment per drawing to copy into ACC, written by code (no AI) and edited by the reviewer.
+
+## Test version 9.8: complete names, ACC summary, safer in Civil 3D (agreed with Ghazaly 2026-12-23)
+
+- **Names**: a suggested name is always complete. The type comes from the kind of object, the service from the name or the
+  model's own networks, the number from the name or the alignment. All codes are in the naming convention R2; what R2 does
+  not say (SW for drainage alignments, IL/OGL/PGL profiles, EL-DIST for kV names) carries "Team to confirm".
+- **Stage**: what is not required at the model's design stage is not listed. The stage is the MIDP column
+  "Current Design Stage", otherwise the splash screen. IFC, clash code and COBie rules use it (`stages` / `notAtStages`).
+- **Uniclass**: only the wrong field is corrected. Codes and values are accepted when they are in the project LOIN.
+- **Layers**: a wrong name gets a full new name from the guide; template layers pass (`naming.layerFixes`).
+- **ACC summary**: four parts (splash screen, model, graphical, non-graphical), one sentence and one example per kind of
+  finding, with an Excel of every finding. Never title blocks: those belong to the drawing check.
+- **By eye**: the rows for checklist 1.8.1 to 1.8.5 and 1.6.1 are out of the Graphical tab (design criteria; our proposal).
+- **Civil 3D**: no solid cutting; a line in log.txt before each step, and the next start reports an unfinished step.
+- The version is set only in `src/BimChecker.Core/ToolVersion.cs`.

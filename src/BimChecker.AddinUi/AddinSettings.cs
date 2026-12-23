@@ -21,6 +21,10 @@ namespace BimChecker.AddinUi
         public bool IncludeProposed { get; set; } = true;
         public bool HidePassed { get; set; }
         public bool IncludeGeometry { get; set; } = true;
+        /// <summary>Snapshot pictures in reports and packages. Switched off when the product closed while making them (see StepTrace).</summary>
+        public bool Pictures { get; set; } = true;
+        /// <summary>Look in the Civil 3D styles for what holds an empty layer. Switched off when Civil 3D closed while doing it.</summary>
+        public bool StyleLayers { get; set; } = true;
 
         /// <summary>%APPDATA%\BimChecker: settings, rule sets, logs.</summary>
         public static string Folder =>
@@ -58,7 +62,15 @@ namespace BimChecker.AddinUi
             try
             {
                 Directory.CreateDirectory(Folder);
-                File.AppendAllText(Path.Combine(Folder, "log.txt"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {message}{Environment.NewLine}");
+                var path = Path.Combine(Folder, "log.txt");
+                // A log that grew large starts again; the one before it is kept.
+                if (File.Exists(path) && new FileInfo(path).Length > 5 * 1024 * 1024)
+                {
+                    var old = Path.Combine(Folder, "log-old.txt");
+                    File.Delete(old);
+                    File.Move(path, old);
+                }
+                File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {message}{Environment.NewLine}");
             }
             catch (Exception) { }
         }

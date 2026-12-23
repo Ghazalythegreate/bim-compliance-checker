@@ -25,13 +25,23 @@ public sealed class LayerAdvisor
         _descriptions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (profile.Get("$profile.naming.layerDescriptions") is JsonObject d)
             foreach (var kv in d) if (kv.Value is not null) _descriptions[kv.Key] = kv.Value.ToString();
+        if (profile.Get("$profile.naming.layerFixes") is JsonObject own)
+        {
+            foreach (var a in own["accepted"] as JsonArray ?? []) _accepted.Add(new Regex(a!.ToString(), RegexOptions.IgnoreCase));
+            foreach (var o in (own["fixes"] as JsonArray ?? []).OfType<JsonObject>())
+                _fixes.Add((new Regex(o["match"]!.ToString(), RegexOptions.IgnoreCase), o["to"]!.ToString(), o["why"]?.ToString() ?? "", o["onlyWith"] is { } w ? new Regex(w.ToString(), RegexOptions.IgnoreCase) : null));
+        }
         _codes = new[] { "disciplineDesignator", "majorGroup", "minorGroup1", "minorGroup2", "status" }
             .Select(k => { try { return codes.Codes(k); } catch { return (IReadOnlyDictionary<string, string>)new Dictionary<string, string>(); } })
             .ToArray();
     }
 
+    private readonly List<Regex> _accepted = [];
+    private readonly List<(Regex Match, string To, string Why, Regex? OnlyWith)> _fixes = [];
+
     public sealed class Advice
     {
+        public string? Confirm { get; set; }
         public string Suggested { get; init; } = "";
         public List<string> Explanation { get; } = [];
     }
@@ -86,15 +96,56 @@ public sealed class LayerAdvisor
     /// The finding for a layer not in the approved lists; null for a layer with a valid discipline, status and structure:
     /// it is right, and is not listed (Ghazaly, 2026-12-22: the minor groups are not all in the Excel sheet).
     /// </summary>
-    public Advice? AdviseByRules(SnapshotElement e, string layer, string listName, out Verdict verdict)
+    /// <param name="others">The other layers of the model, for fixes that depend on them.</param>
+    public Advice? AdviseByRules(SnapshotElement e, string layer, string listName, out Verdict verdict, IEnumerable<string>? others = null)
     {
         var (v, detail, _) = Judge(layer);
         verdict = v;
-        if (v == Verdict.FollowsStructure) return null;
+        if (v == Verdict.FollowsStructure || _accepted.Any(a => a.IsMatch(layer))) return null;
         int? count = int.TryParse(e.Get("ObjectCount"), out var n) ? n : null;
         var canPurge = e.Get("CanPurge") is { } cp ? cp.Equals("true", StringComparison.OrdinalIgnoreCase) : (bool?)null;
         bool empty = canPurge == true || (count == 0 && canPurge is null);
         var parts = layer.Split('-');
+
+        if (count == 0 && !empty)
+        {
+            // Empty but the normal purge keeps it: say what holds it (Ghazaly, 2026-12-22).
+            var held = e.Get("HeldBy");
+            var h = new Advice();
+            h.Explanation.Add($"Layer {layer}");
+            h.Explanation.Add($"Why it is flagged: {detail}.");
+            h.Explanation.Add("What is on it: no objects" + (string.IsNullOrEmpty(held) ? ", but the drawing still uses it, so the normal purge keeps it." : $", but the normal purge keeps it because of {held}."));
+            var to = Fixed(layer, others);
+            var how = string.IsNullOrEmpty(held)
+                ? "Nothing is drawn on it, but purge keeps it. Use the LAYDEL command on this layer; it also cleans the blocks that use it."
+                : $"Nothing is drawn on it, but it is used by {held}. Change that to {(to is null ? "layer 0" : to.Value.To)}, then purge this layer.";
+            h.Explanation.Add("Suggested fix: " + how);
+            return With(h, how);
+        }
+        if (!empty && Fixed(layer, others) is { } known)
+        {
+            var k = new Advice();
+            k.Explanation.Add($"Layer {layer}");
+            k.Explanation.Add($"Why it is flagged: {detail}.");
+            k.Explanation.Add(WhatIsOn(count, canPurge, e));
+            var approved = _approved.Contains(known.To, StringComparer.OrdinalIgnoreCase);
+            var fix = $"Rename the layer to {known.To}" + (approved ? "." : " and log it in the New Layers Log.");
+            k.Explanation.Add("Suggested fix: " + fix);
+            k.Explanation.Add($"Why {known.To}: {known.Why}.");
+            var done = With(k, fix);
+            done.Confirm = "The new layer name is our proposal from the guide.";
+            return done;
+        }
+        if (!empty && count > 0 && Regex.IsMatch(layer, @"NOT.?USED|DUMMY|(^|[^A-Z])TEMP", RegexOptions.IgnoreCase))
+        {
+            var u = new Advice();
+            u.Explanation.Add($"Layer {layer}");
+            u.Explanation.Add($"Why it is flagged: {detail}.");
+            u.Explanation.Add(WhatIsOn(count, canPurge, e));
+            var fix = $"The name says it is working content: delete {Objects(count.Value, "its ")} if not needed, or move {(count == 1 ? "it" : "them")} to the layer of the object, then purge this layer.";
+            u.Explanation.Add("Suggested fix: " + fix);
+            return With(u, fix);
+        }
 
         if (v == Verdict.WrongDiscipline)
         {
@@ -123,16 +174,29 @@ public sealed class LayerAdvisor
             x.Add($"Layer {layer}");
             x.Add($"Why it is flagged: {detail}.");
             x.Add(WhatIsOn(count, canPurge, e));
-            var fix = empty ? "Purge this layer (nothing uses it)." : "Correct the status letter with the team (it says whether the work is new, existing, to demolish...).";
+            var fix = empty ? "Purge this layer (nothing uses it)." : $"Rename it to {layer.Substring(0, layer.Length - 1)}{(Regex.IsMatch(layer, "EXIST", RegexOptions.IgnoreCase) ? "E" : "N")}: the design is new work (N); use E if these objects are existing.";
             x.Add("Suggested fix: " + fix);
-            x.Add("No layer is named: the status says what the objects are, so only the team can choose it.");
-            return With(a, fix);
+            var s = With(a, fix);
+            if (!empty) s.Confirm = "New or existing: confirm the status.";
+            return s;
         }
 
         // Broken structure: what is on it decides, as before.
         var b = Advise(e, layer, listName);
         b.Explanation[1] = $"Why it is flagged: {detail}.";
         return b;
+    }
+
+    /// <summary>The replacement the profile gives for a known wrong name; null when it has none or the new name breaks the guide too.</summary>
+    private (string To, string Why)? Fixed(string layer, IEnumerable<string>? others)
+    {
+        foreach (var (match, to, why, onlyWith) in _fixes)
+        {
+            if (match.Match(layer) is not { Success: true } m || onlyWith is not null && others?.Any(o => onlyWith.IsMatch(o)) != true) continue;
+            var name = m.Result(to).ToUpperInvariant();
+            if (_approved.Contains(name, StringComparer.OrdinalIgnoreCase) || Judge(name).Verdict == Verdict.FollowsStructure) return (name, why);
+        }
+        return null;
     }
 
     private string Example(string[] parts)

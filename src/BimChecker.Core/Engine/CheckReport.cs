@@ -49,6 +49,8 @@ public sealed class Finding
     public string? Action { get; set; }
     /// <summary>Not a failure: listed for the team to accept or reject.</summary>
     public bool ForReview { get; set; }
+    /// <summary>What the team has to confirm about the suggested fix (a reading or proposal of ours); null: nothing.</summary>
+    public string? Confirm { get; set; }
     /// <summary>"issue", "minor" or "ignore" (geometry checks); null on other checks.</summary>
     public string? Level { get; set; }
     /// <summary>The other elements of the same problem, shown together with this one.</summary>

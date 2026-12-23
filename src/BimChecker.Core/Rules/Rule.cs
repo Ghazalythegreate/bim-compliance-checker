@@ -140,6 +140,17 @@ public sealed record CheckSpec
     /// "folder" (the expected value must appear in the model file's folder path; a miss is listed for review).
     /// </summary>
     public string? Compare { get; init; }
+    /// <summary>
+    /// property_required only: the design stages the values are required at (DCP2, DCP3...). At any other stage the check is
+    /// not applicable and nothing is listed; when the model's stage is not known it is "not checked", with the reason.
+    /// </summary>
+    public List<string>? Stages { get; init; }
+    /// <summary>property_required only: stages where the values are not asked for yet. Unlike Stages, an unknown stage is checked.</summary>
+    public List<string>? NotAtStages { get; init; }
+    /// <summary>property_required only: texts that count as "not filled in" (PH, TBC...), or a "$profile.xxx" list.</summary>
+    public List<string>? Placeholders { get; init; }
+    /// <summary>property_required only: only objects whose Uniclass code is one of these, e.g. the maintainable assets of the LOIN Matrix.</summary>
+    public List<string>? OnlyCodes { get; init; }
     /// <summary>field_match only: every line of the field must be at most this many characters.</summary>
     public int? MaxLineLength { get; init; }
 }

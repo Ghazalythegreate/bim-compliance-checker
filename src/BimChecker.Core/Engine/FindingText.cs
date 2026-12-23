@@ -19,6 +19,7 @@ public static class FindingText
         if (!string.IsNullOrEmpty(should) && !Template(should!)) x.Add("Should be: " + should);
         var action = f.Action ?? (string.IsNullOrEmpty(f.Suggested) ? r.Rule.Fix?.Instruction : f.Suggested);
         if (!string.IsNullOrEmpty(action) && !Template(action!)) x.Add("What to do: " + action);
+        if (!string.IsNullOrEmpty(f.Confirm)) x.Add("Team to confirm: " + f.Confirm);
         if (f.Level is not null) x.Add("Level: " + Reference.FindingLevels.NameOf(f.Level) + (f.Level == Reference.FindingLevels.Minor ? ". If it is right as it is, write why in the Justification column." : ""));
         return x;
     }
@@ -30,6 +31,7 @@ public static class FindingText
         if (picked?.Explanation is { Count: > 0 } why)
         {
             lines.AddRange(why);
+            if (!string.IsNullOrEmpty(picked.Confirm)) lines.Add("Team to confirm: " + picked.Confirm);
             lines.Add("");
             lines.Add("────────");
             lines.Add("");

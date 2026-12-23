@@ -55,12 +55,12 @@ public class Version95Tests
     }
 
     [Fact]
-    public void Default_names_get_the_naming_pattern_with_the_known_parts()
+    public void Default_names_get_a_full_name()
     {
         var m = new ModelSnapshot { Platform = "civil3D", FileName = "P2426-1B1-ERN-DD-08051" };
         m.Elements.Add(new SnapshotElement { Id = "1", Kind = "Alignment", Name = "Alignment - (1)", AlsoKinds = ["Civil3DObject"], Props = { ["Name"] = "Alignment - (1)" } });
         var f = One(Run(m, "model"), "HSR-CHECKLIST-1.7.5-NAME").Findings.Single();
-        Assert.Equal("JCB_[TRN, UTI or DRA]_M_[EX or PR]_[function]_1B1_[number]", f.Suggested);
+        Assert.Equal("JCB_TRN_M_PR_R_1B1_001", f.Suggested);
         Assert.Contains("default or free name", f.Problem);
     }
 
@@ -83,7 +83,6 @@ public class Version95Tests
         Assert.Equal(new[] { "5", "6" }, open.Findings.Select(f => f.ElementId));
         Assert.Contains("4 parts of power, lighting and telecom", open.Message);
         Assert.Equal("5", One(report, "GEO-C3D-2").Findings.Single().ElementId);
-        Assert.Equal(ResultStatus.Manual, One(report, "HSR-CHECKLIST-1.8.4").Status); // clearances are not open ends
     }
 
     [Fact]

@@ -39,7 +39,7 @@ namespace BimChecker.AddinUi
         public ReferenceWindow(IReferenceCollector collector, string modelName)
         {
             _collector = collector;
-            Text = "Collect reference model - " + modelName;
+            Text = $"Collect reference model - {modelName} - version {BimChecker.Core.ToolVersion.Number}";
             StartPosition = FormStartPosition.CenterParent;
             Size = new Size(1100, 640);
             MinimumSize = new Size(820, 480);

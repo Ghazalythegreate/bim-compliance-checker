@@ -3,7 +3,10 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
+using System.IO;
+using BimChecker.Core;
 using BimChecker.Core.Engine;
+using BimChecker.Core.Review;
 
 namespace BimChecker.AddinUi
 {
@@ -38,12 +41,20 @@ namespace BimChecker.AddinUi
             RowHeadersVisible = false,
             SelectionMode = DataGridViewSelectionMode.FullRowSelect,
             MultiSelect = false,
+            ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize,
             BackgroundColor = SystemColors.Window,
             BorderStyle = BorderStyle.FixedSingle,
         };
         private readonly Button _runAll = new Button { Text = "Run all checks", Width = 150, Height = 32 };
         private readonly Button _collect = new Button { Text = "Collect reference model...", Width = 190, Height = 32, Visible = false };
         private readonly Button _collectFolder = new Button { Text = "Collect from a folder...", Width = 170, Height = 32, Visible = false };
+        private readonly Button _acc = new Button { Text = "ACC summary", Width = 140, Height = 32 };
+        private readonly TextBox _accText = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, BackColor = SystemColors.Window };
+        private readonly Button _accCopy = new Button { Text = "Copy text", Width = 110, Height = 28, Enabled = false };
+        private readonly Button _accExcel = new Button { Text = "Save Excel for the team...", Width = 190, Height = 28, Enabled = false };
+        private readonly Label _accStatus = new Label { AutoSize = true, Padding = new Padding(8, 7, 0, 0), ForeColor = Color.FromArgb(0x52, 0x60, 0x6D) };
+        private readonly IModelHost _host;
+        private AccSummary? _summaryOf;
         private readonly Label _summaryStatus = new Label { AutoSize = true, ForeColor = Color.FromArgb(0x52, 0x60, 0x6D) };
         private readonly Button _close = new Button { Text = "Close", Width = 90, Height = 28, DialogResult = DialogResult.Cancel };
 
@@ -60,7 +71,8 @@ namespace BimChecker.AddinUi
         /// <param name="startTool">The tab to open on (null: Summary when a check has run, else Splash screen).</param>
         public CheckerTabsWindow(IModelHost host, Func<string, CheckSession> sessionFor, string? startTool = null)
         {
-            Text = $"BIM compliance checker - {host.ModelName} ({host.ProductName})";
+            _host = host;
+            Text = $"BIM compliance checker {ToolVersion.Number} - {host.ModelName} ({host.ProductName})";
             StartPosition = FormStartPosition.CenterScreen;
             Size = new Size(1280, 840);
             MinimumSize = new Size(960, 600);
@@ -83,7 +95,9 @@ namespace BimChecker.AddinUi
             foreach (var (tool, tab, _, note) in Checks)
             {
                 var window = new CheckerWindow(host, sessionFor(tool), tool, embedded: true, note: note);
-                window.ReportChanged += (s, e) => FillSummary();
+                window.ReportChanged += (s, e) => { DropSummary(); FillSummary(); };
+                // One MIDP and one pictures switch for the whole window.
+                window.SharedChoiceChanged += (s, e) => { foreach (var w in _windows) if (w != s) w.Follow((CheckerWindow)s!); };
                 window.ShowRequested += (s, e) =>
                 {
                     ShowRequest.Clear();
@@ -110,7 +124,7 @@ namespace BimChecker.AddinUi
             bottom.Controls.Add(_close);
             bottom.Controls.Add(new Label
             {
-                Text = "Read-only: the checker never changes the drawing. Each tab has its own rule set, report and findings file.",
+                Text = $"Version {ToolVersion.Number}. Read-only: the checker never changes the drawing. Each tab has its own rule set, report and findings file.",
                 AutoSize = true,
                 ForeColor = Color.FromArgb(0x52, 0x60, 0x6D),
                 Padding = new Padding(0, 7, 24, 0),
@@ -131,11 +145,13 @@ namespace BimChecker.AddinUi
         {
             var intro = new Label
             {
-                Text = "One tab per check. Run each tab on its own, or run them all here. Double-click a row to open its tab. These check the open model; title blocks are checked in the Drawings tab, on a folder of DWGs and PDFs.",
+                Text = "Press ACC summary to run the four checks and get the text for ACC, with the Excel for the team. Double-click a row to open its tab. These check the open model; title blocks are checked in the Drawings tab, on a folder of DWGs and PDFs.",
                 AutoSize = true,
                 Padding = new Padding(0, 0, 0, 8),
             };
             var actions = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(0, 0, 0, 10) };
+            _acc.Font = _runAll.Font;
+            actions.Controls.Add(_acc);
             actions.Controls.Add(_runAll);
             actions.Controls.Add(_collect);
             actions.Controls.Add(_collectFolder);
@@ -161,11 +177,28 @@ namespace BimChecker.AddinUi
             _summary.Columns["Run"].Width = 90;
             _summary.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) _tabs.SelectedIndex = e.RowIndex + 1; };
             _runAll.Click += (s, e) => RunAll();
+            _acc.Click += (s, e) => MakeSummary();
+            _accCopy.Click += (s, e) => CopySummary();
+            _accExcel.Click += (s, e) => SaveSummary();
+
+            var accHeader = new Label { Text = "Summary for ACC", Dock = DockStyle.Top, Height = 24, TextAlign = ContentAlignment.MiddleLeft };
+            var accButtons = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, Padding = new Padding(0, 6, 0, 0) };
+            accButtons.Controls.Add(_accCopy);
+            accButtons.Controls.Add(_accExcel);
+            accButtons.Controls.Add(_accStatus);
+            var acc = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 10, 0, 0) };
+            acc.Controls.Add(_accText);
+            acc.Controls.Add(accButtons);
+            acc.Controls.Add(accHeader);
+            // The four rows need little height: the rest is for the text.
+            _summary.Dock = DockStyle.Top;
+            _summary.Height = 170;
 
             var top = new Panel { Dock = DockStyle.Top, Height = 0, AutoSize = true };
             top.Controls.Add(actions);
             top.Controls.Add(intro);
             intro.Dock = DockStyle.Top;
+            page.Controls.Add(acc);
             page.Controls.Add(_summary);
             page.Controls.Add(top);
         }
@@ -201,10 +234,75 @@ namespace BimChecker.AddinUi
 
         private void OpenCollect(IReferenceCollector collector, string modelName) => OpenCollect(collector, modelName, this);
 
-        /// <summary>Runs every tab in turn (each reads the drawing and uses its own rule set), then shows the summary.</summary>
+        /// <summary>The checks changed: a summary made before is out of date.</summary>
+        private void DropSummary()
+        {
+            if (_summaryOf is null) return;
+            _summaryOf = null;
+            _accText.Text = "";
+            _accCopy.Enabled = _accExcel.Enabled = false;
+            _accStatus.Text = "The checks changed. Press ACC summary again.";
+        }
+
+        /// <summary>One press: runs the four checks, shows and copies the text, and offers the Excel.</summary>
+        private void MakeSummary()
+        {
+            RunAll();
+            try
+            {
+                // A check that stopped with an error is "not checked", never an older result.
+                var reports = _windows.ToDictionary(w => w.Tool ?? "", w => w.LastRunWorked ? w.Report : null, StringComparer.OrdinalIgnoreCase);
+                _summaryOf = AccSummary.From(reports, _host.ModelName, _windows.Where(w => w.LastRunWorked).Select(w => w.Stage).FirstOrDefault(s => s is not null));
+                _accText.Text = _summaryOf.ToText().Replace("\r\n", "\n").Replace("\n", Environment.NewLine);
+                _accCopy.Enabled = _accExcel.Enabled = true;
+                CopySummary();
+                AddinSettings.Log($"ACC summary | {_host.ModelName} | checker version {ToolVersion.Number}");
+            }
+            catch (Exception ex)
+            {
+                AddinSettings.Log("ACC summary: " + ex);
+                MessageBox.Show(this, "The ACC summary could not be made: " + ex.Message + "\n\nDetails are in " + Path.Combine(AddinSettings.Folder, "log.txt") + ".", "ACC summary", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            SaveSummary();
+        }
+
+        private void CopySummary()
+        {
+            if (_accText.TextLength == 0) return;
+            try { Clipboard.SetText(_accText.Text); _accStatus.Text = "Copied. Paste it in ACC."; }
+            catch (Exception) { _accText.SelectAll(); _accText.Focus(); _accStatus.Text = "Press Ctrl+C to copy."; }
+        }
+
+        private void SaveSummary()
+        {
+            if (_summaryOf is null) return;
+            using var dlg = new SaveFileDialog
+            {
+                Title = "Save the Excel with all findings, for the team",
+                Filter = "Excel (*.xlsx)|*.xlsx",
+                FileName = $"{Path.GetFileNameWithoutExtension(_host.ModelName)} - ACC summary {DateTime.Now:yyyy-MM-dd HHmm}.xlsx",
+                InitialDirectory = _windows[0].ReportFolder(),
+            };
+            if (dlg.ShowDialog(this) != DialogResult.OK) return;
+            try
+            {
+                _summaryOf.SaveExcel(dlg.FileName);
+                _accStatus.Text = "Excel saved: " + dlg.FileName;
+            }
+            catch (Exception ex)
+            {
+                AddinSettings.Log("ACC summary, Excel: " + ex);
+                MessageBox.Show(this, "The Excel could not be saved: " + ex.Message, "ACC summary", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        /// <summary>Runs every tab in turn with its own rule set (the drawing is read once for all of them), then shows the summary.</summary>
         private void RunAll()
         {
-            _runAll.Enabled = false;
+            _runAll.Enabled = _acc.Enabled = false;
+            var shared = _host as ISharedReader;
+            if (shared is not null) { shared.GeometryNeeded = true; shared.KeepRead = true; }
             try
             {
                 for (int i = 0; i < _windows.Count; i++)
@@ -216,7 +314,8 @@ namespace BimChecker.AddinUi
             }
             finally
             {
-                _runAll.Enabled = true;
+                if (shared is not null) shared.KeepRead = false;
+                _runAll.Enabled = _acc.Enabled = true;
                 FillSummary();
                 _tabs.SelectedIndex = 0;
             }

@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 using System.Windows.Forms;
+using BimChecker.Core;
 using BimChecker.Core.Engine;
 using BimChecker.Core.Registers;
 using BimChecker.Core.Review;
@@ -32,6 +33,7 @@ namespace BimChecker.AddinUi
         private readonly CheckBox _proposed = new CheckBox { Text = "Include rules not yet approved", AutoSize = true };
         private readonly CheckBox _geometry = new CheckBox { Text = "Include geometry and connection checks", AutoSize = true, Checked = true };
         private readonly CheckBox _hidePassed = new CheckBox { Text = "Hide passed and not applicable", AutoSize = true };
+        private readonly CheckBox _pictures = new CheckBox { Text = "Pictures in reports", AutoSize = true };
         private readonly Button _run = new Button { Text = "Run check", Width = 110, Height = 30 };
         private readonly Label _summary = new Label { AutoSize = true, Font = new Font(SystemFonts.MessageBoxFont?.FontFamily ?? FontFamily.GenericSansSerif, 10f, FontStyle.Bold) };
         private readonly Label _status = new Label { AutoSize = true, ForeColor = Color.DimGray };
@@ -66,6 +68,36 @@ namespace BimChecker.AddinUi
         /// <summary>Raised after each check, so the Civil 3D tabbed window can update its summary.</summary>
         public event EventHandler? ReportChanged;
 
+        /// <summary>Raised when the user picks another MIDP or switches pictures: the other tabs follow (see <see cref="Follow"/>).</summary>
+        public event EventHandler? SharedChoiceChanged;
+
+        /// <summary>The model's design stage from the last check, e.g. "DCP2 (MIDP, Current Design Stage)"; null when it did not run.</summary>
+        public string? Stage
+        {
+            get
+            {
+                if (_report is null || _session.Profile is null) return null;
+                var (code, from) = ModelStage.Of(_report.Model, _session.Profile, new CheckOptions { Register = _session.Register });
+                return code is null ? "not known, " + from : $"{code} (from {from})";
+            }
+        }
+
+        /// <summary>The last press of Run check ended with a result (false: it stopped with an error or was not started).</summary>
+        public bool LastRunWorked { get; private set; }
+
+        /// <summary>Takes over the MIDP and the pictures switch from another tab.</summary>
+        public void Follow(CheckerWindow other)
+        {
+            _following = true;
+            try
+            {
+                if (other.RegisterPath is null) _register.SelectedIndex = 0; else Pick(_register, other.RegisterPath);
+                _pictures.Checked = other._pictures.Checked;
+            }
+            finally { _following = false; }
+        }
+        private bool _following;
+
         /// <summary>Embedded in a tab: raised instead of closing when the user asks to see findings in the model.</summary>
         public event EventHandler? ShowRequested;
 
@@ -82,7 +114,7 @@ namespace BimChecker.AddinUi
             _settings = AddinSettings.Load();
             if (!string.IsNullOrWhiteSpace(note)) { _note.Text = note; _note.Visible = true; }
 
-            Text = $"BIM compliance checker - {(tool is null ? "" : BuiltInRules.ToolName(tool) + " - ")}{host.ModelName} ({host.ProductName})";
+            Text = $"BIM compliance checker - {(tool is null ? "" : BuiltInRules.ToolName(tool) + " - ")}{host.ModelName} ({host.ProductName}) - version {ToolVersion.Number}";
             StartPosition = FormStartPosition.CenterScreen;
             Size = new Size(1250, 800);
             MinimumSize = new Size(900, 560);
@@ -108,6 +140,9 @@ namespace BimChecker.AddinUi
             _proposed.Checked = _settings.IncludeProposed;
             _geometry.Checked = _settings.IncludeGeometry;
             _hidePassed.Checked = _settings.HidePassed;
+            _pictures.Checked = _settings.Pictures;
+            _pictures.CheckedChanged += (s, e) => { if (!_following) SharedChoiceChanged?.Invoke(this, EventArgs.Empty); };
+            _register.SelectedIndexChanged += (s, e) => { if (!_following) SharedChoiceChanged?.Invoke(this, EventArgs.Empty); };
             _run.Click += (s, e) => RunCheck();
             _hidePassed.CheckedChanged += (s, e) => FillResults();
             _results.SelectionChanged += (s, e) => FillFindings();
@@ -157,6 +192,8 @@ namespace BimChecker.AddinUi
                 AllowUserToDeleteRows = false,
                 AllowUserToResizeRows = false,
                 RowHeadersVisible = false,
+                // The header grows with the Windows text size, so its words are never cut.
+                ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize,
                 SelectionMode = DataGridViewSelectionMode.FullRowSelect,
                 AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None,
                 BackgroundColor = SystemColors.Window,
@@ -194,11 +231,12 @@ namespace BimChecker.AddinUi
             toggles.Controls.Add(_geometry);
             toggles.Controls.Add(_proposed);
             toggles.Controls.Add(_hidePassed);
+            toggles.Controls.Add(_pictures);
             top.Controls.Add(toggles, 3, 1);
             top.Controls.Add(new Label { Text = "MIDP (register):", AutoSize = true, Anchor = AnchorStyles.Left }, 0, 2);
             top.Controls.Add(_register, 1, 2);
             top.Controls.Add(browseRegister, 2, 2);
-            top.Controls.Add(new Label { Text = "Optional. The MIDP Manager Excel export, for the splash screen checks.", AutoSize = true, ForeColor = Color.DimGray, Anchor = AnchorStyles.Left }, 3, 2);
+            top.Controls.Add(new Label { Text = "The full MIDP Manager Excel export: for the splash screen checks and for the model's design stage (DCP2, DCP3).", AutoSize = true, ForeColor = Color.DimGray, Anchor = AnchorStyles.Left }, 3, 2);
 
             var summaryRow = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8, 6, 8, 4), FlowDirection = FlowDirection.TopDown };
             summaryRow.Controls.Add(_summary);
@@ -222,12 +260,15 @@ namespace BimChecker.AddinUi
             _findings.Columns.Add("Problem", "Problem");
             _findings.Columns.Add("Found", "Found");
             _findings.Columns.Add("Suggested", "Suggested fix");
+            _findings.Columns.Add("Confirm", "Team to confirm");
             _findings.Columns.Add("Level", "Level");
             _findings.Columns.Add("Justification", "Justification");
             _findings.Columns.Add("Id", "Id");
             // Only the justification of a minor finding can be typed in.
             _findings.ReadOnly = false;
             foreach (DataGridViewColumn c in _findings.Columns) c.ReadOnly = c.Name != "Justification";
+            _findings.Columns["Confirm"].Width = 190;
+            _findings.Columns["Confirm"].Visible = false;
             _findings.Columns["Level"].Width = 100;
             _findings.Columns["Level"].Visible = false;
             _findings.Columns["Justification"].Width = 230;
@@ -367,12 +408,15 @@ namespace BimChecker.AddinUi
 
         private void RememberChoices()
         {
+            // Read again first: another tab may have saved its choices meanwhile.
+            var _settings = AddinSettings.Load();
             _settings.RulesPath = RulesPath;
             _settings.ProfilePath = ProfilePath;
             _settings.RegisterPath = RegisterPath;
             _settings.IncludeProposed = _proposed.Checked;
             _settings.IncludeGeometry = _geometry.Checked;
             _settings.HidePassed = _hidePassed.Checked;
+            _settings.Pictures = _pictures.Checked;
             _settings.Save();
         }
 
@@ -405,6 +449,8 @@ namespace BimChecker.AddinUi
                 MessageBox.Show(this, retired + "\n\nRun it anyway?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
                 return;
             var started = DateTime.Now;
+            LastRunWorked = false;
+            using var work = StepTrace.Work($"{_host.ProductName} | check | {_host.ModelName} | {Path.GetFileName(RulesPath)}");
             Cursor = Cursors.WaitCursor;
             _run.Enabled = false;
             try
@@ -429,14 +475,17 @@ namespace BimChecker.AddinUi
                 var tolerances = GeometryTolerances.From(profile);
 
                 SetStatus("Reading the model...");
+                if (_host is ISharedReader shared && !shared.KeepRead)
+                    shared.GeometryNeeded = rules.Tool is null || string.Equals(rules.Tool, "graphical", StringComparison.OrdinalIgnoreCase);
                 var model = _host.ReadModel(parameters, tolerances, SetStatus);
                 model.Tolerances = new Dictionary<string, double>(tolerances);
                 var readSeconds = (DateTime.Now - started).TotalSeconds;
 
                 SetStatus("Checking...");
-                var runner = new CheckRunner(rules, profile, new CheckOptions { IncludeProposed = _proposed.Checked, Register = register });
-                _registerUsed = register;
-                _profileUsed = profile;
+                StepTrace.Step("checking what was read");
+                var runner = new CheckRunner(rules, profile, new CheckOptions { IncludeProposed = _proposed.Checked, Register = register, MaxFindingsPerRule = MaxFindings });
+                _session.Register = register;
+                _session.Profile = profile;
                 _report = runner.Run(model, ProfilePath is null ? null : Path.GetFileNameWithoutExtension(ProfilePath));
 
                 LoadJustifications();
@@ -447,12 +496,13 @@ namespace BimChecker.AddinUi
                 _session.RegisterPath = RegisterPath;
                 RememberChoices();
 
+                LastRunWorked = true;
                 FillResults();
                 ReportChanged?.Invoke(this, EventArgs.Empty);
                 var total = (DateTime.Now - started).TotalSeconds;
                 SetStatus($"Checked {model.Elements.Count:N0} elements in {total:0.#} s (reading the model {readSeconds:0.#} s)."
                           + (model.ReadNotes.Count > 0 ? $"  {model.ReadNotes.Count} note(s) on what could not be read: see the report." : ""));
-                AddinSettings.Log($"{_host.ProductName} | {_host.ModelName} | {Path.GetFileName(RulesPath)} | {model.Elements.Count} elements | {total:0.0}s");
+                AddinSettings.Log($"{_host.ProductName} | {_host.ModelName} | {Path.GetFileName(RulesPath)} | {model.Elements.Count} elements | {total:0.0}s | checker version {ToolVersion.Number}");
             }
             catch (Exception ex)
             {
@@ -471,8 +521,12 @@ namespace BimChecker.AddinUi
             }
         }
 
-        private DocumentRegister? _registerUsed;
-        private ProjectProfile? _profileUsed;
+        /// <summary>Every finding goes into the reports and the Excel; this only stops a runaway list.</summary>
+        private const int MaxFindings = 5000;
+
+        // Kept with the session, so the review comments and the ACC summary still have them when the window is opened again.
+        private DocumentRegister? _registerUsed => _session.Register;
+        private ProjectProfile? _profileUsed => _session.Profile;
 
         private static string? Setting(ProjectProfile profile, string key) =>
             profile.HasValue(key) ? profile.ResolveString(key) : null;
@@ -531,11 +585,12 @@ namespace BimChecker.AddinUi
             if (res is null) { _detail.Text = ""; _picture.Picture = null; UpdateButtons(); return; }
             // The geometry checks have a level and room for a justification; the other checks do not need the columns.
             _findings.Columns["Level"].Visible = res.Findings.Any(f => f.Level is not null);
+            _findings.Columns["Confirm"].Visible = res.Findings.Any(f => !string.IsNullOrEmpty(f.Confirm));
             _findings.Columns["Justification"].Visible = res.Findings.Any(f => f.Level == FindingLevels.Minor);
             _findings.Columns["Found"].Visible = !_findings.Columns["Level"].Visible;
             foreach (var f in res.Findings)
             {
-                int i = _findings.Rows.Add(f.ElementName ?? "(model)", f.Category ?? "", f.Problem, f.Found ?? "", f.Suggested ?? "",
+                int i = _findings.Rows.Add(f.ElementName ?? "(model)", f.Category ?? "", f.Problem, f.Found ?? "", f.Suggested ?? "", f.Confirm ?? "",
                     FindingLevels.NameOf(f.Level), f.Justification ?? "", f.ElementId ?? "");
                 _findings.Rows[i].Tag = f;
                 if (f.Level != FindingLevels.Minor) _findings.Rows[i].Cells["Justification"].ReadOnly = true;
@@ -653,7 +708,7 @@ namespace BimChecker.AddinUi
         /// <summary>Adds a picture to each finding whose rule asks for one (geometry problems), up to <see cref="MaxSnapshots"/>.</summary>
         private void AddSnapshots()
         {
-            if (_report is null) return;
+            if (_report is null || !_pictures.Checked) return;
             var wanted = _report.Results
                 .Where(r => r.Rule.Fix?.Snapshot == true && r.Status is ResultStatus.Fail or ResultStatus.Review)
                 .SelectMany(r => r.Findings)
@@ -774,7 +829,7 @@ namespace BimChecker.AddinUi
 
                 // Pictures of the title blocks with problems: the plain picture and one with the markups drawn on it.
                 var ids = rc.Comments.Where(c => c.Markup is not null && !string.IsNullOrEmpty(c.ElementId)).Select(c => c.ElementId!).Distinct().ToList();
-                if (ids.Count > 0)
+                if (ids.Count > 0 && _pictures.Checked)
                 {
                     SetStatus("Making the splash screen picture...");
                     var pictures = _host.Snapshots(ids, SetStatus);
@@ -813,7 +868,8 @@ namespace BimChecker.AddinUi
             finally { Cursor = Cursors.Default; }
         }
 
-        private string ReportFolder()
+        /// <summary>Where reports of this model go by default: next to the model, or Documents.</summary>
+        public string ReportFolder()
         {
             var dir = string.IsNullOrEmpty(_host.ModelPath) ? null : Path.GetDirectoryName(_host.ModelPath);
             return dir is not null && Directory.Exists(dir) ? dir : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);

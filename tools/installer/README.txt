@@ -1,4 +1,4 @@
-BIM COMPLIANCE CHECKER - TEST VERSION 9.5 (work PC add-ins)
+BIM COMPLIANCE CHECKER - TEST VERSION @VERSION@ (work PC add-ins)
 =========================================================
 
 What it does
@@ -11,11 +11,15 @@ What it does
   (the AI, on your own computer), export a package (see below).
 
 Install (once)
-  1. Close Revit and Civil 3D.
+  1. Close Revit and Civil 3D. The installer stops if one is still open.
   2. Unzip this folder anywhere (for example your Downloads folder).
-  3. Double-click Install.cmd. A black window lists what was installed.
-     Press any key to close it. No administrator rights are needed.
+  3. Double-click Install.cmd. A black window lists what was installed and
+     its version. Press any key to close it. No administrator rights are needed.
      If Windows shows "Windows protected your PC", click More info > Run anyway.
+
+Which version am I running?
+  The number is in the window title, in the line Civil 3D writes when it
+  starts, in every report and Excel, and in the log.
 
 Use in Revit 2024 / 2025 / 2026
   1. Open the model (or a template .rte / .rvt).
@@ -40,12 +44,13 @@ Use in Civil 3D 2024 / 2025 / 2026
   1. Open the drawing. If Civil 3D asks about loading the BIM compliance
      checker, choose "Always Load".
   2. Type BIMCHECK and press Enter. One window opens with a tab per check:
-       Summary                 each check's score; "Run all checks"
+       Summary                 "ACC summary" (see below), "Run all checks",
+                               each check's score
        Splash screen           models: the splash screen against the MIDP
        Model                   set-up and naming: units, coordinates, purge,
                                file size (500 MB), layers, object names
        Graphical elements      geometry: duplicates, pipe and structure
-                               connections (more checks coming once agreed)
+                               connections, modelling wrong to the eye
        Non-graphical elements  Uniclass against the project LOIN, LOI
                                parameters
        Drawings (DWG + PDF)    title blocks and layers of a folder of
@@ -53,6 +58,40 @@ Use in Civil 3D 2024 / 2025 / 2026
      Each tab has its own rule set, report and findings file. You can also
      open a tab directly: BIMCHECKSPLASH, BIMCHECKMODEL, BIMCHECKDRAWINGS,
      BIMCHECKGRAPHICAL, BIMCHECKNONGRAPHICAL.
+
+ACC summary (Civil 3D, from test version 9.8)
+  On the Summary tab press "ACC summary". It runs the four checks in one go
+  and gives:
+    - a short text for ACC, already copied: Splash screen, Model, Graphical,
+      Non-graphical, one sentence per kind of finding with its count and one
+      example. A part without findings says "no issues found"; a part that
+      could not be checked says so.
+    - an Excel with every finding for the team: the current value and the
+      complete suggested one. Yellow cells are for the team to confirm.
+  Pick the full MIDP export first: it also gives the design stage of the
+  model (DCP2, DCP3). What is not required at that stage is not listed.
+  Title blocks are not in it: they belong to the drawings (Drawings tab).
+
+What changed in test version 9.8
+  - ACC summary with its Excel (above).
+  - Suggested names are always complete: type from the kind of object,
+    service from the model's own network, number from the name or its
+    alignment. Two objects never get the same name.
+  - Uniclass: only the wrong field is corrected. Alignment codes follow the
+    new name.
+  - IFC entity, IFC enumeration, clash test code and COBie fields that still
+    hold PH or TBC are listed when the model's stage requires them.
+  - Layers: the JCB template layers pass, a wrong name gets a full new name,
+    and for an empty layer that purge keeps, the checker says what uses it.
+  - "Team to confirm" says which suggestions are our reading of the
+    standards and not written in them.
+  - The by-eye list 1.8.1 to 1.8.5 is gone from the Graphical tab.
+  - Safer in Civil 3D: bent pipes are no longer read by cutting solids. The
+    log gets a line before each step, and if Civil 3D closes by itself the
+    next start says during which step. Untick "Pictures in reports" to leave
+    pictures out.
+  - The version number is shown everywhere.
+  - Uninstall says "removed" only after checking that nothing is left.
 
 What changed in test version 9.5
   - Layers: a layer with a valid discipline, status and structure passes and

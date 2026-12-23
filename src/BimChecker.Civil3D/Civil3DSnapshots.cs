@@ -26,6 +26,9 @@ namespace BimChecker.Civil3D
         public static IDictionary<string, byte[]> Make(AcDocument doc, IList<string> handles, Action<string> progress)
         {
             var result = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+            if (handles.Count == 0) return result;
+            using var work = StepTrace.Work($"Civil 3D | {handles.Count} picture(s) | {Path.GetFileName(doc.Name)}");
+            StepTrace.Step("starting the picture maker");
             var db = doc.Database;
             var gsm = doc.GraphicsManager;
             using var descriptor = new KernelDescriptor();
@@ -60,6 +63,7 @@ namespace BimChecker.Civil3D
                         Extents3d ex;
                         try { ex = e.GeometricExtents; } catch (System.Exception) { continue; }
                         progress($"Snapshot {++n} of {handles.Count}...");
+                        StepTrace.Step($"making picture {n} of {handles.Count} (object {h})", log: false);
                         try
                         {
                             var c = new Point3d((ex.MinPoint.X + ex.MaxPoint.X) / 2, (ex.MinPoint.Y + ex.MaxPoint.Y) / 2, 0);
@@ -94,6 +98,7 @@ namespace BimChecker.Civil3D
                         }
                         catch (System.Exception exn) { AddinSettings.Log($"Civil 3D snapshot {h}: {exn.Message}"); }
                     }
+                    StepTrace.Step("closing the picture maker");
                     view.EraseAll();
                     device.EraseAll();
                 }

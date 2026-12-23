@@ -232,12 +232,17 @@ public sealed class CheckRunner
             return;
         }
         targets = withProp;
+        // Civil 3D object names: the whole model is read together, with the convention's own code combinations.
+        var names = prop == "Name" && string.Equals(c.Target?.Kind, "Civil3DObject", StringComparison.OrdinalIgnoreCase) ? CivilNameAdvisor.From(_profile) : null;
+        var advice = names?.Check(model);
+        if (names is not null) targets = targets.Where(e => names.Covers(e) || e.Kind.Equals("Civil3DObject", StringComparison.OrdinalIgnoreCase)).ToList();
         int fails = 0, reviews = 0;
         var reviewRegex = c.ReviewPattern is { Length: > 0 } rp ? new Regex(rp, RegexOptions.None, TimeSpan.FromSeconds(2)) : null;
         foreach (var e in targets)
         {
             var value = e.Get(prop) ?? "";
-            if (regex.IsMatch(value)) continue;
+            var named = advice is not null && advice.TryGetValue(e, out var na) ? na : null;
+            if (named is not null ? named.Ok : regex.IsMatch(value)) continue;
             if (reviewRegex?.Match(value) is { Success: true } rm)
             {
                 reviews++;
@@ -248,7 +253,9 @@ public sealed class CheckRunner
                 if (c.ReviewSuggest is { } tpl)
                 {
                     var sug = Regex.Replace(tpl, @"\{(\w+)\}", g => rm.Groups[g.Groups[1].Value].Value);
-                    if (regex.IsMatch(sug))
+                    // Two profiles on one alignment would get the same name: the advisor counts on.
+                    if (named?.Suggested is { } full && full != sug) { rf.Suggested = full; rf.Explanation = NameLines(e, named, "Why it is listed: " + (c.ReviewNote ?? "it does not follow the convention.")); }
+                    else if (regex.IsMatch(sug))
                     {
                         rf.Suggested = sug;
                         var groups = Regex.Matches(tpl, @"\{(\w+)\}").Cast<Match>().Select(g => $"'{rm.Groups[g.Groups[1].Value].Value}'");
@@ -264,6 +271,19 @@ public sealed class CheckRunner
                 r.Findings.Add(rf);
                 continue;
             }
+            if (named is not null)
+            {
+                bool review = named.Problems.Count == 0;
+                if (review) reviews++; else fails++;
+                if (r.Findings.Count >= _options.MaxFindingsPerRule) continue;
+                var nf = NewFinding(e, rule);
+                (nf.Found, nf.FixProperty, nf.ForReview, nf.Suggested, nf.Confirm) = (value, prop, review, named.Suggested, named.Confirm);
+                nf.Problem = review ? "For the team to decide: " + named.Review : string.Join(" ", named.Problems);
+                if (named.Suggested is not null) nf.Action = $"Rename it to {named.Suggested}.";
+                nf.Explanation = NameLines(e, named, (review ? "Why it is listed: " : "Why it is wrong: ") + (named.Review ?? nf.Problem));
+                r.Findings.Add(nf);
+                continue;
+            }
             fails++;
             if (r.Findings.Count >= _options.MaxFindingsPerRule) continue;
             var f = NewFinding(e, rule);
@@ -273,13 +293,24 @@ public sealed class CheckRunner
             Suggest(f, value, pattern!, rule.Fix, e, model);
             r.Findings.Add(f);
         }
-        Summarise(r, targets.Count, fails, $"{Plural(c.Target?.Kind ?? "element")} where {prop} does not follow the convention");
+        Summarise(r, targets.Count, fails, names is not null ? "objects do not follow the object naming convention" : $"{Plural(c.Target?.Kind ?? "element")} where {prop} does not follow the convention");
         if (reviews > 0)
         {
             var note = $"{reviews} name{(reviews == 1 ? "" : "s")} for the team to accept or reject.";
             if (fails == 0) Set(r, ResultStatus.Review, note);
             else r.Message += " Also " + note;
         }
+    }
+
+    /// <summary>The panel text of one object name: why, the full new name, where each part comes from, what the team confirms.</summary>
+    private static List<string> NameLines(SnapshotElement e, CivilNameAdvisor.NameAdvice a, string why)
+    {
+        var x = new List<string> { $"{e.Label} ({e.Category ?? e.Kind})", why };
+        if (a.Suggested is not null) x.Add("Suggested name: " + a.Suggested);
+        if (a.From is not null) x.Add("Where it comes from: " + a.From + ".");
+        if (a.Confirm is not null) x.Add("To be confirmed by the team: " + a.Confirm);
+        if (a.Suggested is null) x.Add("Your decision: accept the name as it is, or correct it.");
+        return x;
     }
 
     private void PropertyRequired(RuleResult r, Rule rule, CheckSpec c, ModelSnapshot model)
@@ -302,19 +333,43 @@ public sealed class CheckRunner
         props = props.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (props.Count == 0) { Set(r, ResultStatus.NotChecked, "No parameters to check."); return; }
 
+        if (c.Stages is { Count: > 0 } || c.NotAtStages is { Count: > 0 })
+        {
+            var (stage, stageFrom) = ModelStage.Of(model, _profile, _options);
+            if (stage is null && c.Stages is { Count: > 0 })
+            { Set(r, ResultStatus.NotChecked, $"The design stage of this model is not known ({stageFrom}). These fields are required at {string.Join(" and ", c.Stages)} only, so they are not checked."); return; }
+            if (stage is not null && (c.Stages is { Count: > 0 } at && !at.Contains(stage, StringComparer.OrdinalIgnoreCase) || c.NotAtStages?.Contains(stage, StringComparer.OrdinalIgnoreCase) == true))
+            { Set(r, ResultStatus.NotApplicable, $"Not required at {stage}, the stage of this model ({stageFrom})."); return; }
+        }
+        foreach (var p in (c.Placeholders ?? []).Concat(c.OnlyCodes ?? []))
+            if (ProjectProfile.IsReference(p) && !_profile.HasValue(p)) { NotInProfile(r, p); return; }
+        var placeholders = c.Placeholders is null ? [] : _profile.ResolveList(c.Placeholders).Select(v => v.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        bool Unfilled(string? v) => string.IsNullOrWhiteSpace(v) || placeholders.Contains(v!.Trim());
+
         var targets = Targets(c.Target, model, null, out var why);
         if (targets is null) { Set(r, ResultStatus.NotChecked, why!); return; }
+        if (c.OnlyCodes is { Count: > 0 } && targets.Count > 0)
+        {
+            var codes = _profile.ResolveList(c.OnlyCodes).Select(v => v.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var parameters = _profile.HasValue("$profile.classification.parameters") ? _profile.ResolveList(["$profile.classification.parameters"]) : [];
+            targets = targets.Where(e => parameters.Any(p => codes.Contains((e.Get(p) ?? "").Trim()))).ToList();
+            if (targets.Count == 0) { Set(r, ResultStatus.NotApplicable, "No object in this model has the Uniclass code of a maintainable asset (LOIN Matrix), so these fields are not needed."); return; }
+        }
         if (CustomPropertiesUnread(model) && targets.Count > 0 && !targets.Any(e => props.Any(e.Props.ContainsKey)))
         { Set(r, ResultStatus.NotChecked, "The add-in does not read property sets / custom properties of these objects yet."); return; }
         UniclassAdvisor? advisor = null;
         if (rule.Fix?.SuggestFrom is { Length: > 0 } from && ProjectProfile.IsReference(from) && _profile.HasValue(from))
             advisor = new UniclassAdvisor(_profile, from);
-        var filled = advisor is null ? [] : targets.Where(e => props.All(p => !string.IsNullOrWhiteSpace(e.Get(p)))).ToList();
+        if (advisor is not null && CivilNameAdvisor.From(_profile) is { } namer)
+            foreach (var kv in namer.Check(model))
+                if (kv.Value.Suggested is { Length: > 0 } better && !string.IsNullOrEmpty(kv.Key.Name)) advisor.NewNames[kv.Key.Name!] = better;
+        var ifc = props.Any(p => p.StartsWith("Ifc_", StringComparison.OrdinalIgnoreCase)) && _profile.HasValue("$profile.loin.ifcByKind") ? new UniclassAdvisor(_profile, "$profile.uniclass.civil3d") : null;
+        var filled = advisor is null ? [] : targets.Where(e => props.All(p => !Unfilled(e.Get(p)))).ToList();
         int fails = 0, reviews = 0;
         foreach (var e in targets)
         {
             var absent = props.Where(p => !e.Props.ContainsKey(p)).ToList();
-            var empty = props.Where(p => e.Props.TryGetValue(p, out var v) && string.IsNullOrWhiteSpace(v)).ToList();
+            var empty = props.Where(p => e.Props.TryGetValue(p, out var v) && Unfilled(v)).ToList();
             if (absent.Count == 0 && empty.Count == 0)
             {
                 // Filled in: accepted when the codes are in the project LOIN Matrix, otherwise listed for the team.
@@ -327,7 +382,8 @@ public sealed class CheckRunner
                     rf.Problem = string.Join(" ", problems);
                     rf.Found = string.Join("; ", props.Select(p => e.Get(p) ?? "").Where(v => v.Length > 0));
                     var advice = advisor.Advise(e, props, props, filled.Where(x => x != e));
-                    if (advice.Suggested.Length > 0) rf.Suggested = advice.Suggested;
+                    if (advisor.Correction(e, props) is { Length: > 0 } right) rf.Suggested = right;
+                    else if (advice.Suggested.Length > 0) { rf.Suggested = advice.Suggested; rf.Confirm = advice.Confirm; }
                     rf.Explanation = new List<string> { $"Object: {e.Label}", "Why it is listed: " + rf.Problem,
                         "Codes that the project LOIN Matrix lists are accepted, even when they differ from the suggestion." };
                     rf.Explanation.AddRange(advice.Explanation.Where(l => l.StartsWith("Suggested fix") || l.StartsWith("Why:") || l.StartsWith("Name read") || l.StartsWith("Read from")));
@@ -340,13 +396,18 @@ public sealed class CheckRunner
             var f = NewFinding(e, rule);
             var parts = new List<string>();
             if (absent.Count > 0) parts.Add("missing parameter" + (absent.Count > 1 ? "s" : "") + ": " + string.Join(", ", absent));
-            if (empty.Count > 0) parts.Add("empty: " + string.Join(", ", empty));
+            var held = empty.Where(p => !string.IsNullOrWhiteSpace(e.Get(p))).ToList();
+            if (held.Count > 0) parts.Add("not filled in, the value is still " + string.Join(" / ", held.Select(p => $"\"{e.Get(p)!.Trim()}\"").Distinct()) + ": " + string.Join(", ", held));
+            if (empty.Count > held.Count) parts.Add("empty: " + string.Join(", ", empty.Except(held)));
             f.Problem = string.Join("; ", parts);
+            f.Found = string.Join("; ", empty.Select(p => $"{p} = {(string.IsNullOrWhiteSpace(e.Get(p)) ? "(empty)" : e.Get(p)!.Trim())}"));
             f.FixProperty = string.Join(", ", absent.Concat(empty));
+            if (ifc?.Ifc(e, absent.Concat(empty).ToList(), _profile) is { } i) (f.Suggested, f.Confirm) = i;
             if (advisor is not null)
             {
                 var advice = advisor.Advise(e, absent.Concat(empty).ToList(), props, filled);
                 if (advice.Suggested.Length > 0) f.Suggested = advice.Suggested;
+                f.Confirm = advice.Confirm;
                 f.Explanation = advice.Explanation;
             }
             r.Findings.Add(f);
@@ -354,7 +415,7 @@ public sealed class CheckRunner
         Summarise(r, targets.Count, fails, $"{(c.Target?.Kinds is { Count: > 0 } ? "objects" : Plural(c.Target?.Kind ?? "element"))} with missing or empty parameters");
         if (reviews > 0)
         {
-            var note = $"{reviews} object{(reviews == 1 ? "" : "s")} with codes not in the project LOIN Matrix, for the team to check.";
+            var note = $"{reviews} object{(reviews == 1 ? "" : "s")} with a Uniclass code or title that differs from the LOIN Matrix.";
             if (fails == 0) Set(r, ResultStatus.Review, note);
             else r.Message += " Also " + note;
         }
@@ -387,7 +448,7 @@ public sealed class CheckRunner
             if (isLayer)
             {
                 advisor ??= new LayerAdvisor(_profile, _standards, values);
-                layerAdvice = advisor.AdviseByRules(e, value, listName, out verdict);
+                layerAdvice = advisor.AdviseByRules(e, value, listName, out verdict, targets.Select(t => t.Name ?? ""));
                 // The guide's list is not complete (the team adds major and minor codes): discipline, status and structure right = right.
                 if (layerAdvice is null) continue;
             }
@@ -405,6 +466,7 @@ public sealed class CheckRunner
                     _ => $"'{value}' does not follow the layer naming structure and is not in {listName}.",
                 };
                 f.Suggested = layerAdvice.Suggested;
+                f.Confirm = layerAdvice.Confirm;
                 f.Explanation = layerAdvice.Explanation;
                 r.Findings.Add(f);
                 continue;
@@ -671,6 +733,12 @@ public sealed class CheckRunner
             if (_options.Register is not { } register)
             { Set(r, ResultStatus.NotChecked, $"No {reg} file loaded. Pick the {reg} Excel export in the checker window (or --register for the command line)."); return; }
             row = c.RegisterKey is null || listedOnly ? register.Find(model.FileName) : null;
+            if (row is null && !listedOnly && c.RegisterKey is null && _rules.Rules.Any(x => x.Check is { Type: CheckTypes.FieldMatch, Property: null, Properties: null }))
+            {
+                // One finding for a model that is not in the register: the check "is listed" gives it, the values cannot be compared.
+                Set(r, ResultStatus.NotChecked, $"'{model.FileName}' is not in the {reg}, so there is no value to compare with.");
+                return;
+            }
             if (row is null && (c.RegisterKey is null || listedOnly))
             {
                 var f = new Finding
@@ -736,6 +804,12 @@ public sealed class CheckRunner
                     f.FixProperty = tag;
                     f.On = BlockWord(c);
                     f.ShouldBe = "filled in";
+                    // The person or date of the revision before is the best full suggestion there is.
+                    if (field.StartsWith(RevisionTable.LatestRowPrefix, StringComparison.Ordinal) && EarlierValue(e.Props, field.Substring(RevisionTable.LatestRowPrefix.Length)) is { } before)
+                    {
+                        f.Suggested = before.Value;
+                        f.Confirm = $"'{before.Value}' is taken from revision {before.Rev}; confirm it is the same for this revision.";
+                    }
                     f.Action = $"Fill in {tag}{(field.StartsWith(RevisionTable.LatestRowPrefix, StringComparison.Ordinal) ? " in the latest row of the revision table" : "")} on the {BlockWord(c)}.";
                     f.Box = BoxFor(e, field, sources, aliases);
                     r.Findings.Add(f);
@@ -945,6 +1019,14 @@ public sealed class CheckRunner
         }
         else if (r.Status == ResultStatus.Pass && checkedCount == 1)
             r.Message = compare == "folder" ? $"The model's folder names its package ({Show(lastValue)})." : $"{lastField} is '{Show(lastValue)}', as expected.";
+    }
+
+    /// <summary>The value of a revision table column in the row before the latest one; not for dates and descriptions, which are new each time.</summary>
+    private static (string Value, string Rev)? EarlierValue(IReadOnlyDictionary<string, string?> fields, string column)
+    {
+        if (Regex.IsMatch(column, "DA(Y|TE)|DESC", RegexOptions.IgnoreCase) || RevisionTable.Rows(fields) is not { } rows || RevisionTable.Latest(rows) is not { } latest) return null;
+        var before = RevisionTable.Latest(rows.Where(x => x != latest && x.Cells.TryGetValue(column, out var v) && v.Length > 0 && !RevisionTable.IsPlaceholder(v)).ToList());
+        return before is null ? null : (before.Cells[column], before.Rev);
     }
 
     /// <summary>A field's lines: separate fields joined with "\n", MText line breaks ("\P" or a new line).</summary>

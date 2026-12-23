@@ -112,7 +112,7 @@ public sealed class ReviewComments
         sb.Append(", checked ").Append(Model.CheckedAt.ToString("yyyy-MM-dd")).Append("\r\n");
         if (Comments.Count == 0) sb.Append("No comments: every check passed.\r\n");
         foreach (var c in Comments) sb.Append(c.Number).Append(". ").Append(c.Text).Append("\r\n");
-        if (Comments.Any(c => c.Markup is not null)) sb.Append("The numbers match the circles on the marked-up splash screen.\r\n");
+        if (Sheets.Values.Any(s => s.MarkedUpImage is not null) && Comments.Any(c => c.Markup is not null)) sb.Append("The numbers match the circles on the marked-up splash screen.\r\n");
         return sb.ToString();
     }
 
@@ -128,6 +128,7 @@ public sealed class ReviewComments
     public string ToJson() => JsonSerializer.Serialize(new
     {
         schema = Schema,
+        checkerVersion = ToolVersion.Number,
         title = Title,
         model = Model,
         sheets = Sheets,

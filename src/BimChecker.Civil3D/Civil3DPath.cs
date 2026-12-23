@@ -11,18 +11,15 @@ namespace BimChecker.Civil3D
 {
     /// <summary>
     /// Reads the true centreline of pipes, cables and ducts that bend between their two ends. Several ways are tried; one is
-    /// used only when its length agrees with the length Civil 3D records for the pipe (see <see cref="PipePath.Accept"/>).
+    /// used only when its length agrees with the length Civil 3D records for the pipe (see <see cref="PipePath.Accept"/>). The 3D solids of the pipes
+    /// are never built or cut: that work can close Civil 3D, and a pipe that stays unknown is only noted.
     /// </summary>
     internal sealed class Civil3DPath
     {
-        /// <summary>Cutting the 3D body is the slowest way, so it is limited per drawing.</summary>
-        private const int MaxBodies = 300;
-
         private readonly Transaction _tr;
         private readonly Dictionary<ObjectId, PressurePipeRun> _runOf = new Dictionary<ObjectId, PressurePipeRun>();
         private readonly List<string> _failed = new List<string>();
         private readonly Dictionary<string, int> _used = new Dictionary<string, int>();
-        private int _bodies;
 
         public Civil3DPath(Transaction tr) { _tr = tr; }
 
@@ -82,7 +79,6 @@ namespace BimChecker.Civil3D
                 if (Try(r, "the pipe run's profile", () => AlongProfile(p, a, b, bulge, run.ProfileId), tried)) return;
                 if (Try(r, "the pipe run's reference profile", () => AlongProfile(p, a, b, bulge, run.ReferenceProfileId), tried)) return;
             }
-            if (_bodies++ < MaxBodies && Try(r, "the 3D body", () => { using var body = p.Get3dBody(); return AlongBody(body, a, b); }, tried)) return;
             _failed.Add($"{r.Name} (recorded length {r.Length:0.000}, straight {PipePath.Distance(a, b):0.000}{(tried.Count > 0 ? ", " + string.Join(", ", tried) : "")})");
         }
 
@@ -109,29 +105,6 @@ namespace BimChecker.Civil3D
             var shift = a[2] - z[0];
             var pieces = Enumerable.Range(0, n).Select(i => new VerticalPiece { From = (double)i / n, To = (i + 1.0) / n, FromLevel = z[i] + shift, ToLevel = z[i + 1] + shift }).ToList();
             return PipePath.Build(a, b, bulge, pieces);
-        }
-
-        /// <summary>Cuts the 3D body across at even steps; the middle of each cut is a point of the centreline.</summary>
-        private static (List<double[]>, double)? AlongBody(Solid3d body, double[] a, double[] b)
-        {
-            double dx = b[0] - a[0], dy = b[1] - a[1], l = Math.Sqrt(dx * dx + dy * dy);
-            if (body is null || l < 0.5) return null;
-            var n = Math.Max(8, Math.Min(100, (int)Math.Ceiling(l)));
-            var across = new Vector3d(dx / l, dy / l, 0);
-            var points = new List<double[]> { a };
-            for (int i = 1; i < n; i++)
-            {
-                double t = (double)i / n;
-                using var plane = new Plane(new Point3d(a[0] + dx * t, a[1] + dy * t, a[2] + (b[2] - a[2]) * t), across);
-                using var cut = body.GetSection(plane);
-                if (cut is null || cut.IsNull) return null;
-                var x = cut.GeometricExtents;
-                points.Add(new[] { (x.MinPoint.X + x.MaxPoint.X) / 2, (x.MinPoint.Y + x.MaxPoint.Y) / 2, (x.MinPoint.Z + x.MaxPoint.Z) / 2 });
-            }
-            points.Add(b);
-            double length = 0;
-            for (int i = 0; i + 1 < points.Count; i++) length += PipePath.Distance(points[i], points[i + 1]);
-            return (points.Select(q => q.Select(v => Math.Round(v, 4)).ToArray()).ToList(), length);
         }
 
         // ---------------- gravity pipes ----------------

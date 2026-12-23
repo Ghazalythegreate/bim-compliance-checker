@@ -3,13 +3,23 @@
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $root = Join-Path $env:APPDATA 'BimChecker'
+$version = '@VERSION@'
 $addinId = 'B1C7E2A4-5D3F-4E8B-9A61-2C4D8F0E7B35'
 
 function Say($text) { Write-Host $text }
 
 Say ''
-Say "BIM compliance checker - installing for $($env:USERNAME)"
+Say "BIM compliance checker, version $version - installing for $($env:USERNAME)"
 Say '----------------------------------------------------'
+
+# 0. Files in use cannot be replaced: a half-replaced add-in is worse than none.
+$open = @(Get-Process -Name 'acad', 'Revit' -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq (Get-Process -Id $PID).SessionId })
+if ($open.Count -gt 0) {
+    Say 'Nothing was installed: Civil 3D (or AutoCAD) or Revit is still open.'
+    Say 'Save your work, close it, and run Install.cmd again.'
+    Say 'If you see no window of it, look for acad.exe or Revit.exe in the Task Manager.'
+    exit 1
+}
 
 # 1. Revit add-in: program files per version and a manifest in each Revit Addins folder.
 foreach ($v in '2024', '2025', '2026') {
@@ -52,7 +62,7 @@ foreach ($v in '2024', '2025', '2026') {
     $components += @"
   <Components Description="Civil 3D $v">
     <RuntimeRequirements OS="Win64" Platform="Civil3D" SeriesMin="$s" SeriesMax="$s" />
-    <ComponentEntry AppName="BimChecker$v" Version="1.0.0" ModuleName="./Contents/$v/BimChecker.Civil3D.dll" AppDescription="BIM compliance checker" LoadOnAutoCADStartup="True">
+    <ComponentEntry AppName="BimChecker$v" Version="$version.0" ModuleName="./Contents/$v/BimChecker.Civil3D.dll" AppDescription="BIM compliance checker" LoadOnAutoCADStartup="True">
       <Commands GroupName="BIMCHECKER">
         <Command Local="BIMCHECK" Global="BIMCHECK" />
         <Command Local="BIMCHECKSPLASH" Global="BIMCHECKSPLASH" />
@@ -73,7 +83,7 @@ foreach ($v in '2024', '2025', '2026') {
 @"
 <?xml version="1.0" encoding="utf-8"?>
 <ApplicationPackage SchemaVersion="1.0" AutodeskProduct="AutoCAD" ProductType="Application" Name="BIM compliance checker"
-  AppVersion="1.0.0" Description="Checks drawings against client BIM checklists (read-only)." Author="BIM compliance checker"
+  AppVersion="$version.0" Description="Checks drawings against client BIM checklists (read-only)." Author="BIM compliance checker"
   ProductCode="{6F0C2B7E-8D41-4A9C-B3E5-1D7A2C9F4E60}" UpgradeCode="{2A8E5C13-7B9D-4F02-A6C4-E91B3D5F7A28}">
   <CompanyDetails Name="BIM compliance checker" />
 $components</ApplicationPackage>
@@ -112,8 +122,10 @@ Get-ChildItem $root -Recurse -File | Unblock-File
 if (Test-Path $bundle) { Get-ChildItem $bundle -Recurse -File | Unblock-File }
 
 Say ''
-Say 'Done. Close and reopen Revit / Civil 3D, then:'
+Say "Done: version $version is installed. Its number is in the window title and in the line Civil 3D writes when it starts."
+Say 'Open Revit / Civil 3D, then:'
 Say '  Civil 3D: type BIMCHECK (one window: Splash screen, Model, Graphical, Non-graphical, Drawings, Summary tabs)'
+Say '            On the Summary tab, ACC summary runs the four checks and gives the text and the Excel'
 Say '            BIMCOLLECT (or the Summary tab button) saves a reference model file for learning'
 Say '            BIMCOLLECTFOLDER does the same for every model in a folder'
 Say '  Revit:    BIM Checker tab > Splash screen / Title blocks / Model / Graphical elements / Non-graphical elements'

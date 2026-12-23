@@ -20,7 +20,7 @@ namespace BimChecker.Civil3D
     /// Reads a Civil 3D drawing into a <see cref="ModelSnapshot"/>, including the pipe network geometry checks. Read-only.
     /// Ids are AutoCAD handles (hex).
     /// </summary>
-    public sealed class Civil3DModelHost : IModelHost, IReferenceCollector, IDrawingReader
+    public sealed class Civil3DModelHost : IModelHost, IReferenceCollector, IDrawingReader, ISharedReader
     {
         private readonly AcDocument _doc;
         /// <summary>A drawing read from its file without opening it (drawing check); null: the open drawing.</summary>
@@ -61,9 +61,22 @@ namespace BimChecker.Civil3D
 
         private bool _collecting;
 
+        /// <summary>The pipe geometry checks are only read for the graphical check: they are the longest part.</summary>
+        public bool GeometryNeeded { get; set; } = true;
+
+        private bool _keepRead;
+        private ModelSnapshot? _kept;
+        /// <summary>True while several checks run one after the other: the drawing is read once and shared.</summary>
+        public bool KeepRead
+        {
+            get => _keepRead;
+            set { _keepRead = value; _kept = null; }
+        }
+
         /// <summary>"Collect reference model": the drawing's geometry, with the property set values of the parts. Read-only.</summary>
         public BimChecker.Core.Reference.ReferenceModel CollectReference(Action<string> progress)
         {
+            using var work = StepTrace.Work($"{ProductName} | collect reference model | {ModelName}");
             ModelSnapshot? snapshot = null;
             _collecting = true;
             try { snapshot = ReadModel(new List<string>(), new Dictionary<string, double>(), progress); }
@@ -83,6 +96,15 @@ namespace BimChecker.Civil3D
         }
 
         public ModelSnapshot ReadModel(ICollection<string> parameterNames, IDictionary<string, double> tolerances, Action<string> progress)
+        {
+            if (_kept is not null) return _kept;
+            using var work = StepTrace.Work($"{ProductName} | read | {ModelName}");
+            var read = ReadDrawing(tolerances, progress);
+            if (_keepRead) _kept = read;
+            return read;
+        }
+
+        private ModelSnapshot ReadDrawing(IDictionary<string, double> tolerances, Action<string> progress)
         {
             var m = new ModelSnapshot
             {
@@ -104,10 +126,10 @@ namespace BimChecker.Civil3D
             Step(m, "pipe networks", () => ReadGravityNetworks(ctx, civil), progress);
             Step(m, "pressure networks", () => ReadPressureNetworks(ctx, civil), progress);
             Step(m, "model space linework and blocks", () => ReadModelSpace(ctx), progress);
-            Step(m, "pipe network geometry", () => Civil3DGeometry.Check(ctx), progress);
+            if (GeometryNeeded && !_collecting) Step(m, "pipe network geometry", () => Civil3DGeometry.Check(ctx), progress);
             Step(m, "property sets", () => ReadPropertySets(ctx), progress);
             // After the property sets: a part's system is also judged by its Uniclass code.
-            if (!_collecting) Step(m, "false geometry", () => CheckFalseGeometry(ctx), progress);
+            if (GeometryNeeded && !_collecting) Step(m, "false geometry", () => CheckFalseGeometry(ctx), progress);
 
             var has3D = m.Elements.Any(e => e.Kind is "Surface" or "Corridor" or "Pipe" or "Structure" or "PressurePipe" or "FeatureLine")
                         || ctx.Solids > 0;
@@ -119,6 +141,7 @@ namespace BimChecker.Civil3D
         private static void Step(ModelSnapshot m, string what, Action read, Action<string> progress)
         {
             progress("Reading " + what + "...");
+            StepTrace.Step("reading " + what);
             try { read(); }
             catch (System.Exception ex)
             {
@@ -197,6 +220,7 @@ namespace BimChecker.Civil3D
             {
                 var counts = new Dictionary<ObjectId, int>();
                 var types = new Dictionary<ObjectId, Dictionary<string, int>>();
+                var holders = new Dictionary<ObjectId, string>();
                 var bt = (BlockTable)tr.GetObject(Db.BlockTableId, OpenMode.ForRead);
                 foreach (ObjectId btrId in bt)
                 {
@@ -209,19 +233,34 @@ namespace BimChecker.Civil3D
                         if (!types.TryGetValue(ent.LayerId, out var t)) types[ent.LayerId] = t = new Dictionary<string, int>();
                         var tn = ent.GetType().Name;
                         t[tn] = t.TryGetValue(tn, out var tc) ? tc + 1 : 1;
+                        // Attributes of an inserted block belong to the insert, not to the space: they hold their layer too.
+                        if (ent is BlockReference br && br.AttributeCollection.Count > 0)
+                            foreach (ObjectId aid in br.AttributeCollection)
+                                if (tr.GetObject(aid, OpenMode.ForRead, false, true) is AttributeReference a && !holders.ContainsKey(a.LayerId))
+                                    holders[a.LayerId] = $"the attribute {a.Tag} of block '{BlockName(br, tr)}'";
                     }
                 }
                 var layers = (LayerTable)tr.GetObject(Db.LayerTableId, OpenMode.ForRead);
                 var all = new ObjectIdCollection();
                 foreach (ObjectId id in layers) all.Add(id);
+                StepTrace.Step("asking which layers can be purged");
                 Db.Purge(all);
                 var purgeable = new HashSet<string>(all.Cast<ObjectId>().Select(Id));
+                var kept = new Dictionary<ObjectId, string>();
+                foreach (ObjectId id in layers)
+                {
+                    if (counts.ContainsKey(id) || purgeable.Contains(Id(id))) continue;
+                    var l = (LayerTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                    if (!l.IsDependent && l.Name != "0" && !l.Name.Equals("Defpoints", StringComparison.OrdinalIgnoreCase)) kept[id] = l.Name;
+                }
+                if (kept.Count > 0) holders = Civil3DLayerHolders.Find(Db, tr, kept, holders);
                 foreach (ObjectId id in layers)
                 {
                     var e = m.Elements.FirstOrDefault(x => x.Kind == "Layer" && x.Id == Id(id));
                     if (e is null) continue;
                     e.Props["ObjectCount"] = (counts.TryGetValue(id, out var n) ? n : 0).ToString(Inv);
                     e.Props["CanPurge"] = purgeable.Contains(e.Id) ? "true" : "false";
+                    if (kept.ContainsKey(id) && holders.TryGetValue(id, out var by)) e.Props["HeldBy"] = by;
                     if (types.TryGetValue(id, out var t)) e.Props["ObjectTypes"] = string.Join(";", t.OrderByDescending(kv => kv.Value).Take(8).Select(kv => kv.Key + ":" + kv.Value.ToString(Inv)));
                 }
             }
@@ -238,6 +277,7 @@ namespace BimChecker.Civil3D
             var list = m.Collection("purgeable");
             void Table(ObjectId tableId, string what)
             {
+                StepTrace.Step("asking which " + what.ToLowerInvariant() + "s can be purged");
                 try
                 {
                     var table = (SymbolTable)tr.GetObject(tableId, OpenMode.ForRead);
@@ -483,10 +523,14 @@ namespace BimChecker.Civil3D
                 Style(ctx.Add(id, "Alignment", "Alignment", a.Name, a.Layer), a);
                 foreach (ObjectId pid in a.GetProfileIds())
                     if (tr.GetObject(pid, OpenMode.ForRead) is Profile p)
-                        Style(ctx.Add(pid, "Profile", "Profile", p.Name, p.Layer), p);
+                    {
+                        var e = On(ctx.Add(pid, "Profile", "Profile", p.Name, p.Layer), a);
+                        e.Props["ProfileType"] = SafeName(() => p.ProfileType.ToString());
+                        Style(e, p);
+                    }
                 foreach (ObjectId vid in a.GetProfileViewIds())
                     if (tr.GetObject(vid, OpenMode.ForRead) is ProfileView v)
-                        Style(ctx.Add(vid, "ProfileView", "Profile View", v.Name, v.Layer), v);
+                        Style(On(ctx.Add(vid, "ProfileView", "Profile View", v.Name, v.Layer), a), v);
             }
 
             foreach (ObjectId id in civil.AssemblyCollection)
@@ -495,6 +539,14 @@ namespace BimChecker.Civil3D
                 if (tr.GetObject(id, OpenMode.ForRead) is Subassembly s) ctx.Add(id, "Subassembly", "Subassembly", s.Name, s.Layer);
             foreach (ObjectId id in civil.CorridorCollection)
                 if (tr.GetObject(id, OpenMode.ForRead) is Corridor c) Style(ctx.Add(id, "Corridor", "Corridor", c.Name, c.Layer), c);
+        }
+
+        /// <summary>Which alignment a profile or profile view belongs to: its suggested name follows that alignment.</summary>
+        private static SnapshotElement On(SnapshotElement e, Alignment a)
+        {
+            e.Props["AlignmentName"] = a.Name;
+            e.Props["AlignmentId"] = Id(a.ObjectId);
+            return e;
         }
 
         private static void Style(SnapshotElement e, CivilEntity c)

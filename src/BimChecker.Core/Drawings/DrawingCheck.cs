@@ -69,7 +69,7 @@ public sealed class DrawingCheckReport
     /// <summary>Files that are not drawings (no title block), such as xrefs in the same folder.</summary>
     public List<string> Skipped { get; set; } = [];
 
-    public string ToJson() => JsonSerializer.Serialize(new { schema = Schema, runAt = RunAt, folder = Folder, register = Register, drawings = Drawings, skipped = Skipped },
+    public string ToJson() => JsonSerializer.Serialize(new { schema = Schema, checkerVersion = ToolVersion.Number, runAt = RunAt, folder = Folder, register = Register, drawings = Drawings, skipped = Skipped },
         new JsonSerializerOptions(ModelSnapshot.JsonOptions) { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter(JsonNamingPolicy.CamelCase) } });
 
     /// <summary>Every comment, one after the other, each under its drawing number.</summary>

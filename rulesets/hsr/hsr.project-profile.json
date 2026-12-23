@@ -43,30 +43,89 @@
     "fileSizeFederatedMb": 2048
   },
   "loin": {
+    "source": "LOIN Matrix and LOI sheet (P2426-AUH-GAM-PL-00003 Appendix A)",
+    "stageColumn": "Current Design Stage",
+    "placeholders": [
+      "PH",
+      "TBC",
+      "TBD",
+      "XX",
+      "XXX",
+      "-"
+    ],
     "requiredParameters": [
       "Uniclass_2015_Pr_Code",
       "Uniclass_2015_Pr_Title",
       "Uniclass_2015_Ss_Code",
-      "Uniclass_2015_Ss_Title",
+      "Uniclass_2015_Ss_Title"
+    ],
+    "ifcParameters": [
       "Ifc_Entity",
       "Ifc_Enumeration",
       "Clash_Test_Code"
     ],
-    "stageParameters": {
-      "DCP2": [
-        "Uniclass_2015_Pr_Code",
-        "Uniclass_2015_Pr_Title",
-        "Uniclass_2015_Ss_Code",
-        "Uniclass_2015_Ss_Title",
-        "Ifc_Entity",
-        "Ifc_Enumeration",
-        "Clash_Test_Code"
-      ],
-      "DCP3": [
-        "COBie.Facility.Name",
-        "COBie.Type.Name",
-        "COBie.Component.Name",
-        "COBie.System.Name"
+    "cobieParameters": [
+      "COBie.Floor.Name",
+      "COBie.Floor.Description",
+      "COBie.Space.Name",
+      "COBie.Space.Description",
+      "COBie.Type.Name",
+      "COBie.Type.Description",
+      "COBie.Type.Material",
+      "COBie.Component.Name",
+      "COBie.Component.Description"
+    ],
+    "note": "LOI sheet: classification fields start at DCP2 and are complete at DCP3 (note 1); COBie fields start at DCP3 for maintainable assets only (LOIN Matrix column D). What is not required at the model's stage is not highlighted (Ghazaly, 2026-12-23).",
+    "ifcByKind": {
+      "note": "IFC 4.3 entity and predefined type by object; our proposal, the team confirms it.",
+      "rows": [
+        {
+          "kinds": [
+            "Pipe",
+            "PressurePipe"
+          ],
+          "functions": [
+            "EL",
+            "EL-TRAN",
+            "EL-DIST",
+            "TL",
+            "TL-ETI",
+            "TL-DU",
+            "TL-DMT",
+            "SL"
+          ],
+          "entity": "IfcCableCarrierSegment",
+          "enumeration": "CONDUITSEGMENT"
+        },
+        {
+          "kinds": [
+            "Pipe",
+            "PressurePipe"
+          ],
+          "entity": "IfcPipeSegment",
+          "enumeration": "RIGIDSEGMENT"
+        },
+        {
+          "kinds": [
+            "PressureFitting"
+          ],
+          "entity": "IfcPipeFitting",
+          "enumeration": "CONNECTOR"
+        },
+        {
+          "kinds": [
+            "PressureAppurtenance"
+          ],
+          "entity": "IfcValve",
+          "enumeration": "ISOLATING"
+        },
+        {
+          "kinds": [
+            "Structure"
+          ],
+          "entity": "IfcDistributionChamberElement",
+          "enumeration": "MANHOLE"
+        }
       ]
     }
   },
@@ -2250,6 +2309,601 @@
       "Corridor": "C",
       "PipeNetwork": "N",
       "PressureNetwork": "N"
+    },
+    "civil3d": {
+      "source": "C3D Object Naming Convention R2",
+      "originator": "JCB",
+      "locations": [
+        "1A1",
+        "1A2",
+        "1B1",
+        "1B2",
+        "1B3",
+        "1D"
+      ],
+      "typesByKind": {
+        "Surface": [
+          "SU",
+          "S-C"
+        ],
+        "Alignment": [
+          "M",
+          "FL",
+          "FR"
+        ],
+        "Profile": [
+          "V"
+        ],
+        "ProfileView": [
+          "PV"
+        ],
+        "Assembly": [
+          "AS"
+        ],
+        "Corridor": [
+          "C"
+        ],
+        "PipeNetwork": [
+          "N",
+          "EN"
+        ],
+        "PressureNetwork": [
+          "N",
+          "EN"
+        ]
+      },
+      "typeNames": {
+        "SU": "surface",
+        "S-C": "corridor surface",
+        "M": "alignment",
+        "FL": "left edge alignment",
+        "FR": "right edge alignment",
+        "V": "profile",
+        "PV": "profile view",
+        "AS": "assembly",
+        "C": "corridor",
+        "N": "pipe network",
+        "EN": "encasement"
+      },
+      "combinations": {
+        "TRN": {
+          "SU": [
+            "EGL",
+            "FGL",
+            "G",
+            "C",
+            "SFD",
+            "SB",
+            "STR-TOP",
+            "STR-BOT"
+          ],
+          "M": [
+            "R",
+            "Xl",
+            "XR",
+            "JN",
+            "Rbt",
+            "SR",
+            "RMP",
+            "CD"
+          ],
+          "FL": [
+            "R",
+            "Xl",
+            "XR",
+            "JN",
+            "Rbt",
+            "SR",
+            "RMP",
+            "CD"
+          ],
+          "FR": [
+            "R",
+            "Xl",
+            "XR",
+            "JN",
+            "Rbt",
+            "SR",
+            "RMP",
+            "CD"
+          ],
+          "V": [
+            "R",
+            "Xl",
+            "XR",
+            "JN",
+            "Rbt",
+            "SR",
+            "RMP",
+            "CD"
+          ],
+          "PV": [
+            "R",
+            "Xl",
+            "XR",
+            "JN",
+            "Rbt",
+            "SR",
+            "RMP",
+            "CD"
+          ],
+          "AS": [
+            "R",
+            "S",
+            "T",
+            "DU",
+            "CH",
+            "BR",
+            "TR",
+            "TU",
+            "RW",
+            "ED",
+            "CO"
+          ],
+          "C": [
+            "R",
+            "Xl",
+            "XR",
+            "JN",
+            "Rbt",
+            "SR",
+            "RMP",
+            "CD",
+            "S",
+            "T",
+            "CH",
+            "TR",
+            "DU"
+          ],
+          "S-C": [
+            "B",
+            "E",
+            "R",
+            "Xl",
+            "XR",
+            "JN",
+            "Rbt",
+            "SR",
+            "RMP",
+            "CD",
+            "S",
+            "T",
+            "CH",
+            "TR",
+            "DU"
+          ]
+        },
+        "UTI": {
+          "N": [
+            "SW",
+            "WW",
+            "PW",
+            "PW-TRAN",
+            "PW-DIST",
+            "IR",
+            "IR-TRAN",
+            "RW",
+            "EL",
+            "EL-TRAN",
+            "EL-DIST",
+            "TL",
+            "TL-ETI",
+            "TL-DU",
+            "TL-DMT",
+            "GS",
+            "GS-DOL",
+            "GS-ADN",
+            "SL"
+          ],
+          "EN": [
+            "SW",
+            "WW",
+            "PW",
+            "PW-TRAN",
+            "PW-DIST",
+            "IR",
+            "IR-TRAN",
+            "RW",
+            "EL",
+            "EL-TRAN",
+            "EL-DIST",
+            "TL",
+            "TL-ETI",
+            "TL-DU",
+            "TL-DMT",
+            "GS",
+            "GS-DOL",
+            "GS-ADN",
+            "SL"
+          ]
+        },
+        "DRA": {
+          "SU": [
+            "EGL",
+            "FGL",
+            "G",
+            "C",
+            "SFD",
+            "SB"
+          ],
+          "C": [
+            "CH",
+            "TR",
+            "DU"
+          ]
+        }
+      },
+      "accepted": {
+        "note": "Used in approved models; R2 lists networks under UTI only.",
+        "DRA": {
+          "N": [
+            "SW"
+          ],
+          "EN": [
+            "SW"
+          ]
+        }
+      },
+      "proposed": {
+        "note": "R2 has no row for drainage or utility alignments, profiles and profile views. This name is our proposal.",
+        "DRA": {
+          "M": [
+            "SW"
+          ],
+          "V": [
+            "SW",
+            "EGL",
+            "FGL"
+          ],
+          "PV": [
+            "SW"
+          ]
+        },
+        "UTI": {
+          "M": [
+            "SW",
+            "WW",
+            "PW",
+            "PW-TRAN",
+            "PW-DIST",
+            "IR",
+            "IR-TRAN",
+            "RW",
+            "EL",
+            "EL-TRAN",
+            "EL-DIST",
+            "TL",
+            "TL-ETI",
+            "TL-DU",
+            "TL-DMT",
+            "GS",
+            "GS-DOL",
+            "GS-ADN",
+            "SL"
+          ],
+          "V": [
+            "SW",
+            "WW",
+            "PW",
+            "PW-TRAN",
+            "PW-DIST",
+            "IR",
+            "IR-TRAN",
+            "RW",
+            "EL",
+            "EL-TRAN",
+            "EL-DIST",
+            "TL",
+            "TL-ETI",
+            "TL-DU",
+            "TL-DMT",
+            "GS",
+            "GS-DOL",
+            "GS-ADN",
+            "SL",
+            "EGL",
+            "FGL"
+          ],
+          "PV": [
+            "SW",
+            "WW",
+            "PW",
+            "PW-TRAN",
+            "PW-DIST",
+            "IR",
+            "IR-TRAN",
+            "RW",
+            "EL",
+            "EL-TRAN",
+            "EL-DIST",
+            "TL",
+            "TL-ETI",
+            "TL-DU",
+            "TL-DMT",
+            "GS",
+            "GS-DOL",
+            "GS-ADN",
+            "SL"
+          ]
+        }
+      },
+      "readings": [
+        {
+          "match": "PW[-_ ]?TRAN",
+          "code": "PW-TRAN"
+        },
+        {
+          "match": "PW[-_ ]?DIST",
+          "code": "PW-DIST"
+        },
+        {
+          "match": "IR([-_ ]RW)?[-_ ]TRAN",
+          "code": "IR-TRAN"
+        },
+        {
+          "match": "IR[-_ ]DMT",
+          "code": "IR",
+          "confirm": "R2 has no IR-DMT, so the plain irrigation code IR is proposed."
+        },
+        {
+          "match": "(?<![0-9])(132|220|400) ?KV",
+          "code": "EL-TRAN",
+          "confirm": "R2 has no voltage codes: 132 kV and above is read as EL-TRAN (transmission)."
+        },
+        {
+          "match": "[0-9]+ ?KV|(?<![A-Z])[ML]V(?![A-Z])",
+          "code": "EL-DIST",
+          "confirm": "R2 has no voltage codes: 11, 22 and 33 kV are read as EL-DIST (distribution)."
+        },
+        {
+          "match": "EL[-_ ]TRAN",
+          "code": "EL-TRAN"
+        },
+        {
+          "match": "EL[-_ ]DIST",
+          "code": "EL-DIST"
+        },
+        {
+          "match": "TL[-_ ]?ETI|ETISALAT",
+          "code": "TL-ETI"
+        },
+        {
+          "match": "TL[-_ ]DU(?![A-Z])",
+          "code": "TL-DU"
+        },
+        {
+          "match": "TL[-_ ]DMT",
+          "code": "TL-DMT"
+        },
+        {
+          "match": "GS[-_ ]DOL",
+          "code": "GS-DOL"
+        },
+        {
+          "match": "GS[-_ ]AD",
+          "code": "GS-ADN"
+        },
+        {
+          "match": "STORM|DRAINAGE|(?<![A-Z])SWD?(?![A-Z])",
+          "code": "SW"
+        },
+        {
+          "match": "SEWER|SEWAGE|WASTE ?WATER|FOUL|(?<![A-Z])WW(?![A-Z])",
+          "code": "WW"
+        },
+        {
+          "match": "IRRIGATION",
+          "code": "IR"
+        },
+        {
+          "match": "POTABLE",
+          "code": "PW"
+        },
+        {
+          "match": "LIGHTING",
+          "code": "SL"
+        },
+        {
+          "match": "TELECOM|(?<![A-Z])ICT(?![A-Z])",
+          "code": "TL"
+        },
+        {
+          "match": "(?<![A-Z])GAS(?![A-Z])",
+          "code": "GS"
+        },
+        {
+          "match": "ELECTRICAL|POWER",
+          "code": "EL"
+        }
+      ],
+      "words": {
+        "Surface": [
+          {
+            "match": "EXISTING|(?<![A-Z])(EGL|OGL|NGL|EG|OG)(?![A-Z])|NATURAL|TOPO|SURVEY",
+            "code": "EGL",
+            "status": "EX"
+          },
+          {
+            "match": "FINISH|(?<![A-Z])(FGL|PGL|FG)(?![A-Z])",
+            "code": "FGL"
+          },
+          {
+            "match": "FORMATION",
+            "code": "SB"
+          },
+          {
+            "match": "DATUM",
+            "code": "SFD"
+          },
+          {
+            "match": "GRADING",
+            "code": "G"
+          },
+          {
+            "match": "CORRIDOR",
+            "code": "C"
+          }
+        ],
+        "*": [
+          {
+            "match": "ROUNDABOUT|(?<![A-Z])RBT",
+            "code": "Rbt"
+          },
+          {
+            "match": "RAMP",
+            "code": "RMP"
+          },
+          {
+            "match": "JUNCTION|INTERSECTION",
+            "code": "JN"
+          },
+          {
+            "match": "SERVICE ROAD",
+            "code": "SR"
+          },
+          {
+            "match": "(?<![A-Z])CD ROAD",
+            "code": "CD"
+          },
+          {
+            "match": "SHOULDER",
+            "code": "S"
+          },
+          {
+            "match": "TRACK",
+            "code": "T"
+          },
+          {
+            "match": "DUMMY",
+            "code": "DU"
+          },
+          {
+            "match": "CHANNEL",
+            "code": "CH"
+          },
+          {
+            "match": "BRIDGE",
+            "code": "BR"
+          },
+          {
+            "match": "TRENCH",
+            "code": "TR"
+          },
+          {
+            "match": "TUNNEL",
+            "code": "TU"
+          },
+          {
+            "match": "RAIL",
+            "code": "RW"
+          },
+          {
+            "match": "ELECTRIC",
+            "code": "ED"
+          },
+          {
+            "match": "COMM",
+            "code": "CO"
+          },
+          {
+            "match": "ROAD|STREET",
+            "code": "R"
+          }
+        ]
+      },
+      "endings": [
+        {
+          "match": "(OGL|EGL|NGL)$",
+          "status": "EX",
+          "code": "EGL",
+          "confirm": "the ending OGL is read as existing ground (EGL)."
+        },
+        {
+          "match": "(PGL|FGL)$",
+          "status": "PR",
+          "code": "FGL",
+          "confirm": "the ending PGL is read as finished ground level (FGL)."
+        },
+        {
+          "match": "IL$",
+          "status": "PR",
+          "confirm": "the ending IL is read as the pipe invert, so it gets the service code."
+        },
+        {
+          "match": "HGL ?[0-9]*$",
+          "status": "PR",
+          "freeNumber": true,
+          "confirm": "R2 has no code for a hydraulic line, so it gets the service code with the next free number."
+        }
+      ],
+      "functionByLayer": {
+        "STRM": "SW",
+        "SSWR": "WW",
+        "WATR": "PW",
+        "DOMW": "PW",
+        "IRRG": "IR",
+        "NGAS": "GS",
+        "FUEL": "GS",
+        "LITE": "SL",
+        "POWR": "EL",
+        "TELE": "TL",
+        "COMM": "TL"
+      },
+      "disciplineOfFunction": {
+        "SW": "DRA"
+      },
+      "defaults": {
+        "Alignment": "TRN R",
+        "Profile": "TRN R",
+        "ProfileView": "TRN R",
+        "Assembly": "TRN R",
+        "Corridor": "TRN R",
+        "Surface": "TRN G",
+        "PipeNetwork": "UTI PW",
+        "PressureNetwork": "UTI PW"
+      }
+    },
+    "layerFixes": {
+      "source": "Layer Naming Tool Guide v2; the pairs are our proposal (test version 9.8), the team confirms them",
+      "accepted": [
+        "^C-ROAD-MASS-VIEW-GRID-(MAJR|MINR)$",
+        "^TITLE BLOCK-ANNO-(TTLB|TEXT|DIM|FRAME|REF-INF)$",
+        "^STR_GEO_HATCH$"
+      ],
+      "acceptedNote": "Layers that come with the JCB drawing template: not a modelling mistake, so they are not listed.",
+      "fixes": [
+        {
+          "match": "^C-POWR-NDRC_DUCT-([A-Z])$",
+          "to": "C-POWR-ENCS-NDRC-$1",
+          "why": "the encasement layers of the other utility models are built as ENCS-NDRC (C-WATR-ENCS-NDRC-N, C-IRRG-ENCS-NDRC-N)"
+        },
+        {
+          "match": "^C-TELE-DUCT-ETS-(\\d+W)-([A-Z])$",
+          "to": "C-TELE-DUCT-$1-$2",
+          "why": "the guide allows two minor groups before the status; DUCT and the number of ways are kept, as in C-LITE-DUCT-2W"
+        },
+        {
+          "match": "^C-TELE-RD[_ -]?CROSSING$",
+          "to": "C-TELE-DUCT-PIPC-N",
+          "why": "it is a telecom duct under a road; discipline, major group and status are the ones of the other ducts"
+        },
+        {
+          "match": "^C-SEWER(-.+)$",
+          "to": "C-SSWR$1",
+          "why": "SSWR is the guide's major group for sanitary sewer; major groups have at most four letters"
+        },
+        {
+          "match": "^PIPERUN$",
+          "to": "C-SSWR-CNTR",
+          "onlyWith": "^C-(SEWER|SSWR)-",
+          "why": "it holds the pipe run alignment of the sewer line, and the guide has this layer for the sanitary sewer centreline"
+        },
+        {
+          "match": "STREET LIGHT (\\d+M) POLE",
+          "to": "C-LITE-POLE-$1-N",
+          "why": "C-LITE-POLE is the guide's layer for lighting poles; the pole height is kept as minor group"
+        }
+      ]
     }
   },
   "required": {
@@ -2288,16 +2942,60 @@
       "rows": [
         {
           "kinds": [
+            "PressureAppurtenance"
+          ],
+          "functions": [
+            "PW",
+            "PW-TRAN",
+            "PW-DIST"
+          ],
+          "ssCode": "Ss_55_70_95",
+          "ssTitle": "Water distribution network systems",
+          "prCode": "Pr_65_54_40",
+          "prTitle": "Valve products",
+          "row": "190 (Wet Utility - Potable Water Network); 195 (Wet Utility-Valve)"
+        },
+        {
+          "kinds": [
+            "PressureAppurtenance"
+          ],
+          "functions": [
+            "IR",
+            "IR-TRAN"
+          ],
+          "ssCode": "Ss_55_70_42",
+          "ssTitle": "Irrigation and aeration systems",
+          "prCode": "Pr_65_54_40",
+          "prTitle": "Valve products",
+          "row": "192 (Wet Utility - Irrigation Water Network); 195 (Wet Utility-Valve)"
+        },
+        {
+          "kinds": [
+            "PressureAppurtenance"
+          ],
+          "functions": [
+            "GS",
+            "GS-DOL",
+            "GS-ADN"
+          ],
+          "ssCode": "Ss_55_20_34",
+          "ssTitle": "Gas supply systems",
+          "prCode": "Pr_65_54_40",
+          "prTitle": "Valve products",
+          "row": "191 (Wet Utility - Gas Network); 195 (Wet Utility-Valve)"
+        },
+        {
+          "kinds": [
             "Structure"
           ],
           "functions": [
             "SW"
           ],
-          "ssCode": "Ss_50_35_08_85",
-          "ssTitle": "Surface water below-ground drainage pipeline systems",
+          "ssCode": "Ss_50_70_80",
+          "ssTitle": "Storm water gravity drainage systems",
           "prCode": "Pr_65_52_01_20",
           "prTitle": "Concrete manhole base units",
-          "row": "159 (Surface Water Pipe); 164 (Concrete manhole base units)"
+          "row": "162 (Storm water gravity drainage systems); 164 (Concrete manhole base units)"
         },
         {
           "kinds": [
@@ -2346,17 +3044,20 @@
           ],
           "prCode": "Pr_65_70_11_25",
           "prTitle": "Duct banks",
-          "row": "181 (Dry Utility - Power, Duct banks)"
+          "row": "176 (Dry Utility Low-voltage Network); 181 (Dry Utility - Power, Duct banks)",
+          "ssCode": "Ss_70_30_45",
+          "ssTitle": "Low-voltage systems",
+          "confirm": "The network name gives no voltage, so low voltage is taken; for a 11, 22 or 33 kV network use Ss_70_30_50 Medium-voltage systems, for 132 kV and above Ss_70_30_35 High-voltage systems."
         },
         {
           "functions": [
             "SW"
           ],
-          "ssCode": "Ss_50_35_08_85",
-          "ssTitle": "Surface water below-ground drainage pipeline systems",
+          "ssCode": "Ss_50_70_80",
+          "ssTitle": "Storm water gravity drainage systems",
           "prCode": "Pr_65_52",
           "prTitle": "Pipe, tube and fitting products",
-          "row": "159 (Surface Water Pipe); 163 (Pipe, tube and fitting products)"
+          "row": "162 (Storm water gravity drainage systems); 163 (Pipe, tube and fitting products)"
         },
         {
           "kinds": [
@@ -2515,7 +3216,10 @@
           ],
           "prCode": "Pr_65_52_01_20",
           "prTitle": "Concrete manhole base units",
-          "row": "182 (Concrete manhole base units)"
+          "row": "176 (Dry Utility Low-voltage Network); 182 (Concrete manhole base units)",
+          "ssCode": "Ss_70_30_45",
+          "ssTitle": "Low-voltage systems",
+          "confirm": "The network name gives no voltage, so low voltage is taken; for a 11, 22 or 33 kV network use Ss_70_30_50 Medium-voltage systems, for 132 kV and above Ss_70_30_35 High-voltage systems."
         },
         {
           "functions": [
@@ -2523,7 +3227,10 @@
           ],
           "prCode": "Pr_65_70",
           "prTitle": "Cables, conductors and fittings products",
-          "row": "180 (Cables, conductors and fittings products)"
+          "row": "176 (Dry Utility Low-voltage Network); 180 (Cables, conductors and fittings products)",
+          "ssCode": "Ss_70_30_45",
+          "ssTitle": "Low-voltage systems",
+          "confirm": "The network name gives no voltage, so low voltage is taken; for a 11, 22 or 33 kV network use Ss_70_30_50 Medium-voltage systems, for 132 kV and above Ss_70_30_35 High-voltage systems."
         },
         {
           "kinds": [
@@ -2820,7 +3527,63 @@
       "Ss_80_70_46_95": "Vehicular level crossing systems",
       "Ss_80_70_70_06": "Ballasted rail track systems",
       "Ss_80_70_70_27": "Embedded Rail Systems"
-    }
+    },
+    "maintainableCodes": [
+      "Pr_60_50",
+      "Pr_60_60",
+      "Pr_60_60_13",
+      "Pr_60_60_38",
+      "Pr_60_65_03",
+      "Pr_60_65_37_12",
+      "Pr_60_65_37_47",
+      "Pr_60_70",
+      "Pr_60_70_36",
+      "Pr_60_70_48",
+      "Pr_65_53",
+      "Pr_65_53_86_68",
+      "Pr_65_54",
+      "Pr_65_57_02",
+      "Pr_65_57_96",
+      "Pr_65_65_24",
+      "Pr_65_65_24_29",
+      "Pr_65_65_24_95",
+      "Pr_65_67_28",
+      "Pr_65_67_29",
+      "Pr_65_67_39",
+      "Pr_65_67_78",
+      "Pr_65_72_43_42",
+      "Pr_70_65_03_29",
+      "Pr_70_65_04",
+      "Pr_70_65_04_04",
+      "Pr_70_70_46",
+      "Pr_70_70_47",
+      "Pr_70_75",
+      "Pr_75_50_02_21",
+      "Pr_75_50_18",
+      "Pr_75_50_76_03",
+      "Pr_75_50_76_47",
+      "Pr_75_50_76_68",
+      "Pr_75_70",
+      "Pr_75_75_04_57",
+      "Pr_75_75_30",
+      "Ss_25_14",
+      "Ss_25_30_20",
+      "Ss_25_30_95",
+      "Ss_25_38_20",
+      "Ss_25_45_88",
+      "Ss_25_60_35",
+      "Ss_30_20_70",
+      "Ss_30_25_10",
+      "Ss_30_25_22",
+      "Ss_30_42_30",
+      "Ss_30_42_32",
+      "Ss_40_15_75",
+      "Ss_55_30_65",
+      "Ss_65_40_94_90",
+      "Ss_70_30_80",
+      "Ss_75_10_68_68",
+      "Ss_75_40"
+    ]
   },
   "_sources": {
     "uniclass.civil3d": {

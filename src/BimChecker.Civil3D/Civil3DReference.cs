@@ -82,6 +82,7 @@ namespace BimChecker.Civil3D
         private static void Step(ReferenceModel m, string what, Action read, Action<string> progress)
         {
             progress("Collecting " + what + "...");
+            StepTrace.Step("reading the geometry of " + what);
             try { read(); }
             catch (Exception ex)
             {

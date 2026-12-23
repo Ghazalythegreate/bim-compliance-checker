@@ -8,6 +8,7 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using BimChecker.AddinUi;
+using BimChecker.Core;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
 [assembly: ExtensionApplication(typeof(BimChecker.Civil3D.Plugin))]
@@ -20,9 +21,25 @@ namespace BimChecker.Civil3D
         public void Initialize()
         {
             DependencyResolver.Register(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? "");
+            // In its own method: the DLLs beside this one can only be found after the line above.
+            try { Hello(); } catch (System.Exception) { }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void Hello()
+        {
+            var editor = AcApp.DocumentManager.MdiActiveDocument?.Editor;
             try
             {
-                AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nBIM compliance checker loaded. Type BIMCHECK to check this drawing (tabs: Splash screen, Model, Graphical, Non-graphical, Summary), BIMCHECKDRAWINGS to check a folder of DWGs and PDFs, BIMCOLLECT to collect a reference model, or BIMCOLLECTFOLDER to collect a folder of models.\n");
+                AddinSettings.Log($"Civil 3D started | {ToolVersion.Name}");
+                foreach (var step in StepTrace.Unfinished())
+                    editor?.WriteMessage($"\nBIM compliance checker: last time Civil 3D closed by itself while the checker was {step}. Please send {Path.Combine(AddinSettings.Folder, "log.txt")}." +
+                        (step.IndexOf("picture", StringComparison.OrdinalIgnoreCase) >= 0 ? " Pictures in reports are switched off for now; tick them again in the window if you want to try." : "") + "\n");
+            }
+            catch (System.Exception ex) { AddinSettings.Log("Start: " + ex.Message); }
+            try
+            {
+                editor?.WriteMessage($"\n{ToolVersion.Name} loaded. Type BIMCHECK to check this drawing (tabs: Splash screen, Model, Graphical, Non-graphical, Summary), BIMCHECKDRAWINGS to check a folder of DWGs and PDFs, BIMCOLLECT to collect a reference model, or BIMCOLLECTFOLDER to collect a folder of models.\n");
             }
             catch (System.Exception) { }
         }

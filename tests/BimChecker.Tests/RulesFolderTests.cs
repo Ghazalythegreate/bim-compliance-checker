@@ -40,9 +40,9 @@ public class RulesFolderTests
         Assert.Equal(ids.Count, ids.Distinct().Count());           // no rule in two tabs
         Assert.Contains("HSR-CHECKLIST-1.7.5", ids);              // layers: Model
         Assert.Contains("HSR-CHECKLIST-1.6.2-C3D", ids);          // Uniclass: Non-graphical
-        Assert.Contains("HSR-CHECKLIST-1.8.4", ids);              // connections: Graphical
+        Assert.DoesNotContain(ids, id => id.StartsWith("HSR-CHECKLIST-1.8.") && id.CompareTo("HSR-CHECKLIST-1.8.6") < 0 && id.Length == 19); // sizes, levels, slopes: design criteria, not in the tabs
         Assert.Contains("HSR-CHECKLIST-1.7.10", ids);             // file size: Model
-        Assert.Equal(16 + 13 + 44, ids.Count(id => !id.StartsWith("GEO-")));
+        Assert.Equal(16 + 13 + 42, ids.Count(id => !id.StartsWith("GEO-")));
         Assert.Equal(["GEO-C3D-3", "GEO-C3D-4"], ids.Where(id => id.StartsWith("GEO-"))); // levels and slopes: switched off, design criteria
         Assert.True(BimChecker.Core.Engine.BuiltInRules.TakesGeometry(RuleSetLoader.Load(RuleSetLoader.FindTool(dir, "graphical")!)));
         Assert.False(BimChecker.Core.Engine.BuiltInRules.TakesGeometry(RuleSetLoader.Load(RuleSetLoader.FindTool(dir, "model")!)));

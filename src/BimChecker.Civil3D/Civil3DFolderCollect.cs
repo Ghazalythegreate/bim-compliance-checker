@@ -50,8 +50,10 @@ namespace BimChecker.Civil3D
         private static ReferenceModel Read(string path, Action<string> tell, List<Document> stuck)
         {
             if (!File.Exists(path)) throw new FileNotFoundException("The file is no longer there.");
+            using var work = StepTrace.Work("Civil 3D | collect from a folder | " + Path.GetFileName(path));
             var doc = OpenDocument(path);
             bool mine = doc is null;
+            StepTrace.Step("opening " + Path.GetFileName(path));
             if (doc is null) doc = AcApp.DocumentManager.Open(path, true);
             try
             {
@@ -70,7 +72,14 @@ namespace BimChecker.Civil3D
                 if (!mine) m.Notes.Add("This model was already open in Civil 3D: it was read as it is on screen, with any unsaved changes, and left open.");
                 return m;
             }
-            finally { if (mine && !Close(doc)) stuck.Add(doc); }
+            finally
+            {
+                StepTrace.Step("closing " + Path.GetFileName(path) + " without saving");
+                if (mine && !Close(doc)) stuck.Add(doc);
+                // Give the memory of this model back before the next one is opened.
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+            }
         }
 
         /// <summary>The drawing if the person already has it open; it is read there and never closed.</summary>

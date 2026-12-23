@@ -22,7 +22,7 @@ public static class ReportJson
                     ["elementId"] = f.ElementId, ["element"] = f.ElementName, ["category"] = f.Category,
                     ["problem"] = f.Problem, ["found"] = f.Found, ["suggested"] = f.Suggested, ["shouldBe"] = f.ShouldBe, ["whatToDo"] = f.Action,
                     ["fixType"] = f.FixType, ["fixProperty"] = f.FixProperty, ["forReview"] = f.ForReview ? true : null,
-                    ["level"] = f.Level, ["justification"] = f.Justification, ["otherIds"] = f.OtherIds is null ? null : new JsonArray(f.OtherIds.Select(x => (JsonNode?)JsonValue.Create(x)).ToArray()),
+                    ["teamToConfirm"] = f.Confirm, ["level"] = f.Level, ["justification"] = f.Justification, ["otherIds"] = f.OtherIds is null ? null : new JsonArray(f.OtherIds.Select(x => (JsonNode?)JsonValue.Create(x)).ToArray()),
                     ["at"] = f.At is null ? null : new JsonArray(f.At.Select(x => (JsonNode?)JsonValue.Create(x)).ToArray()),
                     ["explanation"] = f.Explanation is null ? null : new JsonArray(f.Explanation.Select(x => (JsonNode?)JsonValue.Create(x)).ToArray()),
                 });
@@ -38,7 +38,7 @@ public static class ReportJson
         foreach (ResultStatus s in Enum.GetValues(typeof(ResultStatus))) counts[s.ToString()] = report.Count(s);
         return new JsonObject
         {
-            ["tool"] = tool, ["toolName"] = BuiltInRules.ToolName(tool), ["ruleSet"] = report.RuleSetName, ["profile"] = report.ProfileName,
+            ["checkerVersion"] = ToolVersion.Number, ["tool"] = tool, ["toolName"] = BuiltInRules.ToolName(tool), ["ruleSet"] = report.RuleSetName, ["profile"] = report.ProfileName,
             ["model"] = report.Model.FileName, ["platform"] = report.Model.Platform, ["checkedAt"] = report.RunAt.ToString("yyyy-MM-ddTHH:mm:ss"),
             ["score"] = report.Score, ["counts"] = counts, ["skipped"] = report.SkippedNote, ["results"] = results,
         };

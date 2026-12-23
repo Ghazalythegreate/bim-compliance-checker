@@ -124,16 +124,16 @@ public class HsrRealRunTests
 
         Assert.Equal("Ss_15_10 Groundworks and earthworks systems; Pr_80_51_85_66 Precise levels", f[surface.Id].Suggested);
         Assert.Contains(f[surface.Id].Explanation!, l => l.Contains("LOIN Matrix") && l.Contains("140"));
-        Assert.Equal("Ss_50_35_08_85 Surface water below-ground drainage pipeline systems; Pr_65_52_01_20 Concrete manhole base units", f[manhole.Id].Suggested);
+        Assert.Equal("Ss_50_70_80 Storm water gravity drainage systems; Pr_65_52_01_20 Concrete manhole base units", f[manhole.Id].Suggested);
         Assert.Contains(f[manhole.Id].Explanation!, l => l.Contains("network name"));
 
         // The LOIN Matrix row wins, but the reviewer is told what the team used on the other road alignments.
         Assert.StartsWith("Ss_30_14_05", f[alignment.Id].Suggested);
         Assert.Contains(f[alignment.Id].Explanation!, l => l.Contains("2 other alignments") && l.Contains("SL_80_35"));
 
-        // A name that says nothing: no suggestion.
-        Assert.StartsWith("Name the object with the naming convention first", f[unknown.Id].Suggested);
-        Assert.Contains(f[unknown.Id].Explanation!, l => l.StartsWith("No suggestion"));
+        // A name that says nothing: the codes follow the full new name the name check suggests, and the team confirms.
+        Assert.StartsWith("Ss_", f[unknown.Id].Suggested);
+        Assert.Contains("confirm the name first", f[unknown.Id].Confirm);
     }
 
     [Fact]
@@ -180,7 +180,7 @@ public class HsrRealRunTests
         Assert.True(f.ForReview);
         Assert.Contains("Ss_70_80_25_99 is not in", f.Problem);
         Assert.Contains("differs from the LOIN title of Pr_65_70_11_25", f.Problem);
-        Assert.Equal("Ss_70_80_25_70 Roadway lighting systems; Pr_65_70_11_25 Duct banks", f.Suggested);
+        Assert.Equal("Uniclass_2015_Ss_Code = Ss_70_80_25_70; Uniclass_2015_Pr_Title = Duct banks", f.Suggested); // only what is wrong
     }
 
     [Fact]

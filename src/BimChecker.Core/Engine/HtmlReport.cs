@@ -21,7 +21,7 @@ public static class HtmlReport
         sb.Append("<h1>BIM compliance check: ").Append(H(report.Model.FileName)).Append("</h1>");
         sb.Append("<div class=\"meta\">Rules: ").Append(H(report.RuleSetName));
         if (report.ProfileName is not null) sb.Append(" · Project profile: ").Append(H(report.ProfileName));
-        sb.Append(" · Read by ").Append(H(report.Model.ReadBy)).Append(" · ").Append(report.RunAt.ToString("yyyy-MM-dd HH:mm"));
+        sb.Append(" · Read by ").Append(H(report.Model.ReadBy)).Append(" · ").Append(report.RunAt.ToString("yyyy-MM-dd HH:mm")).Append(" · ").Append(H(ToolVersion.Name));
         if (report.IncludesProposedRules) sb.Append(" · Includes rules not yet approved in the review sheet");
         sb.Append("</div><div class=\"tiles\">");
         void Tile(string label, string value, string cls = "") => sb.Append($"<div class=\"tile {cls}\"><b>{H(value)}</b>{H(label)}</div>");
@@ -43,13 +43,15 @@ public static class HtmlReport
             if (r.Findings.Count > 0)
             {
                 bool levels = r.Findings.Any(f => f.Level is not null);
+                bool confirm = r.Findings.Any(f => !string.IsNullOrEmpty(f.Confirm));
                 sb.Append("<details><summary>").Append(r.Findings.Count).Append(r.FailCount > r.Findings.Count ? $" of {r.FailCount}" : "").Append(" item(s)");
                 if (!string.IsNullOrEmpty(r.FixInstruction) && r.Findings.All(f => string.IsNullOrEmpty(f.Suggested))) sb.Append(" · Fix: ").Append(H(r.FixInstruction));
-                sb.Append("</summary><table><tr><th>Element</th><th>Id</th><th>Problem</th><th>Suggested fix</th>").Append(levels ? "<th>Level</th><th>Justification</th>" : "").Append("</tr>");
+                sb.Append("</summary><table><tr><th>Element</th><th>Id</th><th>Problem</th><th>Suggested fix</th>").Append(confirm ? "<th>Team to confirm</th>" : "").Append(levels ? "<th>Level</th><th>Justification</th>" : "").Append("</tr>");
                 foreach (var f in r.Findings)
                 {
                     sb.Append("<tr><td>").Append(H(f.ElementName)).Append("</td><td>").Append(H(f.ElementId)).Append("</td><td>").Append(H(f.Problem))
                       .Append("</td><td class=\"sug\">").Append(H(f.Suggested)).Append("</td>");
+                    if (confirm) sb.Append("<td>").Append(H(f.Confirm)).Append("</td>");
                     if (levels) sb.Append("<td>").Append(H(Reference.FindingLevels.NameOf(f.Level))).Append("</td><td>").Append(H(f.Justification)).Append("</td>");
                     sb.Append("</tr>");
                     if ((f.Image ?? f.Picture?.ToDataUri()) is { Length: > 0 } img && img.StartsWith("data:image/", StringComparison.Ordinal))
@@ -97,14 +99,14 @@ public static class HtmlReport
     public static string Csv(CheckReport report)
     {
         static string C(string? s) => "\"" + (s ?? "").Replace("\"", "\"\"") + "\"";
-        var sb = new StringBuilder("Rule,Ref,Status,Rule title,Result,Element,Element id,Problem,Suggested fix,Level,Justification\r\n");
+        var sb = new StringBuilder("Rule,Ref,Status,Rule title,Result,Element,Element id,Problem,Suggested fix,Team to confirm,Level,Justification\r\n");
         foreach (var r in Order(report.Results))
         {
             if (r.Findings.Count == 0)
-                sb.Append(string.Join(",", C(r.Rule.Id), C(r.Rule.Source.Ref), C(Label(r.Status)), C(r.Rule.Title), C(r.Message), "", "", "", "", "", "")).Append("\r\n");
+                sb.Append(string.Join(",", C(r.Rule.Id), C(r.Rule.Source.Ref), C(Label(r.Status)), C(r.Rule.Title), C(r.Message), "", "", "", "", "", "", "")).Append("\r\n");
             foreach (var f in r.Findings)
                 sb.Append(string.Join(",", C(r.Rule.Id), C(r.Rule.Source.Ref), C(Label(r.Status)), C(r.Rule.Title), C(r.Message),
-                    C(f.ElementName), C(f.ElementId), C(f.Problem), C(f.Suggested), C(Reference.FindingLevels.NameOf(f.Level)), C(f.Justification))).Append("\r\n");
+                    C(f.ElementName), C(f.ElementId), C(f.Problem), C(f.Suggested), C(f.Confirm), C(Reference.FindingLevels.NameOf(f.Level)), C(f.Justification))).Append("\r\n");
         }
         return sb.ToString();
     }

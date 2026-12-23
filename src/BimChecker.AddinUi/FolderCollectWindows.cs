@@ -29,7 +29,7 @@ namespace BimChecker.AddinUi
 
         public FolderPickWindow()
         {
-            Text = "Collect reference models from a folder";
+            Text = "Collect reference models from a folder - version " + BimChecker.Core.ToolVersion.Number;
             StartPosition = FormStartPosition.CenterParent;
             Size = new Size(900, 600);
             MinimumSize = new Size(700, 420);

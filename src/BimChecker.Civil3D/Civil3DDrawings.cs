@@ -18,6 +18,8 @@ namespace BimChecker.Civil3D
     {
         public static DrawingFile Read(string path)
         {
+            using var work = StepTrace.Work("Civil 3D | drawing check | " + Path.GetFileName(path));
+            StepTrace.Step("reading the drawing " + Path.GetFileName(path));
             var file = new DrawingFile { Path = path };
             try
             {
