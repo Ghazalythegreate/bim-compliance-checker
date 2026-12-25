@@ -406,7 +406,10 @@ public sealed class CivilNameAdvisor
         }
         if (func is not null && ending is { Code: null, Confirm: { } note } && !confirm.Contains(note)) confirm.Add(note);
         if (In(_listed, disc, type, func) is null)
-            confirm.Insert(0, In(_accepted, disc, type, func) is null ? _proposedNote : _acceptedNote);
+        {
+            if (In(_accepted, disc, type, func) is null) confirm.Insert(0, _proposedNote);
+            else from.Add($"{disc} with {func}: {_acceptedNote}");
+        }
 
         from.Add(loc is not null ? $"{place}: {locFrom}" : place == p.Loc ? $"{place}: written in the name" : $"{place}: a guess");
         var (name, number, numberFrom) = Numbered(disc, func!);

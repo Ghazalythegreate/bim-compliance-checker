@@ -54,7 +54,10 @@ public class CivilNameTests
         Assert.Null(n["Surface1"]);
         Assert.Contains("JCB_DRA_SU_PR_EGL_1A1_001, JCB_DRA_SU_PR_FGL_1A1_001", r.Findings.First(f => f.ElementName == "Surface1").Confirm);
         Assert.Equal(8, n.Count); // feature lines and sites have no name in the convention
-        Assert.Contains("our proposal", r.Findings.First(f => f.ElementName == "JCB_DRA_AL_PR_1A1_004").Confirm);
+        // SW for drainage is agreed: said in "Where it comes from", nothing left to confirm. Ground levels are still our proposal.
+        Assert.Null(r.Findings.First(f => f.ElementName == "JCB_DRA_AL_PR_1A1_004").Confirm);
+        Assert.Contains("agreed for drainage", string.Join(" ", r.Findings.First(f => f.ElementName == "JCB_DRA_AL_PR_1A1_004").Explanation!));
+        Assert.Contains("our proposal", r.Findings.First(f => f.ElementName!.EndsWith("PGL")).Confirm);
         // The name stays TRN, and the other clue is shown.
         Assert.Equal("The clues do not agree: the name says TRN, but the file name (EBH is 'Hydrology and Drainage Design' in the MIDP) says DRA.", r.Findings.First(f => f.ElementName!.EndsWith("DUMMY")).Confirm);
         // The full names pass when the team uses them.

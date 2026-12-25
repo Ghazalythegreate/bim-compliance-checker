@@ -2534,29 +2534,31 @@
         }
       },
       "accepted": {
-        "note": "JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 lists networks under UTI only. DRA with SW is the name used in the approved models.",
+        "note": "agreed for drainage (JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 has no row for it)",
         "DRA": {
           "N": [
             "SW"
           ],
           "EN": [
             "SW"
-          ]
-        }
-      },
-      "proposed": {
-        "note": "JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 has no row for drainage or utility alignments, profiles and profile views. This name is our proposal.",
-        "DRA": {
+          ],
           "M": [
             "SW"
           ],
           "V": [
-            "SW",
-            "EGL",
-            "FGL"
+            "SW"
           ],
           "PV": [
             "SW"
+          ]
+        }
+      },
+      "proposed": {
+        "note": "JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 has no row for this combination. This name is our proposal.",
+        "DRA": {
+          "V": [
+            "EGL",
+            "FGL"
           ]
         },
         "UTI": {
