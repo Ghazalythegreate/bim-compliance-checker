@@ -26,6 +26,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\BimChecker.Core\BimChecker.Core.csproj" />
     <ProjectReference Include="..\..\src\BimChecker.Importer\BimChecker.Importer.csproj" />
+    <ProjectReference Include="..\..\src\BimChecker.Pdf\BimChecker.Pdf.csproj" />
     <ProjectReference Include="..\..\src\BimAgent\BimAgent.csproj" />
   </ItemGroup>
 

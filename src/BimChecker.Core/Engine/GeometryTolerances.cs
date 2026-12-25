@@ -20,6 +20,13 @@ public static class GeometryTolerances
         ("backfallMm", 5, "A pipe whose outlet is higher than its inlet by more than this has a backfall (mm)."),
         ("slopeJumpPercent", 2, "Allowed change in slope between consecutive pipes in a run (percentage points)."),
         ("minSlopePercent", 0.5, "Gravity pipes flatter than this are listed for review (%)."),
+        ("poleMm", 1000, "Ducts that turn out to a point need a pole within this distance (mm)."),
+        ("nearEndMm", 1500, "A duct end with nothing within this distance ends in nothing (mm)."),
+        ("jointGapMm", 100, "Two pipe ends facing each other closer than this, with no fitting, should be joined (mm)."),
+        ("clashMm", 20, "Two parts of the model must overlap by more than this to count as a clash (mm)."),
+        ("ductBankMm", 50, "A cable this far outside its duct bank has left it (mm)."),
+        ("tinyPieceMm", 150, "A pipe shorter than this is a leftover piece (mm)."),
+        ("farAwayMm", 1000000, "An object this far from the rest of the model is stray (mm)."),
     ];
 
     public static Dictionary<string, double> From(ProjectProfile? profile)

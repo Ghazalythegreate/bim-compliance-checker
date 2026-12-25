@@ -205,6 +205,32 @@ namespace BimChecker.Revit
                 {
                     if (!long.TryParse(s, out var v)) continue;
                     var el = doc.GetElement(new ElementId(v));
+                    // A title block (splash screen) is pictured as its whole sheet.
+                    if (el is FamilyInstance fi && fi.Category?.Id.Value == (long)BuiltInCategory.OST_TitleBlocks && doc.GetElement(fi.OwnerViewId) is ViewSheet sheet)
+                    {
+                        progress($"Snapshot {++n} of {ids.Count}...");
+                        try
+                        {
+                            var prefix = "sheet" + n.ToString(Inv);
+                            var options = new ImageExportOptions
+                            {
+                                ExportRange = ExportRange.SetOfViews,
+                                FilePath = Path.Combine(dir, prefix),
+                                ZoomType = ZoomFitType.FitToPage,
+                                FitDirection = FitDirectionType.Horizontal,
+                                PixelSize = 1800,
+                                ImageResolution = ImageResolution.DPI_150,
+                                HLRandWFViewsFileType = ImageFileType.PNG,
+                                ShadowViewsFileType = ImageFileType.PNG,
+                            };
+                            options.SetViewsAndSheets(new List<ElementId> { sheet.Id });
+                            doc.ExportImage(options);
+                            var file = Directory.GetFiles(dir, prefix + "*.png").FirstOrDefault();
+                            if (file is not null) result[s] = File.ReadAllBytes(file);
+                        }
+                        catch (Exception ex) { AddinSettings.Log($"Revit sheet snapshot {s}: {ex.Message}"); }
+                        continue;
+                    }
                     var box = el?.get_BoundingBox(null);
                     if (el is null || box is null) continue;
                     progress($"Snapshot {++n} of {ids.Count}...");

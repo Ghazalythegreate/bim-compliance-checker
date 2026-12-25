@@ -31,12 +31,42 @@ public sealed class Finding
     public string? Found { get; set; }
     /// <summary>Suggested corrected value (a name, a layer, a value), when one can be built.</summary>
     public string? Suggested { get; set; }
+    /// <summary>The suggestion as it is shown: when nothing says the one right value, the team picks from what <see cref="Confirm"/> lists.</summary>
+    public string SuggestedShown => Suggested ?? (!ForReview && !string.IsNullOrEmpty(Confirm) ? "The team picks, see Team to confirm" : "");
     /// <summary>Fix type from the rule (rename, set_property, move_to_layer, remove, highlight, instruction).</summary>
     public string? FixType { get; set; }
     /// <summary>Property the fix writes (for rename: "Name"; for set_property: the parameter).</summary>
     public string? FixProperty { get; set; }
     /// <summary>Snapshot picture of the problem (PNG as a data: URI), added when the report is saved.</summary>
     public string? Image { get; set; }
+    /// <summary>Where the wrong field is on the element's picture / sheet (title block checks), for markups.</summary>
+    public FieldBox? Box { get; set; }
+    /// <summary>Lines explaining this one finding: why it is flagged, what is expected, why this fix. Shown when the finding is selected.</summary>
+    public List<string>? Explanation { get; set; }
+    /// <summary>What the finding is on, for its text: "splash screen", "title block". Null = the model.</summary>
+    public string? On { get; set; }
+    /// <summary>What it should be for this file, and where that comes from: "Access Control (MIDP, Discipline Name for P2426-...)".</summary>
+    public string? ShouldBe { get; set; }
+    /// <summary>What to do about this one finding, with its real values.</summary>
+    public string? Action { get; set; }
+    /// <summary>The wrong value in words, for the summary: "the Pr title is ... and should be ...".</summary>
+    public string? InWords { get; set; }
+    /// <summary>Not a failure: listed for the team to accept or reject.</summary>
+    public bool ForReview { get; set; }
+    /// <summary>What the team has to confirm about the suggested fix (a reading or proposal of ours); null: nothing.</summary>
+    public string? Confirm { get; set; }
+    /// <summary>"issue", "minor" or "ignore" (geometry checks); null on other checks.</summary>
+    public string? Level { get; set; }
+    /// <summary>The other elements of the same problem, shown together with this one.</summary>
+    public List<string>? OtherIds { get; set; }
+    /// <summary>Where the problem is, [x, y, z] in drawing units.</summary>
+    public double[]? At { get; set; }
+    /// <summary>3D and side view of the problem (geometry checks).</summary>
+    public Reference.GeometryPicture? Picture { get; set; }
+    /// <summary>Why the team accepts a minor finding, typed in the window and kept for the next check.</summary>
+    public string? Justification { get; set; }
+    /// <summary>Can be ignored, or minor with a justification.</summary>
+    public bool Accepted => Level == Reference.FindingLevels.Ignore || Level == Reference.FindingLevels.Minor && !string.IsNullOrWhiteSpace(Justification);
 }
 
 public sealed class RuleResult
@@ -48,6 +78,8 @@ public sealed class RuleResult
     /// <summary>What the rule expects, in words (from the rule describer).</summary>
     public string? Expected { get; set; }
     public string? FixInstruction { get; set; }
+    /// <summary>The full name of the document the names were compared with.</summary>
+    public string? Document { get; set; }
     public List<Finding> Findings { get; } = [];
     /// <summary>Total failing items, when more were found than are listed.</summary>
     public int FailCount { get; set; }
@@ -62,6 +94,13 @@ public sealed class CheckReport
     public DateTime RunAt { get; init; } = DateTime.Now;
     public bool IncludesProposedRules { get; init; }
     public List<RuleResult> Results { get; } = [];
+    /// <summary>Rules for the other platform (e.g. Revit-only rules on a Civil 3D drawing): not run, not listed, not scored.</summary>
+    public int SkippedOtherPlatform { get; set; }
+    /// <summary>"Revit" or "Civil 3D": the platform of the skipped rules.</summary>
+    public string? OtherPlatformName { get; set; }
+    /// <summary>One line for the report, e.g. "12 Revit-only checks skipped"; null when none were skipped.</summary>
+    public string? SkippedNote => SkippedOtherPlatform == 0 ? null
+        : $"{SkippedOtherPlatform} {OtherPlatformName}-only check{(SkippedOtherPlatform == 1 ? "" : "s")} skipped (this model is checked by the {(OtherPlatformName == "Revit" ? "Civil 3D" : "Revit")} versions).";
 
     public int Count(ResultStatus s) => Results.Count(r => r.Status == s);
 
@@ -71,7 +110,9 @@ public sealed class CheckReport
         get
         {
             int ran = Count(ResultStatus.Pass) + Count(ResultStatus.Fail) + Count(ResultStatus.Review);
-            return ran == 0 ? null : Math.Round(100.0 * Count(ResultStatus.Pass) / ran, 1);
+            // Findings that can be ignored, and minor ones with a justification, do not lower the score.
+            int fine = Count(ResultStatus.Pass) + Results.Count(r => r.Status == ResultStatus.Review && r.Findings.Count > 0 && r.Findings.All(f => f.Accepted));
+            return ran == 0 ? null : Math.Round(100.0 * fine / ran, 1);
         }
     }
 }

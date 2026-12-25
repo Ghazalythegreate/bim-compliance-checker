@@ -18,17 +18,26 @@ namespace BimChecker.Revit
                 const string tab = "BIM Checker";
                 try { application.CreateRibbonTab(tab); } catch (Autodesk.Revit.Exceptions.ArgumentException) { /* already there */ }
                 var panel = application.CreateRibbonPanel(tab, "Compliance");
-                var button = new PushButtonData("BimCheckerCheckModel", "Check\nmodel", assembly, typeof(CheckCommand).FullName)
-                {
-                    ToolTip = "Check this model against a client rule set and project profile (read-only).",
-                    LongDescription = "Runs the approved checklist rules on the open model and lists every issue with a suggested fix. " +
-                                      "Nothing in the model is changed.",
-                };
                 var icon = Icons.Load("check32.png");
-                if (icon is not null) button.LargeImage = icon;
                 var small = Icons.Load("check16.png");
-                if (small is not null) button.Image = small;
-                panel.AddItem(button);
+                foreach (var (id, text, type, tip) in new[]
+                {
+                    ("BimCheckerSplash", "Splash\nscreen", typeof(SplashCheckCommand), "Models: the splash screen against the MIDP and the BEP."),
+                    ("BimCheckerTitleBlocks", "Title\nblocks", typeof(TitleBlockCheckCommand), "Drawings: every sheet's title block against the MIDP."),
+                    ("BimCheckerCheckModel", "Model", typeof(ModelCheckCommand), "Set-up and naming: units, coordinates, purging, warnings, file size, names."),
+                    ("BimCheckerGraphical", "Graphical\nelements", typeof(GraphicalCheckCommand), "Geometry: duplicates, connections, levels and slopes."),
+                    ("BimCheckerNonGraphical", "Non-graphical\nelements", typeof(NonGraphicalCheckCommand), "Information: Uniclass, LOI and shared parameters."),
+                })
+                {
+                    var button = new PushButtonData(id, text, assembly, type.FullName)
+                    {
+                        ToolTip = tip + " Read-only. Version " + BimChecker.Core.ToolVersion.Number + ".",
+                        LongDescription = "Runs the checking tool's rules on the open model and lists every issue with a suggested fix. Nothing in the model is changed.",
+                    };
+                    if (icon is not null) button.LargeImage = icon;
+                    if (small is not null) button.Image = small;
+                    panel.AddItem(button);
+                }
             }
             catch (Exception ex)
             {

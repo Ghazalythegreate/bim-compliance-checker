@@ -136,6 +136,7 @@ The `*.proposals.json` files are the saved proposals, rebuilt by `tools/*.py`.
 src/BimChecker.Core       rule model, profile, validation (no dependencies; will load inside Revit / Civil 3D)
 src/BimChecker.Importer   Excel reader, Claude proposer, review workbook (stays outside the add-ins)
 src/BimChecker.Cli        bimcheck command line
+src/BimChecker.Pdf        reads title blocks from drawing PDFs (PdfPig, no AI, offline)
 src/BimChecker.AddinUi    checker window shared by both add-ins (WinForms, net48 + net8.0-windows)
 src/BimChecker.Revit      Revit 2024/2025/2026 add-in: reads the model, MEP connections, snapshots
 src/BimChecker.Civil3D    Civil 3D 2024/2025/2026 add-in: reads the drawing, networks, property sets, snapshots
@@ -162,6 +163,13 @@ Built-in geometry rules (`src/BimChecker.Core/BuiltIn/geometry.rules.json`) run 
 | Duplicate / overlapping instances | Backfalls, flat pipes, slope jumps |
 | | Pressure parts not joined |
 | | Duplicate pipes, structures and linework |
+
+False geometry (Civil 3D, `src/BimChecker.Core/Reference/FalseGeometry.cs`, rules GEO-FG-01 to 11) looks for modelling that is
+wrong to the eye whatever the design is: a pipe that misses its chamber, ducts to a missing pole, an end in nothing, pipes meeting
+without a fitting, clashes inside the model, parts of another system, a cable leaving its duct bank, loose parts, tiny pieces,
+objects far away and doubled parts. Design values (cover, spacing, clearances, slopes) are never checked there. Each finding is an
+issue, minor (with room for a justification) or can be ignored. Pipes that bend between their ends are judged on their route only
+when that route was read and its length agrees with the length Civil 3D records (`PipePath`).
 
 Tolerances come from `geometry.*` in the project profile, or the defaults in `GeometryTolerances`. Findings of rules with
 `fix.snapshot` get a picture in the HTML report: Revit uses a temporary section-boxed 3D view with the element in red

@@ -1,4 +1,4 @@
-BIM COMPLIANCE CHECKER - TEST VERSION 2 (work PC add-ins)
+BIM COMPLIANCE CHECKER - TEST VERSION @VERSION@ (work PC add-ins)
 =========================================================
 
 What it does
@@ -11,19 +11,25 @@ What it does
   (the AI, on your own computer), export a package (see below).
 
 Install (once)
-  1. Close Revit and Civil 3D.
+  1. Close Revit and Civil 3D. The installer stops if one is still open.
   2. Unzip this folder anywhere (for example your Downloads folder).
-  3. Double-click Install.cmd. A black window lists what was installed.
-     Press any key to close it. No administrator rights are needed.
+  3. Double-click Install.cmd. A black window lists what was installed and
+     its version. Press any key to close it. No administrator rights are needed.
      If Windows shows "Windows protected your PC", click More info > Run anyway.
+
+Which version am I running?
+  The number is in the window title, in the line Civil 3D writes when it
+  starts, in every report and Excel, and in the log.
 
 Use in Revit 2024 / 2025 / 2026
   1. Open the model (or a template .rte / .rvt).
   2. If Revit asks about loading "BIM compliance checker", click
      "Always Load".
-  3. Go to the "BIM Checker" tab and click "Check model".
-  4. Pick the rule set (e.g. ksia-qa.rules.json). The matching project profile
-     is picked for you. Click "Run check".
+  3. Go to the "BIM Checker" tab. There is one button per check:
+     Splash screen, Title blocks, Model, Graphical elements,
+     Non-graphical elements.
+  4. The tool's rule set and the matching project profile are picked for
+     you (for KSIA pick ksia-qa.rules.json). Click "Run check".
   5. Click a rule to see its findings. Double-click a finding (or select some
      and click "Show in model") to select and zoom to the elements.
   6. "Save report..." writes the web page report, with a picture of each
@@ -37,7 +43,215 @@ Use in Revit 2024 / 2025 / 2026
 Use in Civil 3D 2024 / 2025 / 2026
   1. Open the drawing. If Civil 3D asks about loading the BIM compliance
      checker, choose "Always Load".
-  2. Type BIMCHECK and press Enter. The same window opens.
+  2. Type BIMCHECK and press Enter. One window opens with a tab per check:
+       Summary                 "ACC summary" (see below), "Run all checks",
+                               each check's score
+       Splash screen           models: the splash screen against the MIDP
+       Model                   set-up and naming: units, coordinates, purge,
+                               file size (500 MB), layers, object names
+       Graphical elements      geometry: duplicates, pipe and structure
+                               connections, modelling wrong to the eye
+       Non-graphical elements  Uniclass against the project LOIN, LOI
+                               parameters
+       Drawings (DWG + PDF)    title blocks and layers of a folder of
+                               drawings (see below)
+     Each tab has its own rule set, report and findings file. You can also
+     open a tab directly: BIMCHECKSPLASH, BIMCHECKMODEL, BIMCHECKDRAWINGS,
+     BIMCHECKGRAPHICAL, BIMCHECKNONGRAPHICAL.
+
+ACC summary (Civil 3D, from test version 9.8)
+  On the Summary tab press "ACC summary". It runs the four checks in one go
+  and gives:
+    - a short text for ACC, already copied: Splash screen, Model, Graphical,
+      Non-graphical, one sentence per kind of finding with its count and one
+      example. A part without findings says "no issues found"; a part that
+      could not be checked says so.
+    - an Excel with every finding for the team: the current value and the
+      complete suggested one. Yellow cells are for the team to confirm.
+  Pick the full MIDP export first: it also gives the design stage of the
+  model (DCP2, DCP3). What is not required at that stage is not listed.
+  Title blocks are not in it: they belong to the drawings (Drawings tab).
+
+What changed in test version 9.9
+  - Suggested names: the discipline is decided first and fits the model. In
+    this order: a valid discipline already in the name stays; a profile
+    follows its alignment; the Discipline Name of the model in the MIDP (or
+    the code in the file name when the model is not in the MIDP: EBH is
+    drainage, EUT utilities, ECH roads); the pipe networks of the model.
+    The function is then taken only from that discipline. A drainage profile
+    is never renamed to TRN any more.
+  - No guess: when nothing says the discipline or the function, no single
+    name is suggested. "Team to confirm" lists what to pick from. When two
+    clues do not agree, both are shown.
+  - "Taken from" names the clue that was used for each part of the name.
+  - The naming document is written with its full name: JCB-HSR-TMP-C3D-Object
+    Naming Convention, Revision 2.
+  - Uniclass: a filled value shows only what is wrong, as "Change ... from
+    ... to ...", and says when the code is right. A title that is only
+    spelled differently is Minor, apart from missing or wrong codes.
+
+What changed in test version 9.8
+  - ACC summary with its Excel (above).
+  - Suggested names are always complete: type from the kind of object,
+    service from the model's own network, number from the name or its
+    alignment. Two objects never get the same name.
+  - Uniclass: only the wrong field is corrected. Alignment codes follow the
+    new name.
+  - IFC entity, IFC enumeration, clash test code and COBie fields that still
+    hold PH or TBC are listed when the model's stage requires them.
+  - Layers: the JCB template layers pass, a wrong name gets a full new name,
+    and for an empty layer that purge keeps, the checker says what uses it.
+  - "Team to confirm" says which suggestions are our reading of the
+    standards and not written in them.
+  - The by-eye list 1.8.1 to 1.8.5 is gone from the Graphical tab.
+  - Safer in Civil 3D: bent pipes are no longer read by cutting solids. The
+    log gets a line before each step, and if Civil 3D closes by itself the
+    next start says during which step. Untick "Pictures in reports" to leave
+    pictures out.
+  - The version number is shown everywhere.
+  - Uninstall says "removed" only after checking that nothing is left.
+
+What changed in test version 9.5
+  - Layers: a layer with a valid discipline, status and structure passes and
+    is not listed, also when its minor group is not in the Excel sheet. Same
+    in the Drawings tab and its ACC comment.
+  - Splash title: the MIDP description is the only reference.
+  - The Title blocks tab is gone (Civil 3D): title blocks are checked in the
+    Drawings tab. BIMCHECKTITLE opens that tab.
+  - Civil 3D version: read from Civil 3D itself when the splash screen has
+    no version that can be read.
+  - Drawing titles over 40 characters show how to split them; a wrong scale
+    shows the MIDP scale; NOT TO SCALE is accepted.
+  - Open pipe ends are not listed for power, lighting and telecom networks
+    (known from the network or part names, layers or Uniclass codes).
+  - Purge is one check. A model that is not in a review folder is "not
+    checked" for its package folder.
+  - Default names ("Alignment - (1)") get the naming pattern filled in as
+    far as it is known; the parts in [brackets] are yours to fill in.
+  - The panel on the right says what is on the model, what it should be and
+    where that comes from, and what to do.
+
+Drawing check: DWG and PDF
+  Type BIMCHECKDRAWINGS, or open the "Drawings (DWG + PDF)" tab.
+  1. Browse to the folder with the DWGs and PDFs, and pick the MIDP export.
+  2. Press "Check drawings". The DWGs are read without opening them on
+     screen, and no file is changed.
+  3. Pick a drawing in the list to see what was found and the comment for
+     ACC. Edit the comment if you like, press "Copy comment", paste it in
+     ACC. "Save results..." saves all comments (.txt) or the findings (.json).
+  Checked on every drawing: the title block against its MIDP row, on the DWG
+  and on the PDF, and the layers of the elements on the DWG. No model checks.
+  Hidden title block fields and template placeholders (XX, XXX,
+  DD/MM/YYYY) are ignored or listed as not filled in, only real attribute
+  values are read, and layers with nothing on them are left out.
+  Extra checks, each with its own tick box: DWG and PDF both there with the
+  same values; file name against the MIDP number; scale against the main
+  viewport; missing xrefs; plot stamp path; drawings missing from the MIDP
+  or from the folder (same packages as the drawings in the folder).
+  Scale, xrefs, plot stamp and other stage wording are "to check", not wrong.
+  A PDF that is a scan, or has another title block, is listed as not read.
+
+Collect reference model (Civil 3D, from test version 9.2)
+  Type BIMCOLLECT, or press "Collect reference model..." on the Summary tab.
+  It reads the drawing's geometry and saves ONE file (a .zip) to send, so
+  the graphical check can learn what good networks of each type look like:
+    - pipe and duct centrelines (start and end points, levels), inner and
+      outer sizes, cover, structures (position, rim, sump, size), pressure
+      pipes, fittings and appurtenances, and the 3D box of every part
+    - alignments and their profiles (every 5 m), surfaces and the ground
+      level under every part and block, blocks such as poles (name, layer,
+      position, attributes), lines, polylines and feature lines
+    - the Uniclass and other property set values of the parts
+    - a plan picture of the whole model and of each network
+  Each network gets a type (street lighting, power, ICT, storm, foul,
+  potable water, irrigation, fire, gas, other). The checker suggests it
+  from the function code in the name (SL, SW, PW-DIST, EL...), the
+  Uniclass code and the layer, and says why. LV, MV and HV are all
+  "Power". When there is no clue or the clues disagree, the cell is
+  yellow and you pick the type. Then say whether the model is an approved
+  example or one with problems (add a comment), and save.
+  The drawing is not changed and is not included in the file.
+
+False geometry checks (Civil 3D, from test version 9.7)
+  They run in the Graphical elements tab with "Include geometry and
+  connection checks" ticked. They look for modelling that is wrong to the
+  eye, never at design values such as cover or spacing. Each finding is an
+  issue, minor, or can be ignored. Click a finding to see it in 3D and from
+  the side. For a minor finding, type the reason in the Justification
+  column: it goes into the report and comes back on the next check.
+  Bent cables and ducts are checked only when their route could be read;
+  the report notes say which could not.
+
+Collect from a folder (Civil 3D, from test version 9.6)
+  Type BIMCOLLECTFOLDER, or press "Collect from a folder..." on the Summary
+  tab. Pick the folder, untick what is not a model, and press Collect.
+    - Civil 3D opens each model read-only, one after the other, reads it and
+      closes it without saving. It is busy meanwhile. A model you already
+      have open is read as it is on screen and left open.
+    - A small window at the bottom right shows the progress. Stop works at
+      the next step (opening a file cannot be interrupted).
+    - A model that cannot be read is listed with the reason and the next one
+      is read. Data references whose source is not found are listed too.
+    - Each model is kept as soon as it is read. After a Stop, or if Civil 3D
+      closes, collect the same folder again and choose Yes to go on. The
+      model that was being read when it closed is not tried again.
+    - Then one window: the models (what was read, approved / with problems /
+      leave out, comment) and all their networks (check the type).
+      "Save all in one file" makes ONE .zip to send.
+  Nothing is written to the folder with the models. The results are in
+  Documents\BIM Checker\Reference models.
+
+What changed in test version 9.1
+  - Civil 3D: one window with tabs (above) and a Summary tab.
+  - The HSR checks are five rule files, one per tab: hsr-splash,
+    hsr-titleblocks, hsr-model, hsr-graphical, hsr-nongraphical
+    .rules.json. Old files (hsr-qa, hsr-general) are moved to a backup
+    folder when you install, backup folders are never listed, and the
+    window warns if you Browse to an old rule file.
+  - Model: model file size limit 500 MB (checklist item 1.7.10).
+  - "Save report..." can also save the findings as JSON (pick "Findings
+    for the BIM Agent"): the same output for every tab, ready for the
+    future agent / MCP server.
+
+HSR checks - from test version 9
+  Uniclass is checked on pipes, structures and pressure parts (not on the
+  networks), codes listed in the project LOIN Matrix are accepted, and
+  layers fail only for a wrong discipline, a wrong status or a broken
+  structure.
+  Title blocks (Drawings tab): each sheet is found in the MIDP by its DRAWINGNUMBER and
+  its title (SH_TITLE1-3), sheet no, scale, size, stage, status, revision,
+  package, revision table and drawn / checked / approved are checked.
+
+Splash screen check (HSR) - new in test version 3
+  1. In MIDP Manager, export the Documents list to Excel.
+  2. Open the Splash screen tab (Revit: Splash screen button), then next to
+     "MIDP (register)" click Browse and pick that Excel file. It is
+     remembered for next time.
+  3. Run check. The HSR-SPLASH rules compare the splash screen (Civil 3D:
+     the SPLASH SCREEN layout; Revit: the splash screen title block) with
+     the model's MIDP row: model number + stage ending (-1/-2/-3), title,
+     project stage, discipline, package, revision and the revision table,
+     version, and that author / checker / approver / date are filled in.
+     A wrong value shows the MIDP value as the fix, with a picture of the
+     splash screen.
+  4. If a rule says "Field ... not found", it lists the field names it did
+     find on the splash screen. Send that line (or "Save model data") so the
+     field names can be set in the HSR profile.
+
+Review comments for ACC (new in test version 4)
+  After a check, click "Review comments for ACC...". It saves, next to
+  the model (or where you choose):
+  - <name>.txt: one numbered line per problem, ready to paste into the
+    ACC review comment (also copied to the clipboard).
+  - <name> - SPLASH SCREEN marked up.png: the splash screen with each wrong
+    field circled, numbered like the comments, and the correct value
+    beside it. Attach it to your review comment.
+  - <name>.json and "<name> - for Claude in Chrome.md": for Claude in
+    Chrome on your own computer, to place the comments and markups in the
+    ACC review for you. It shows you everything first and posts only after
+    you say OK. It never approves, rejects or submits the review.
+  ACC has no way yet for programs to add review comments directly, so
+  nothing is posted by the checker itself.
 
 Remove
   Double-click Uninstall.cmd. Your rule sets and settings are kept in

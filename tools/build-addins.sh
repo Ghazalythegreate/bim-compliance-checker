@@ -9,6 +9,8 @@ out="$(mkdir -p "$1" && cd "$1" && pwd)"; shift
 dotnet="${DOTNET:-dotnet}"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1
 stage="$out/BimChecker"
+version="$(sed -n 's/.*Number = "\([^"]*\)".*/\1/p' "$here/src/BimChecker.Core/ToolVersion.cs")"
+[ -n "$version" ] || { echo "No version number in ToolVersion.cs" >&2; exit 1; }
 rm -rf "$stage"; mkdir -p "$stage/Rules"
 
 for v in 2024 2025 2026; do
@@ -23,6 +25,7 @@ python3 "$here/tools/installer/make_icons.py" "$stage/Revit2024"
 for v in 2025 2026; do cp "$stage/Revit2024/"check*.png "$stage/Revit$v/"; done
 
 cp "$here/tools/installer/"{install.ps1,uninstall.ps1,Install.cmd,Uninstall.cmd,README.txt} "$stage/"
+sed -i "s/@VERSION@/$version/g" "$stage/install.ps1" "$stage/README.txt"
 for f in "$@"; do cp "$f" "$stage/Rules/"; done
 (cd "$out" && rm -f BimChecker-setup.zip && zip -qr BimChecker-setup.zip BimChecker)
-echo "Built $out/BimChecker-setup.zip"
+echo "Built $out/BimChecker-setup.zip (version $version)"
