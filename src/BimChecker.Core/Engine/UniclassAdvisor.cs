@@ -23,10 +23,11 @@ public sealed class UniclassAdvisor
 
     private readonly List<Entry> _entries = [];
     private readonly string _source;
+    public string Source => _source;
     /// <summary>Every code the project's LOIN Matrix lists, with its title. Empty: filled values are not judged.</summary>
     private readonly Dictionary<string, string> _known = new(StringComparer.OrdinalIgnoreCase);
 
-    // ORG_DISCIPLINE_TYPE_STATUS_FUNCTION_..., e.g. JCB_UTI_N_PR_SW_1A1_001 (C3D Object Naming Convention R2).
+    // ORG_DISCIPLINE_TYPE_STATUS_FUNCTION_..., e.g. JCB_UTI_N_PR_SW_1A1_001 (JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2).
     private static readonly Regex NameCodes = new(@"^[A-Z]{2,4}_(?:DRA|TRN|UTI)_(?<type>[A-Z]+(?:-[A-Z]+)?)_(?:EX|PR)_(?<func>[A-Z]+(?:-[A-Z]+)?)(?:_|$)", RegexOptions.IgnoreCase);
 
     private readonly CivilNameAdvisor? _names;
@@ -98,35 +99,6 @@ public sealed class UniclassAdvisor
         public string? Confirm { get; set; }
     }
 
-    /// <summary>
-    /// For filled values: only what is wrong. A right code with another title gets the LOIN title of that code; a code the LOIN
-    /// does not list keeps the other table's values. Null: use the full advice.
-    /// </summary>
-    public string? Correction(SnapshotElement e, IList<string> parameters)
-    {
-        var fixes = new List<string>();
-        foreach (var table in new[] { "Ss", "Pr" })
-        {
-            var codeParam = parameters.FirstOrDefault(p => Slot(p) == table + "Code");
-            var titleParam = parameters.FirstOrDefault(p => Slot(p) == table + "Title");
-            var code = codeParam is null ? "" : (e.Get(codeParam) ?? "").Trim();
-            if (code.Length == 0) continue;
-            if (_known.TryGetValue(code, out var title))
-            {
-                if (titleParam is not null && title.Length > 0 && Norm(e.Get(titleParam) ?? "") != Norm(title)) fixes.Add($"{titleParam} = {title.Trim()}");
-                continue;
-            }
-            // A code with the title of a listed one: the title says which code was meant.
-            var byTitle = titleParam is null ? [] : _known.Where(kv => kv.Key.StartsWith(table, StringComparison.OrdinalIgnoreCase) && Norm(kv.Value) == Norm(e.Get(titleParam) ?? "")).Select(kv => kv.Key).ToList();
-            if (byTitle.Count == 1) { fixes.Add($"{codeParam} = {byTitle[0]}"); continue; }
-            var row = Row(e, Codes(e));
-            var (c, t) = table == "Ss" ? (row?.SsCode, row?.SsTitle) : (row?.PrCode, row?.PrTitle);
-            if (c is null) return null;
-            fixes.Add($"{codeParam} = {c}; {titleParam} = {t}");
-        }
-        return fixes.Count == 0 ? null : string.Join("; ", fixes);
-    }
-
     private Entry? Row(SnapshotElement e, (string? Type, string? Function, string? From) codes) => codes.Function is null ? null : _entries.FirstOrDefault(x =>
         (x.Kinds.Count == 0 || x.Kinds.Any(k => k.Equals(e.Kind, StringComparison.OrdinalIgnoreCase) || (e.AlsoKinds?.Contains(k, StringComparer.OrdinalIgnoreCase) ?? false)))
         && (x.Types.Count == 0 || x.Types.Contains(codes.Type!, StringComparer.OrdinalIgnoreCase))
@@ -148,32 +120,99 @@ public sealed class UniclassAdvisor
         return (string.Join("; ", parts), "The IFC values are our proposal; the clash matrix is not in the checker, so its code is not filled in here.");
     }
 
+    /// <summary>One filled value that is not accepted: only the wrong field, what it is now and what it should be.</summary>
+    public sealed class Difference
+    {
+        /// <summary>What is wrong, and what is right about it.</summary>
+        public required string Problem { get; init; }
+        /// <summary>"Uniclass_2015_Pr_Title is now "...": only the wrong fields.</summary>
+        public required string Found { get; init; }
+        /// <summary>"Change Uniclass_2015_Pr_Title from "..." to "..."."; null when the LOIN does not say it.</summary>
+        public string? Fix { get; init; }
+        /// <summary>The code is right and its title is the same words with a small spelling difference.</summary>
+        public bool Spelling { get; init; }
+        /// <summary>For the summary: the wrong field in words, now and should be.</summary>
+        public string? Said { get; init; }
+        public string? Confirm { get; init; }
+    }
+
     public bool JudgesValues => _known.Count > 0;
 
     /// <summary>
-    /// Filled values that are not accepted: a code that is not in the project LOIN Matrix, or a title that differs
-    /// from the LOIN title of its code. Accepted values (any code the LOIN lists) give no problem: the team may pick
-    /// another valid code than the one the checker would suggest.
+    /// Filled values that are not accepted: a code that is not in the project LOIN Matrix, or a title that differs from the LOIN
+    /// title of its code. Any code the LOIN lists is accepted: the team may pick another one than the checker would suggest.
     /// </summary>
-    public List<string> Judge(SnapshotElement e, IList<string> parameters)
+    public List<Difference> Differences(SnapshotElement e, IList<string> parameters)
     {
-        var problems = new List<string>();
-        if (_known.Count == 0) return problems;
+        var list = new List<Difference>();
+        if (_known.Count == 0) return list;
         foreach (var table in new[] { "Ss", "Pr" })
         {
             var codeParam = parameters.FirstOrDefault(p => Slot(p) == table + "Code");
-            if (codeParam is null || e.Get(codeParam) is not { } raw || raw.Trim().Length == 0) continue;
-            var code = raw.Trim();
-            if (!_known.TryGetValue(code, out var title))
+            var titleParam = parameters.FirstOrDefault(p => Slot(p) == table + "Title");
+            var code = codeParam is null ? "" : (e.Get(codeParam) ?? "").Trim();
+            if (code.Length == 0) continue;
+            var now = titleParam is null ? "" : (e.Get(titleParam) ?? "").Trim();
+            string Change(string p, string from, string to) => $"Change {p} from \"{from}\" to \"{to}\".";
+            var byTitle = now.Length == 0 ? [] : _known.Where(kv => kv.Key.StartsWith(table, StringComparison.OrdinalIgnoreCase) && Norm(kv.Value) == Norm(now)).Select(kv => kv.Key).ToList();
+
+            if (_known.TryGetValue(code, out var title))
             {
-                problems.Add($"{codeParam} = {code} is not in {_source}.");
+                title = title.Trim();
+                if (titleParam is null || title.Length == 0 || Norm(now) == Norm(title)) continue;
+                bool spelling = byTitle.Count == 0 && Alike(Norm(now), Norm(title));
+                list.Add(new Difference
+                {
+                    Spelling = spelling,
+                    Problem = spelling ? $"Only the {table} title is spelled differently. The {table} code {code} is right."
+                        : byTitle.Count == 1 ? $"The {table} code and title do not belong together: {code} is \"{title}\", but the title written is the one of {byTitle[0]}."
+                        : $"The {table} title is not the title of its code. The {table} code {code} is in the LOIN Matrix as \"{title}\".",
+                    Found = $"{titleParam} = {now}",
+                    Fix = Change(titleParam, now, title),
+                    Said = $"the {table} title is “{now}” and should be “{title}”",
+                    Confirm = byTitle.Count == 1 ? $"If the title is what was meant, change {codeParam} to {byTitle[0]} instead." : null,
+                });
                 continue;
             }
-            var titleParam = parameters.FirstOrDefault(p => Slot(p) == table + "Title");
-            if (titleParam is not null && e.Get(titleParam) is { } t && title.Length > 0 && Norm(t) != Norm(title))
-                problems.Add($"{titleParam} = \"{t.Trim()}\" differs from the LOIN title of {code}: \"{title}\".");
+            // A code with the title of a listed one: the title says which code was meant.
+            var row = Row(e, Codes(e));
+            var (c, t) = table == "Ss" ? (row?.SsCode, row?.SsTitle) : (row?.PrCode, row?.PrTitle);
+            bool meant = byTitle.Count == 1;
+            if (meant) (c, t) = (byTitle[0], now);
+            list.Add(new Difference
+            {
+                Problem = $"The {table} code {code} is not in {_source}." + (meant ? $" The {table} title is right and belongs to {c}." : ""),
+                Found = $"{codeParam} = {code}" + (meant || titleParam is null ? "" : $"; {titleParam} = {now}"),
+                Fix = c is null ? null : Change(codeParam!, code, c) + (meant || titleParam is null || t is null || Norm(t) == Norm(now) ? "" : " " + Change(titleParam, now, t.Trim())),
+                Said = c is null ? null : $"the {table} code is {code} and should be {c}",
+                Confirm = c is null || meant ? null : row?.Confirm,
+            });
         }
-        return problems;
+        return list;
+    }
+
+    /// <summary>The same words with a typing difference ("manholes base" and "manhole base"), not another title.</summary>
+    private static bool Alike(string a, string b)
+    {
+        if (a.Length == 0 || b.Length == 0) return false;
+        // A changed number is another product, never a typing difference.
+        if (string.Concat(a.Where(char.IsDigit)) != string.Concat(b.Where(char.IsDigit))) return false;
+        var x = Regex.Split(a, @"[^a-z0-9]+").Where(w => w.Length > 0).ToArray();
+        var y = Regex.Split(b, @"[^a-z0-9]+").Where(w => w.Length > 0).ToArray();
+        if (string.Concat(x) == string.Concat(y)) return true;
+        return x.Length == y.Length && x.Zip(y, (p, q) => p == q || p.Length > 3 && q.Length > 3 && Distance(p, q) <= 2 && p[0] == q[0]).All(ok => ok);
+    }
+
+    private static int Distance(string a, string b)
+    {
+        var d = Enumerable.Range(0, b.Length + 1).ToArray();
+        for (int i = 1; i <= a.Length; i++)
+        {
+            int diagonal = d[0];
+            d[0] = i;
+            for (int j = 1; j <= b.Length; j++) (diagonal, d[j]) = (d[j], Math.Min(Math.Min(d[j], d[j - 1]) + 1, diagonal + (a[i - 1] == b[j - 1] ? 0 : 1)));
+        }
+        return d[b.Length];
     }
 
     private static string Norm(string s) => Regex.Replace(s.Trim().TrimEnd('.').ToLowerInvariant(), @"\s+", " ");

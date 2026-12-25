@@ -131,9 +131,13 @@ public class HsrRealRunTests
         Assert.StartsWith("Ss_30_14_05", f[alignment.Id].Suggested);
         Assert.Contains(f[alignment.Id].Explanation!, l => l.Contains("2 other alignments") && l.Contains("SL_80_35"));
 
-        // A name that says nothing: the codes follow the full new name the name check suggests, and the team confirms.
-        Assert.StartsWith("Ss_", f[unknown.Id].Suggested);
-        Assert.Contains("confirm the name first", f[unknown.Id].Confirm);
+        // Neither the name nor the file says what it is: no codes are guessed, the name comes first.
+        Assert.StartsWith("Name the object with the naming convention first", f[unknown.Id].Suggested);
+        // In a road model the codes follow the full new name the name check suggests, and the team confirms.
+        m.FileName = "P2426-1B1-ECH-DD-08001";
+        var road = Run(m, Id)[Id].Findings.Single(x => x.ElementId == unknown.Id);
+        Assert.StartsWith("Ss_", road.Suggested);
+        Assert.Contains("confirm the name first", road.Confirm);
     }
 
     [Fact]
@@ -179,8 +183,8 @@ public class HsrRealRunTests
         var f = Assert.Single(r.Findings);
         Assert.True(f.ForReview);
         Assert.Contains("Ss_70_80_25_99 is not in", f.Problem);
-        Assert.Contains("differs from the LOIN title of Pr_65_70_11_25", f.Problem);
-        Assert.Equal("Uniclass_2015_Ss_Code = Ss_70_80_25_70; Uniclass_2015_Pr_Title = Duct banks", f.Suggested); // only what is wrong
+        Assert.Contains("The Pr code Pr_65_70_11_25 is in the LOIN Matrix as \"Duct banks\"", f.Problem);
+        Assert.Equal("Change Uniclass_2015_Ss_Code from \"Ss_70_80_25_99\" to \"Ss_70_80_25_70\". Change Uniclass_2015_Pr_Title from \"Ducts\" to \"Duct banks\".", f.Suggested); // only what is wrong
     }
 
     [Fact]

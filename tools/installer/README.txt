@@ -72,6 +72,24 @@ ACC summary (Civil 3D, from test version 9.8)
   model (DCP2, DCP3). What is not required at that stage is not listed.
   Title blocks are not in it: they belong to the drawings (Drawings tab).
 
+What changed in test version 9.9
+  - Suggested names: the discipline is decided first and fits the model. In
+    this order: a valid discipline already in the name stays; a profile
+    follows its alignment; the Discipline Name of the model in the MIDP (or
+    the code in the file name when the model is not in the MIDP: EBH is
+    drainage, EUT utilities, ECH roads); the pipe networks of the model.
+    The function is then taken only from that discipline. A drainage profile
+    is never renamed to TRN any more.
+  - No guess: when nothing says the discipline or the function, no single
+    name is suggested. "Team to confirm" lists what to pick from. When two
+    clues do not agree, both are shown.
+  - "Taken from" names the clue that was used for each part of the name.
+  - The naming document is written with its full name: JCB-HSR-TMP-C3D-Object
+    Naming Convention, Revision 2.
+  - Uniclass: a filled value shows only what is wrong, as "Change ... from
+    ... to ...", and says when the code is right. A title that is only
+    spelled differently is Minor, apart from missing or wrong codes.
+
 What changed in test version 9.8
   - ACC summary with its Excel (above).
   - Suggested names are always complete: type from the kind of object,

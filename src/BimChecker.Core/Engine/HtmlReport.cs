@@ -50,7 +50,7 @@ public static class HtmlReport
                 foreach (var f in r.Findings)
                 {
                     sb.Append("<tr><td>").Append(H(f.ElementName)).Append("</td><td>").Append(H(f.ElementId)).Append("</td><td>").Append(H(f.Problem))
-                      .Append("</td><td class=\"sug\">").Append(H(f.Suggested)).Append("</td>");
+                      .Append("</td><td class=\"sug\">").Append(H(f.SuggestedShown)).Append("</td>");
                     if (confirm) sb.Append("<td>").Append(H(f.Confirm)).Append("</td>");
                     if (levels) sb.Append("<td>").Append(H(Reference.FindingLevels.NameOf(f.Level))).Append("</td><td>").Append(H(f.Justification)).Append("</td>");
                     sb.Append("</tr>");
@@ -106,7 +106,7 @@ public static class HtmlReport
                 sb.Append(string.Join(",", C(r.Rule.Id), C(r.Rule.Source.Ref), C(Label(r.Status)), C(r.Rule.Title), C(r.Message), "", "", "", "", "", "", "")).Append("\r\n");
             foreach (var f in r.Findings)
                 sb.Append(string.Join(",", C(r.Rule.Id), C(r.Rule.Source.Ref), C(Label(r.Status)), C(r.Rule.Title), C(r.Message),
-                    C(f.ElementName), C(f.ElementId), C(f.Problem), C(f.Suggested), C(f.Confirm), C(Reference.FindingLevels.NameOf(f.Level)), C(f.Justification))).Append("\r\n");
+                    C(f.ElementName), C(f.ElementId), C(f.Problem), C(f.SuggestedShown), C(f.Confirm), C(Reference.FindingLevels.NameOf(f.Level)), C(f.Justification))).Append("\r\n");
         }
         return sb.ToString();
     }

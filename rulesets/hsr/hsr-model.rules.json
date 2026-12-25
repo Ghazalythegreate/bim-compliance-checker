@@ -816,16 +816,16 @@
         "pattern": "$profile.naming.c3dObject",
         "reviewPattern": "^(?<pre>[A-Z]{3}_(?:DRA|TRN|UTI)_(?:V|PV)_(?:EX|PR))[-_ ]+[A-Z]{3}_(?:DRA|TRN|UTI)_[A-Z-]{1,3}_(?:EX|PR)_(?<rest>[A-Z-]+_[0-9][A-Z][0-9]?_[0-9]{3})(?: ?\\(\\d+\\))?$",
         "reviewSuggest": "{pre}_{rest}",
-        "reviewNote": "the profile or profile view name has its alignment name added (the Civil 3D default). R2 shows a clean name; the team decides whether to accept it."
+        "reviewNote": "the profile or profile view name has its alignment name added (the Civil 3D default). JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 shows a clean name; the team decides whether to accept it."
       },
       "fix": {
         "type": "rename",
         "template": "$profile.naming.c3dObjectTemplate",
-        "instruction": "Rename the object as in the C3D Object Naming Convention R2.",
+        "instruction": "Rename the object as in JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2.",
         "snapshot": false
       },
       "rationale": "Split from 1.7.5: object names (surfaces, alignments, profiles, assemblies, corridors, pipe networks) are tested against the C3D object naming scheme; 1.7.5 keeps the layer check. Profiles and profile views named with the Civil 3D default (prefix + alignment name) are listed for the team to accept or reject, not failed (Ghazaly, 2026-12-18).",
-      "description": "Surfaces, alignments, profiles, profile views, assemblies, corridors and pipe networks must be named as in the HSR Civil 3D Object Naming Convention R2: Originator_Discipline_Type_Status_Function_Location_Number, e.g. JCB_TRN_SU_EX_EGL_1B1_001."
+      "description": "Surfaces, alignments, profiles, profile views, assemblies, corridors and pipe networks must be named as in JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2: Originator_Discipline_Type_Status_Function_Location_Number, e.g. JCB_TRN_SU_EX_EGL_1B1_001."
     },
     {
       "id": "HSR-CHECKLIST-1.8.6",

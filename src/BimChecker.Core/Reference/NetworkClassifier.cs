@@ -29,7 +29,7 @@ public static class NetworkTypes
 /// Suggests the type of each network (storm, foul, potable water, street lighting, LV/MV/HV power, ICT...) from clues in
 /// the model, and says why. It never decides alone: when the clues are missing or point different ways it suggests
 /// nothing and the person picks. Clues, strongest first:
-///   - the function code of the C3D Object Naming Convention R2 in the network or part names (SW, WW, PW-TRAN, SL, EL-DIST...)
+///   - the function code of the JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 in the network or part names (SW, WW, PW-TRAN, SL, EL-DIST...)
 ///   - the Uniclass system (Ss) code on the parts (as in the project LOIN Matrix)
 ///   - the layer the parts are on (Layer Naming Tool Guide: C-STRM, C-SSWR, C-WATR, C-LITE, C-POWR, T-...)
 ///   - words in the network name or the file name (STORM, LIGHTING, POTABLE...)
@@ -39,7 +39,7 @@ public static class NetworkClassifier
 {
     private const string Power = "power"; // LV, MV and HV are one type (Ghazaly, 2026-12-22); the voltage is kept as a note
 
-    /// <summary>R2 function codes (C3D Object Naming Convention R2) to types. LOIN Matrix: EL-TRAN high voltage, EL-DIST medium voltage.</summary>
+    /// <summary>Function codes of JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 to types. LOIN Matrix: EL-TRAN high voltage, EL-DIST medium voltage.</summary>
     private static readonly Dictionary<string, string> FunctionCodes = new(StringComparer.OrdinalIgnoreCase)
     {
         ["SW"] = "storm", ["CH"] = "storm", ["WW"] = "foul",
@@ -112,7 +112,7 @@ public static class NetworkClassifier
             c.Why.Add(why);
         }
 
-        // 1. R2 function codes in the network name, then in the part names (most parts must agree).
+        // 1. Function codes in the network name, then in the part names (most parts must agree).
         foreach (var code in FunctionCodesIn(network.Name))
             Add(FunctionCodes[code], 3, $"function code {code} in the network name");
         var partCodes = parts.SelectMany(p => FunctionCodesIn(p.Name).Distinct()).GroupBy(c => c, StringComparer.OrdinalIgnoreCase)
@@ -168,7 +168,7 @@ public static class NetworkClassifier
         return types.Count == 1 ? types[0] : null;
     }
 
-    /// <summary>R2 function codes among the name's "_" separated parts.</summary>
+    /// <summary>Function codes among the name's "_" separated parts.</summary>
     internal static IEnumerable<string> FunctionCodesIn(string? name)
     {
         if (string.IsNullOrEmpty(name)) yield break;

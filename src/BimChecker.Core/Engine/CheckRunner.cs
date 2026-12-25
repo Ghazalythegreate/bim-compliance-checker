@@ -234,7 +234,8 @@ public sealed class CheckRunner
         targets = withProp;
         // Civil 3D object names: the whole model is read together, with the convention's own code combinations.
         var names = prop == "Name" && string.Equals(c.Target?.Kind, "Civil3DObject", StringComparison.OrdinalIgnoreCase) ? CivilNameAdvisor.From(_profile) : null;
-        var advice = names?.Check(model);
+        r.Document = names?.Source;
+        var advice = names?.Check(model, ModelDiscipline.Of(model, _profile, _options));
         if (names is not null) targets = targets.Where(e => names.Covers(e) || e.Kind.Equals("Civil3DObject", StringComparison.OrdinalIgnoreCase)).ToList();
         int fails = 0, reviews = 0;
         var reviewRegex = c.ReviewPattern is { Length: > 0 } rp ? new Regex(rp, RegexOptions.None, TimeSpan.FromSeconds(2)) : null;
@@ -279,7 +280,7 @@ public sealed class CheckRunner
                 var nf = NewFinding(e, rule);
                 (nf.Found, nf.FixProperty, nf.ForReview, nf.Suggested, nf.Confirm) = (value, prop, review, named.Suggested, named.Confirm);
                 nf.Problem = review ? "For the team to decide: " + named.Review : string.Join(" ", named.Problems);
-                if (named.Suggested is not null) nf.Action = $"Rename it to {named.Suggested}.";
+                nf.Action = named.Suggested is not null ? $"Rename it to {named.Suggested}." : review ? nf.Action : "Team to confirm: see the names to pick from. The tool does not guess when nothing says it.";
                 nf.Explanation = NameLines(e, named, (review ? "Why it is listed: " : "Why it is wrong: ") + (named.Review ?? nf.Problem));
                 r.Findings.Add(nf);
                 continue;
@@ -308,8 +309,7 @@ public sealed class CheckRunner
         var x = new List<string> { $"{e.Label} ({e.Category ?? e.Kind})", why };
         if (a.Suggested is not null) x.Add("Suggested name: " + a.Suggested);
         if (a.From is not null) x.Add("Where it comes from: " + a.From + ".");
-        if (a.Confirm is not null) x.Add("To be confirmed by the team: " + a.Confirm);
-        if (a.Suggested is null) x.Add("Your decision: accept the name as it is, or correct it.");
+        if (a.Suggested is null) x.Add(a.Problems.Count > 0 ? "No single name is suggested, because it would be a guess. Your decision: pick the name that fits." : "Your decision: accept the name as it is, or correct it.");
         return x;
     }
 
@@ -361,11 +361,11 @@ public sealed class CheckRunner
         if (rule.Fix?.SuggestFrom is { Length: > 0 } from && ProjectProfile.IsReference(from) && _profile.HasValue(from))
             advisor = new UniclassAdvisor(_profile, from);
         if (advisor is not null && CivilNameAdvisor.From(_profile) is { } namer)
-            foreach (var kv in namer.Check(model))
+            foreach (var kv in namer.Check(model, ModelDiscipline.Of(model, _profile, _options)))
                 if (kv.Value.Suggested is { Length: > 0 } better && !string.IsNullOrEmpty(kv.Key.Name)) advisor.NewNames[kv.Key.Name!] = better;
         var ifc = props.Any(p => p.StartsWith("Ifc_", StringComparison.OrdinalIgnoreCase)) && _profile.HasValue("$profile.loin.ifcByKind") ? new UniclassAdvisor(_profile, "$profile.uniclass.civil3d") : null;
         var filled = advisor is null ? [] : targets.Where(e => props.All(p => !Unfilled(e.Get(p)))).ToList();
-        int fails = 0, reviews = 0;
+        int fails = 0, reviews = 0, spelled = 0;
         foreach (var e in targets)
         {
             var absent = props.Where(p => !e.Props.ContainsKey(p)).ToList();
@@ -373,20 +373,29 @@ public sealed class CheckRunner
             if (absent.Count == 0 && empty.Count == 0)
             {
                 // Filled in: accepted when the codes are in the project LOIN Matrix, otherwise listed for the team.
-                if (advisor?.Judge(e, props) is { Count: > 0 } problems)
+                if (advisor?.Differences(e, props) is { Count: > 0 } wrong)
                 {
                     reviews++;
                     if (r.Findings.Count >= _options.MaxFindingsPerRule) continue;
                     var rf = NewFinding(e, rule);
                     rf.ForReview = true;
-                    rf.Problem = string.Join(" ", problems);
-                    rf.Found = string.Join("; ", props.Select(p => e.Get(p) ?? "").Where(v => v.Length > 0));
-                    var advice = advisor.Advise(e, props, props, filled.Where(x => x != e));
-                    if (advisor.Correction(e, props) is { Length: > 0 } right) rf.Suggested = right;
-                    else if (advice.Suggested.Length > 0) { rf.Suggested = advice.Suggested; rf.Confirm = advice.Confirm; }
-                    rf.Explanation = new List<string> { $"Object: {e.Label}", "Why it is listed: " + rf.Problem,
-                        "Codes that the project LOIN Matrix lists are accepted, even when they differ from the suggestion." };
-                    rf.Explanation.AddRange(advice.Explanation.Where(l => l.StartsWith("Suggested fix") || l.StartsWith("Why:") || l.StartsWith("Name read") || l.StartsWith("Read from")));
+                    // A title that is only spelled differently is a small point; a wrong code is not.
+                    if (wrong.All(d => d.Spelling)) { rf.Level = Reference.FindingLevels.Minor; spelled++; }
+                    else rf.Level = Reference.FindingLevels.Issue;
+                    rf.Problem = string.Join(" ", wrong.Select(d => d.Problem));
+                    rf.Found = string.Join("; ", wrong.Select(d => d.Found));
+                    rf.InWords = wrong.Select(d => d.Said).FirstOrDefault(x => x is not null);
+                    if (wrong.All(d => d.Fix is not null)) rf.Suggested = string.Join(" ", wrong.Select(d => d.Fix));
+                    else
+                    {
+                        var known = wrong.Where(d => d.Fix is not null).Select(d => d.Fix!).ToList();
+                        known.Add("Pick the right code from the LOIN Matrix: the name of this object does not say which one it needs.");
+                        rf.Suggested = string.Join(" ", known);
+                    }
+                    if (wrong.Select(d => d.Confirm).Where(x => x is not null).Distinct().ToList() is { Count: > 0 } ask) rf.Confirm = string.Join(" ", ask);
+                    rf.Explanation = new List<string> { $"Object: {e.Label}", "What is wrong: " + rf.Problem, "What to do: " + rf.Suggested };
+                    if (wrong.Count == 1) rf.Explanation.Add("The other Uniclass values of this object are right.");
+                    rf.Explanation.Add("Compared with: " + advisor.Source + ".");
                     r.Findings.Add(rf);
                 }
                 continue;
@@ -415,7 +424,10 @@ public sealed class CheckRunner
         Summarise(r, targets.Count, fails, $"{(c.Target?.Kinds is { Count: > 0 } ? "objects" : Plural(c.Target?.Kind ?? "element"))} with missing or empty parameters");
         if (reviews > 0)
         {
-            var note = $"{reviews} object{(reviews == 1 ? "" : "s")} with a Uniclass code or title that differs from the LOIN Matrix.";
+            if (spelled > 0) foreach (var f in r.Findings) f.Level ??= Reference.FindingLevels.Issue;
+            int other = reviews - spelled;
+            var note = string.Join(" ", new[] { other > 0 ? $"{other} object{(other == 1 ? "" : "s")} with a Uniclass code or title that is not the one in the LOIN Matrix." : "",
+                spelled > 0 ? $"{spelled} object{(spelled == 1 ? "" : "s")} where only the spelling of a Uniclass title differs." : "" }.Where(x => x.Length > 0));
             if (fails == 0) Set(r, ResultStatus.Review, note);
             else r.Message += " Also " + note;
         }

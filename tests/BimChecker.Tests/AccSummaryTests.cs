@@ -51,7 +51,7 @@ public class AccSummaryTests
         var m = Model();
         var text = AccSummary.From(new Dictionary<string, CheckReport?> { ["splash"] = Run("splash", m), ["model"] = Run("model", m), ["nongraphical"] = Run("nongraphical", m) }, m.FileName).ToText();
         Assert.Contains("Splash screen: 2 values do not match the MIDP or the BEP, e.g. the revision is 01 and should be AA.", text);
-        Assert.Contains("1 of 2 objects does not follow the naming convention (R2), e.g. alignment JCB_DRA_AL_PR_1B1_004 should be JCB_DRA_M_PR_SW_1B1_004.", text);
+        Assert.Contains("1 of 2 objects does not follow JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2, e.g. alignment JCB_DRA_AL_PR_1B1_004 should be JCB_DRA_M_PR_SW_1B1_004.", text);
         Assert.Contains("One unused item needs to be purged.", text);
         Assert.Contains("Graphical: not checked.", text);
         Assert.Contains("Non-graphical: no issues found on the 2 objects.", text);   // DCP2: PH is not required, so not said

@@ -57,7 +57,7 @@ public class Version95Tests
     [Fact]
     public void Default_names_get_a_full_name()
     {
-        var m = new ModelSnapshot { Platform = "civil3D", FileName = "P2426-1B1-ERN-DD-08051" };
+        var m = new ModelSnapshot { Platform = "civil3D", FileName = "P2426-1B1-ECH-DD-08051" };
         m.Elements.Add(new SnapshotElement { Id = "1", Kind = "Alignment", Name = "Alignment - (1)", AlsoKinds = ["Civil3DObject"], Props = { ["Name"] = "Alignment - (1)" } });
         var f = One(Run(m, "model"), "HSR-CHECKLIST-1.7.5-NAME").Findings.Single();
         Assert.Equal("JCB_TRN_M_PR_R_1B1_001", f.Suggested);

@@ -136,7 +136,7 @@ public sealed class AccSummary
                     .OrderBy(f => f.Category switch { "Alignment" => 0, "PipeNetwork" or "PressureNetwork" => 1, "Profile" or "ProfileView" => 3, _ => 2 }).FirstOrDefault() ?? bad.FirstOrDefault();
                 var example = e is null ? "" : Named(e.Category, e.ElementName) + (string.IsNullOrEmpty(e.Suggested) ? "" : $" should be {e.Suggested}");
                 part.Lines.Insert(0, new Line { Check = "Model: object names", Checked = r.CheckedCount.ToString(), Found = n.ToString(), Example = Upper(example), Sheet = "Object names",
-                    Text = $"{n} of {Count(r.CheckedCount, "object", "objects")} {(n == 1 ? "does" : "do")} not follow the naming convention (R2)" + (example.Length > 0 ? $", e.g. {example}." : ".") });
+                    Text = $"{n} of {Count(r.CheckedCount, "object", "objects")} {(n == 1 ? "does" : "do")} not follow {r.Document ?? "the naming convention"}" + (example.Length > 0 ? $", e.g. {example}." : ".") });
             }
             else if (id.IndexOf("1.7.2", StringComparison.Ordinal) >= 0)
             {
@@ -246,16 +246,15 @@ public sealed class AccSummary
                 part.Lines.Add(new Line { Check = "Non-graphical: " + r.Rule.Title, Checked = r.CheckedCount.ToString(), Found = n.ToString(), Example = Upper(example), Sheet = sheet,
                     Text = $"{fields} not filled in on {(n == r.CheckedCount ? n == 1 ? "the only object" : n == 2 ? $"both {kinds}" : $"all {n} {kinds}" : $"{n} of the {r.CheckedCount} {kinds}")}{held}" + (example.Length > 0 ? $", e.g. {example}." : ".") });
             }
-            if (differs.Count > 0)
+            foreach (var group in differs.GroupBy(f => f.Level == FindingLevels.Minor).OrderBy(g => g.Key))
             {
-                var e = differs[0];
+                var all = group.ToList();
+                var e = all[0];
                 var item = Item(e, report.Model);
-                // "Uniclass_2015_Ss_Title = ...": say what it is now and what it should be.
-                var fix = Regex.Match(e.Suggested ?? "", @"^(\w*_(\w\w)_(Code|Title)) = ([^;]+)");
-                var now = fix.Success ? report.Model.Elements.FirstOrDefault(x => x.Id == e.ElementId)?.Get(fix.Groups[1].Value) : null;
-                var said = now is null ? Sentence(e.Problem) : $"the {fix.Groups[2].Value} {fix.Groups[3].Value.ToLowerInvariant()} is {Quote(now.Trim())} and should be {Quote(fix.Groups[4].Value.Trim())}.";
-                part.Lines.Add(new Line { Check = "Non-graphical: " + r.Rule.Title + ", other than the LOIN Matrix", Checked = r.CheckedCount.ToString(), Found = differs.Count.ToString(), Example = Upper(item + ": " + said), Sheet = sheet,
-                    Text = $"{(differs.Count == 1 ? "One object has" : $"{differs.Count} objects have")} a Uniclass code or title that differs from the LOIN Matrix, e.g. on {item} {said}" });
+                var said = Sentence(e.InWords ?? e.Problem);
+                part.Lines.Add(new Line { Check = "Non-graphical: " + r.Rule.Title + (group.Key ? ", title spelling" : ", other than the LOIN Matrix"), Checked = r.CheckedCount.ToString(), Found = all.Count.ToString(), Example = Upper(item + ": " + said), Sheet = sheet,
+                    Text = group.Key ? $"{(all.Count == 1 ? "One object has" : $"{all.Count} objects have")} the right Uniclass code but a small spelling difference in its title, e.g. on {item} {said}"
+                        : $"{(all.Count == 1 ? "One object has" : $"{all.Count} objects have")} a Uniclass code or title that is not the one in the LOIN Matrix, e.g. on {item} {said}" });
             }
         }
         if (part.Lines.Count == 0 && parts > 0) part.Otherwise = $"no issues found on the {(parts == 1 ? "only object" : $"{parts} {what}")}.";
@@ -348,7 +347,7 @@ public sealed class AccSummary
             if (r.Rule.Id.EndsWith("1.7.5-NAME", StringComparison.OrdinalIgnoreCase))
                 foreach (var f in Listed(r))
                 {
-                    names.Add(names.Rows.Count + 1, Upper(Said(f.Category)), f.ElementName, f.Problem, f.Suggested, After(f, "Where it comes from: "), f.Confirm ?? (f.ForReview ? "Accept or change" : ""), f.ElementId, "");
+                    names.Add(names.Rows.Count + 1, Upper(Said(f.Category)), f.ElementName, f.Problem, f.SuggestedShown, After(f, "Where it comes from: "), f.Confirm ?? (f.ForReview ? "Accept or change" : ""), f.ElementId, "");
                     if (f.Confirm is not null || f.ForReview) names.Mark(6);
                 }
             else if (r.Rule.Id.IndexOf("1.7.2", StringComparison.Ordinal) >= 0)
@@ -378,13 +377,13 @@ public sealed class AccSummary
                 f.Suggested ?? r.Rule.Fix?.Instruction, f.ElementId, f.Justification ?? "");
         Keep(graphical);
 
-        var info = Sheet("Non-graphical", confirmNote, ("No", 6), ("Object", 16), ("Name", 28), ("Network", 32), ("What is wrong", 60), ("Value now", 44), ("Should be", 60), ("Team to confirm", 44), ("Id in Civil 3D", 12), ("Team reply", 24));
+        var info = Sheet("Non-graphical", confirmNote, ("No", 6), ("Object", 16), ("Name", 28), ("Network", 32), ("What is wrong", 60), ("Level", 10), ("Value now", 44), ("What to change", 60), ("Team to confirm", 44), ("Id in Civil 3D", 12), ("Team reply", 24));
         var infoModel = _reports.TryGetValue("nongraphical", out var ng) ? ng.Model : null;
         foreach (var r in Of("nongraphical"))
             foreach (var f in Listed(r))
             {
-                info.Add(info.Rows.Count + 1, Upper(Said(f.Category)), f.ElementName, infoModel!.Elements.FirstOrDefault(e => e.Id == f.ElementId)?.Get("NetworkName") ?? "", Upper(f.Problem), f.Found, f.Suggested ?? r.Rule.Fix?.Instruction, f.Confirm ?? "", f.ElementId, "");
-                if (f.Confirm is not null) info.Mark(7);
+                info.Add(info.Rows.Count + 1, Upper(Said(f.Category)), f.ElementName, infoModel!.Elements.FirstOrDefault(e => e.Id == f.ElementId)?.Get("NetworkName") ?? "", Upper(f.Problem), FindingLevels.NameOf(f.Level) is { Length: > 0 } l ? l : "Issue", f.Found, f.Suggested ?? r.Rule.Fix?.Instruction, f.Confirm ?? "", f.ElementId, "");
+                if (f.Confirm is not null) info.Mark(8);
             }
         Keep(info);
         foreach (var (sheet, tool, id) in new[] { (names, "model", "1.7.5-NAME"), (purge, "model", "1.7.2"), (info, "nongraphical", "1.6.2") })

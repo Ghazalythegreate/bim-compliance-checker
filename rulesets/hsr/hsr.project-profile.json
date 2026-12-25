@@ -371,7 +371,7 @@
         "notes": "Codes are padded with ~ to 4 characters (GAS~). Examples are from the naming tool, the layer database and the new layers log."
       },
       "c3dObjectNamingHsr": {
-        "name": "Civil 3D object name (JCB-HSR-TMP-C3D-Object Naming Convention R2)",
+        "name": "Civil 3D object name (JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2)",
         "appliesTo": [
           "Civil 3D surface",
           "alignment",
@@ -514,7 +514,7 @@
           "JCB_UTI_N_PR_PW-TRAN_1A1_001",
           "JCB_DRA_C_PR_CH_1A1_001"
         ],
-        "notes": "Code lists and separators from the R2 sheet: fields are separated by '_' (JCB_TRN_SU_EX_EGL_1A1_001); '-' only appears inside a code (S-C, PW-TRAN, STR-TOP). Changed 2026-12-18 after Ghazaly's real Civil 3D run: the R2 sheet is what the HSR team follows, not the DAIEP 6.3.3 dash rule. 'Rbt' and 'Xl' are written in upper case (RBT, XL). Volume and reference surfaces ('Xxx') have no fixed code."
+        "notes": "Code lists and separators from the sheet of JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2: fields are separated by '_' (JCB_TRN_SU_EX_EGL_1A1_001); '-' only appears inside a code (S-C, PW-TRAN, STR-TOP). Changed 2026-12-18 after Ghazaly's real Civil 3D run: that sheet is what the HSR team follows, not the DAIEP 6.3.3 dash rule. 'Rbt' and 'Xl' are written in upper case (RBT, XL). Volume and reference surfaces ('Xxx') have no fixed code."
       },
       "revitObjectNamingHsr": {
         "name": "Revit family name (HSR Revit Object Naming Convention, DAIEP Table 23)",
@@ -2311,7 +2311,7 @@
       "PressureNetwork": "N"
     },
     "civil3d": {
-      "source": "C3D Object Naming Convention R2",
+      "source": "JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2",
       "originator": "JCB",
       "locations": [
         "1A1",
@@ -2534,7 +2534,7 @@
         }
       },
       "accepted": {
-        "note": "Used in approved models; R2 lists networks under UTI only.",
+        "note": "JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 lists networks under UTI only. DRA with SW is the name used in the approved models.",
         "DRA": {
           "N": [
             "SW"
@@ -2545,7 +2545,7 @@
         }
       },
       "proposed": {
-        "note": "R2 has no row for drainage or utility alignments, profiles and profile views. This name is our proposal.",
+        "note": "JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 has no row for drainage or utility alignments, profiles and profile views. This name is our proposal.",
         "DRA": {
           "M": [
             "SW"
@@ -2643,17 +2643,17 @@
         {
           "match": "IR[-_ ]DMT",
           "code": "IR",
-          "confirm": "R2 has no IR-DMT, so the plain irrigation code IR is proposed."
+          "confirm": "JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 has no IR-DMT, so the plain irrigation code IR is proposed."
         },
         {
           "match": "(?<![0-9])(132|220|400) ?KV",
           "code": "EL-TRAN",
-          "confirm": "R2 has no voltage codes: 132 kV and above is read as EL-TRAN (transmission)."
+          "confirm": "JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 has no voltage codes: 132 kV and above is read as EL-TRAN (transmission)."
         },
         {
           "match": "[0-9]+ ?KV|(?<![A-Z])[ML]V(?![A-Z])",
           "code": "EL-DIST",
-          "confirm": "R2 has no voltage codes: 11, 22 and 33 kV are read as EL-DIST (distribution)."
+          "confirm": "JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 has no voltage codes: 11, 22 and 33 kV are read as EL-DIST (distribution)."
         },
         {
           "match": "EL[-_ ]TRAN",
@@ -2696,7 +2696,7 @@
           "code": "IR"
         },
         {
-          "match": "POTABLE",
+          "match": "POTABLE|WATER ?(MAIN|SUPPLY)",
           "code": "PW"
         },
         {
@@ -2833,7 +2833,7 @@
           "match": "HGL ?[0-9]*$",
           "status": "PR",
           "freeNumber": true,
-          "confirm": "R2 has no code for a hydraulic line, so it gets the service code with the next free number."
+          "confirm": "JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 has no code for a hydraulic line, so it gets the service code with the next free number."
         }
       ],
       "functionByLayer": {
@@ -2852,16 +2852,46 @@
       "disciplineOfFunction": {
         "SW": "DRA"
       },
-      "defaults": {
-        "Alignment": "TRN R",
-        "Profile": "TRN R",
-        "ProfileView": "TRN R",
-        "Assembly": "TRN R",
-        "Corridor": "TRN R",
-        "Surface": "TRN G",
-        "PipeNetwork": "UTI PW",
-        "PressureNetwork": "UTI PW"
-      }
+      "modelDiscipline": {
+        "source": "MIDP Manager export (Documents, column Discipline Name; the discipline codes and the asset numbers are its AttributesOptions sheet). Order agreed by Ghazaly 2026-12-24; file name fallback agreed 2026-12-26.",
+        "column": "Discipline Name",
+        "fileName": "-(?<disc>[A-Z]{3})-[A-Z]{2,3}-(?<asset>\\d{2})",
+        "byName": {
+          "Highways / Road": "TRN",
+          "Rail Alignment-Profile-Cross Section": "TRN",
+          "Trackway - Alignment": "TRN",
+          "Hydrology and Drainage Design": "DRA",
+          "Drainage Design": "DRA",
+          "Utilities": "UTI"
+        },
+        "byCode": {
+          "ECH": "Highways / Road",
+          "ERA": "Rail Alignment-Profile-Cross Section",
+          "EAT": "Trackway - Alignment",
+          "EBH": "Hydrology and Drainage Design",
+          "EAE": "Drainage Design",
+          "EUT": "Utilities"
+        },
+        "serviceByAsset": {
+          "41": "PW",
+          "42": "IR",
+          "43": "WW",
+          "44": "EL",
+          "45": "TL-ETI",
+          "46": "TL-DMT",
+          "47": "GS"
+        }
+      },
+      "disciplineWords": [
+        {
+          "match": "RAIL|ROAD|HIGHWAY",
+          "discipline": "TRN"
+        },
+        {
+          "match": "DRAINAGE|STORM",
+          "discipline": "DRA"
+        }
+      ]
     },
     "layerFixes": {
       "source": "Layer Naming Tool Guide v2; the pairs are our proposal (test version 9.8), the team confirms them",
@@ -2938,7 +2968,7 @@
     "civil3d": {
       "source": "LOIN Matrix (P2426-AUH-GAM-PL-00003 Appendix A, sheet LOIN Matrix)",
       "knownCodes": "$profile.uniclass.loinCodes",
-      "note": "Matched in order on object kind, and on the type and function codes of the C3D Object Naming Convention R2 read from the object's name (or its network's name). The first matching row wins. Encasements (type EN) take the system (Ss) of the service inside and the pipe or duct product (Pr), as the team does (agreed 2026-12-21). Row numbers are the Excel rows of the LOIN Matrix sheet.",
+      "note": "Matched in order on object kind, and on the type and function codes of the JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 read from the object's name (or its network's name). The first matching row wins. Encasements (type EN) take the system (Ss) of the service inside and the pipe or duct product (Pr), as the team does (agreed 2026-12-21). Row numbers are the Excel rows of the LOIN Matrix sheet.",
       "rows": [
         {
           "kinds": [
@@ -3802,7 +3832,7 @@
     },
     "naming.c3dObject": {
       "document": "JCB-HSR-TMP-C3D-Object Naming Convention",
-      "revision": "R2",
+      "revision": "Revision 2",
       "quote": "JCB_TRN_SU_EX_EGL_1A1_001",
       "location": "Object Naming Convention_R2",
       "confidence": "high",
@@ -3811,7 +3841,7 @@
     },
     "naming.c3dObjectTemplate": {
       "document": "JCB-HSR-TMP-C3D-Object Naming Convention",
-      "revision": "R2",
+      "revision": "Revision 2",
       "location": "Object Naming Convention_R2!A2:I149",
       "quote": "Originator | Discipline | Civil 3D Object Type and code | Description | Type / Status | Function | Zone / Location | Number | Example ... JCB_TRN_SU_EX_EGL_1A1_001 ... JCB_UTI_N_PR_PW-TRAN_1A1_001",
       "confidence": "high",
@@ -3933,7 +3963,7 @@
     },
     "naming.schemes.c3dObjectNamingHsr": {
       "document": "JCB-HSR-TMP-C3D-Object Naming Convention",
-      "revision": "R2",
+      "revision": "Revision 2",
       "location": "Object Naming Convention_R2!A2:I149",
       "quote": "Originator | Discipline | Civil 3D Object Type and code | Description | Type / Status | Function | Zone / Location | Number | Example ... JCB_TRN_SU_EX_EGL_1A1_001 ... JCB_UTI_N_PR_PW-TRAN_1A1_001",
       "confidence": "high",

@@ -1,10 +1,11 @@
 using BimChecker.Core.Engine;
 using BimChecker.Core.Profiles;
+using BimChecker.Core.Registers;
 using BimChecker.Core.Rules;
 
 namespace BimChecker.Tests;
 
-/// <summary>Object names (HSR R2) in 9.8: every suggested name is complete, legal and used once.</summary>
+/// <summary>Object names against JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2: the discipline fits the model, every suggested name is complete, legal and used once.</summary>
 public class CivilNameTests
 {
     private static readonly string Folder = Path.Combine(SplashScreenTests.RepoRoot(), "rulesets", "hsr");
@@ -22,10 +23,10 @@ public class CivilNameTests
         return m;
     }
 
-    private static RuleResult Check(ModelSnapshot m)
+    private static RuleResult Check(ModelSnapshot m, DocumentRegister? register = null)
     {
         var rules = RuleSetLoader.Load(Path.Combine(Folder, "hsr-model.rules.json"));
-        var runner = new CheckRunner(rules, ProjectProfile.Load(Path.Combine(Folder, "hsr.project-profile.json")));
+        var runner = new CheckRunner(rules, ProjectProfile.Load(Path.Combine(Folder, "hsr.project-profile.json")), new CheckOptions { Register = register });
         return runner.RunRule(rules.Rules.First(r => r.Id == "HSR-CHECKLIST-1.7.5-NAME"), m);
     }
 
@@ -49,18 +50,21 @@ public class CivilNameTests
         Assert.Equal("JCB_DRA_V_PR_SW_1A1_005", n["HGL1"]);
         Assert.Equal("JCB_DRA_PV_PR_SW_1A1_004", n["CS-23 TO MH-02"]);
         Assert.Equal("JCB_TRN_SU_PR_C_1A1_004", n["JCB_TRN_SU_PR_C_1A1_004_DUMMY"]);
-        Assert.Equal("JCB_TRN_SU_PR_C_1A1_005", n["Surface1"]);
-        Assert.Equal(8, n.Count); // feature lines and sites have no name in R2
+        // The file is a drainage model and nothing says what the surface is: no guess, the complete drainage names to pick from.
+        Assert.Null(n["Surface1"]);
+        Assert.Contains("JCB_DRA_SU_PR_EGL_1A1_001, JCB_DRA_SU_PR_FGL_1A1_001", r.Findings.First(f => f.ElementName == "Surface1").Confirm);
+        Assert.Equal(8, n.Count); // feature lines and sites have no name in the convention
         Assert.Contains("our proposal", r.Findings.First(f => f.ElementName == "JCB_DRA_AL_PR_1A1_004").Confirm);
-        Assert.Null(r.Findings.First(f => f.ElementName!.EndsWith("DUMMY")).Confirm);
+        // The name stays TRN, and the other clue is shown.
+        Assert.Equal("The clues do not agree: the name says TRN, but the file name (EBH is 'Hydrology and Drainage Design' in the MIDP) says DRA.", r.Findings.First(f => f.ElementName!.EndsWith("DUMMY")).Confirm);
         // The full names pass when the team uses them.
-        Assert.Equal(ResultStatus.Pass, Check(Model("P2426-1A1-EBH-DD-55001", n.Select(x => (m.Elements.First(e => e.Name == x.Key).Kind, x.Value!, (string?)null)).ToArray())).Status);
+        Assert.Equal(ResultStatus.Pass, Check(Model("P2426-1A1-EBH-DD-55001", n.Where(x => x.Value is not null).Select(x => (m.Elements.First(e => e.Name == x.Key).Kind, x.Value!, (string?)null)).ToArray())).Status);
     }
 
     [Fact]
     public void Road_model_gets_full_names_and_keeps_its_road_codes()
     {
-        var n = Names(Model("P2426-1B1-EHW-DD-08001",
+        var n = Names(Model("P2426-1B1-ECH-DD-08001",
             ("PipeNetwork", "JCB_UTI_N_PR_PW_1B1_001", null), ("Alignment", "JCB_TRN_AL_PR_R_1B1_014", null), ("Alignment", "JCB_TRN_V_PR_R_1B1_015", null),
             ("Alignment", "RAMP 2", null), ("Profile", "Layout (1)", "RAMP 2"), ("Corridor", "Corridor - (2)", null), ("Assembly", "SHOULDER ASSEMBLY", null),
             ("Surface", "Existing ground", null), ("Surface", "JCB_TRN_SU_PR_FGL_1A1_001", null), ("Alignment", "ABC_TRN_M_PR_R_1B1_002", null)));
@@ -81,20 +85,20 @@ public class CivilNameTests
     [InlineData("JCB_UTI_N_PR_TL_ETI_1A1-001", "JCB_UTI_N_PR_TL-ETI_1A1_001")]
     [InlineData("JCB_UTI_EN_PR_IR-RW_TRAN_1A1_001", "JCB_UTI_EN_PR_IR-TRAN_1A1_001")]
     [InlineData("JCB_UTI_PN_PR_IR-DMT_1A1_001", "JCB_UTI_N_PR_IR_1A1_001")]
-    [InlineData("Network - (1)", "JCB_UTI_N_PR_PW_1A1_001")]
+    [InlineData("Network - (1)", "JCB_UTI_N_PR_EL_1A1_001")] // 44 = power, never potable water
     public void Network_names(string now, string full) => Assert.Equal(full, Names(Model("P2426-1A1-EUT-DD-44001", ("PipeNetwork", now, null)))[now]);
 
     [Theory]
-    [InlineData("Alignment", "JCB_TRN_M_PR_Rbt_1A1_001")] // as written in R2
+    [InlineData("Alignment", "JCB_TRN_M_PR_Rbt_1A1_001")] // as written in the convention
     [InlineData("Alignment", "JCB_TRN_M_PR_Xl_1A1_001")]
     [InlineData("Surface", "JCB_TRN_SU_PR_STR-TOP_1A1_001")]
     [InlineData("PipeNetwork", "JCB_DRA_N_PR_SW_1A1_001")] // approved models use it
-    public void Right_names_pass(string kind, string name) => Assert.Equal(ResultStatus.Pass, Check(Model("P2426-1A1-EHW-DD-08001", (kind, name, null))).Status);
+    public void Right_names_pass(string kind, string name) => Assert.Equal(ResultStatus.Pass, Check(Model("P2426-1A1-ECH-DD-08001", (kind, name, null))).Status);
 
     [Fact]
-    public void Combination_R2_does_not_have_is_for_the_team()
+    public void Combination_the_convention_does_not_have_is_for_the_team()
     {
-        var r = Check(Model("P2426-1A1-EHW-DD-08001", ("PipeNetwork", "JCB_TRN_N_PR_SW_1A1_001", null)));
+        var r = Check(Model("P2426-1A1-ECH-DD-08001", ("PipeNetwork", "JCB_TRN_N_PR_SW_1A1_001", null)));
         Assert.Equal(ResultStatus.Review, r.Status);
         Assert.True(r.Findings[0].ForReview);
     }
@@ -103,7 +107,7 @@ public class CivilNameTests
     public void Profiles_with_their_alignment_name_added_are_for_the_team_and_never_get_one_name_twice()
     {
         const string al = "JCB_TRN_M_PR_R_1B1_203";
-        var r = Check(Model("P2426-1B1-EHW-DD-08001", ("Alignment", al, null), ("Profile", "JCB_TRN_V_PR-" + al, al), ("Profile", "JCB_TRN_V_PR-" + al + " (2)", al), ("ProfileView", "JCB_TRN_PV_PR-" + al, al)));
+        var r = Check(Model("P2426-1B1-ECH-DD-08001", ("Alignment", al, null), ("Profile", "JCB_TRN_V_PR-" + al, al), ("Profile", "JCB_TRN_V_PR-" + al + " (2)", al), ("ProfileView", "JCB_TRN_PV_PR-" + al, al)));
         Assert.Equal(ResultStatus.Review, r.Status);
         Assert.Equal(["JCB_TRN_V_PR_R_1B1_203", "JCB_TRN_V_PR_R_1B1_204", "JCB_TRN_PV_PR_R_1B1_203"], r.Findings.Select(f => f.Suggested));
     }
@@ -124,8 +128,82 @@ public class CivilNameTests
         {
             var r = Check(Model(file, kinds.SelectMany(k => odd.Select(o => (k, o, (string?)null))).ToArray()));
             Assert.Equal(kinds.Length * odd.Length, r.Findings.Count);
-            Assert.All(r.Findings, f => Assert.Matches(@"^JCB_(TRN|UTI|DRA)_[A-Z-]+_(EX|PR)_[A-Za-z-]+_1[AB]\d_\d{3}$", f.Suggested));
-            Assert.Equal(r.Findings.Count, r.Findings.Select(f => f.Suggested).Distinct().Count());
+            // Complete, or no name at all with the reason for the team: never a guess, never a gap in the name.
+            Assert.All(r.Findings, f => { if (f.Suggested is null) Assert.NotEmpty(f.Confirm!); else Assert.Matches(@"^JCB_(TRN|UTI|DRA)_[A-Z-]+_(EX|PR)_[A-Za-z-]+_1[AB]\d_\d{3}$", f.Suggested); });
+            var full = r.Findings.Where(f => f.Suggested is not null).Select(f => f.Suggested).ToList();
+            Assert.Equal(full.Count, full.Distinct().Count());
         }
+    }
+
+    // ---------------- which discipline (the fault of 9.8: TRN / R in a drainage model) ----------------
+
+    private static Finding One(string file, string name, string kind = "Profile", DocumentRegister? register = null, params (string Kind, string Name, string? Alignment)[] others)
+    {
+        var m = Model(file, [(kind, name, others.FirstOrDefault(o => o.Kind == "Alignment").Name), .. others]);
+        return Check(m, register).Findings.Single(f => f.ElementName == name);
+    }
+
+    [Theory]
+    [InlineData("P2426-1A1-EBH-DD-55001")]
+    [InlineData("Drawing1_1A1")]           // the file name says nothing: the name itself does
+    [InlineData("P2426-1A1-ECH-DD-08001")] // also in a road model
+    public void The_discipline_in_the_name_stays_without_any_network(string file)
+    {
+        Assert.Equal("JCB_DRA_V_PR_SW_1A1_001", One(file, "JCB-DRA-F-PR-FL-1A1-001").Suggested);
+        Assert.Equal("JCB_DRA_M_PR_SW_1A1_001", One(file, "JCB_DRA_AL_PR_1A1_001", "Alignment").Suggested);
+        Assert.Equal("JCB_DRA_PV_PR_SW_1A1_001", One(file, "JCB_DRA_PV_PR_FL_1A1_001", "ProfileView").Suggested);
+        Assert.Equal("JCB_DRA_N_PR_SW_1A1_001", One(file, "JCB_DRA_N_PR_1A1_001", "PipeNetwork").Suggested);
+        var corridor = One(file, "JCB_DRA_C_PR_FL_1A1_001", "Corridor");
+        Assert.Null(corridor.Suggested);
+        Assert.Contains("JCB_DRA_C_PR_CH_1A1_001, JCB_DRA_C_PR_TR_1A1_001, JCB_DRA_C_PR_DU_1A1_001", corridor.Confirm);
+    }
+
+    [Fact]
+    public void A_road_named_alignment_does_not_change_a_drainage_profile_and_both_clues_are_shown()
+    {
+        var f = One("P2426-1A1-EBH-DD-55001", "JCB-DRA-F-PR-FL-1A1-001", others: [("Alignment", "JCB_TRN_M_PR_R_1A1_001", null)]);
+        Assert.Equal("JCB_DRA_V_PR_SW_1A1_001", f.Suggested);
+        Assert.Contains("JCB_TRN_M_PR_R_1A1_001 says TRN", f.Confirm);
+    }
+
+    [Fact]
+    public void The_discipline_comes_from_the_MIDP_before_the_file_name()
+    {
+        static DocumentRegister Midp(string name) => DocumentRegister.FromCsv($"Number,Discipline Name\nP2426-1A1-ECH-DD-08001,{name}\n", "midp.csv");
+        var f = One("P2426-1A1-ECH-DD-08001", "Alignment - (1)", "Alignment", Midp("Hydrology and Drainage Design"));
+        Assert.Equal("JCB_DRA_M_PR_SW_1A1_001", f.Suggested);
+        Assert.Contains("the MIDP (Discipline Name 'Hydrology and Drainage Design')", string.Join(" ", f.Explanation!));
+        Assert.Contains("says TRN", f.Confirm);
+        Assert.Equal("JCB_TRN_M_PR_R_1A1_001", One("P2426-1A1-ECH-DD-08001", "Alignment - (1)", "Alignment", Midp("Highways / Road")).Suggested);
+        // Not in the MIDP, or a discipline that names no pipes or roads: the file name.
+        Assert.Equal("JCB_TRN_M_PR_R_1A1_001", One("P2426-1A1-ECH-DD-08002", "Alignment - (1)", "Alignment", Midp("Utilities")).Suggested);
+        Assert.Equal("JCB_TRN_M_PR_R_1A1_001", One("P2426-1A1-ECH-DD-08001", "Alignment - (1)", "Alignment", Midp("Access Control")).Suggested);
+    }
+
+    [Theory]
+    [InlineData("P2426-1A2-EUT-DD-47001", "JCB_UTI_N_PR_1A2_001", "PipeNetwork", "JCB_UTI_N_PR_GS_1A2_001")]
+    [InlineData("P2426-1A1-EUT-DD-41001", "JCB_UTI_V_PR_FL_1A1_001", "Profile", "JCB_UTI_V_PR_PW_1A1_001")]
+    [InlineData("P2426-1A1-EUT-DD-41001", "Alignment - (1)", "Alignment", "JCB_UTI_M_PR_PW_1A1_001")]
+    [InlineData("P2426-1A1-EUT-DD-48001", "Network - (1)", "PipeNetwork", null)]  // combined services: nothing says which
+    [InlineData("Drawing1", "Alignment - (1)", "Alignment", null)]
+    [InlineData("Drawing1", "Surface1", "Surface", null)]
+    [InlineData("P2426-1A1-EBH-DD-55001", "RAMP 2", "Alignment", null)]           // the model says drainage, the name says ramp
+    [InlineData("P2426-1A1-EUT-DD-41001", "Existing ground", "Surface", null)]    // the convention has no UTI surface
+    public void Utility_models_and_models_that_say_nothing(string file, string name, string kind, string? full)
+    {
+        var f = One(file, name, kind);
+        Assert.Equal(full, f.Suggested);
+        if (full is null) Assert.NotEmpty(f.Confirm!);
+    }
+
+    [Fact]
+    public void One_storm_network_does_not_make_a_road_model_drainage() =>
+        Assert.Equal("JCB_TRN_M_PR_R_1A1_001", One("P2426-1A1-ECH-DD-08001", "Alignment - (1)", "Alignment", others: [("PipeNetwork", "JCB_UTI_N_PR_SW_1A1_001", null)]).Suggested);
+
+    [Fact]
+    public void The_convention_is_never_called_by_its_revision_alone()
+    {
+        foreach (var f in Directory.GetFiles(Folder, "*.json"))
+            Assert.DoesNotMatch(@"(?<![A-Za-z0-9_])R2(?![A-Za-z0-9])", File.ReadAllText(f));
     }
 }

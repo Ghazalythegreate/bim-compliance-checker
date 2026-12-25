@@ -31,6 +31,8 @@ public sealed class Finding
     public string? Found { get; set; }
     /// <summary>Suggested corrected value (a name, a layer, a value), when one can be built.</summary>
     public string? Suggested { get; set; }
+    /// <summary>The suggestion as it is shown: when nothing says the one right value, the team picks from what <see cref="Confirm"/> lists.</summary>
+    public string SuggestedShown => Suggested ?? (!ForReview && !string.IsNullOrEmpty(Confirm) ? "The team picks, see Team to confirm" : "");
     /// <summary>Fix type from the rule (rename, set_property, move_to_layer, remove, highlight, instruction).</summary>
     public string? FixType { get; set; }
     /// <summary>Property the fix writes (for rename: "Name"; for set_property: the parameter).</summary>
@@ -47,6 +49,8 @@ public sealed class Finding
     public string? ShouldBe { get; set; }
     /// <summary>What to do about this one finding, with its real values.</summary>
     public string? Action { get; set; }
+    /// <summary>The wrong value in words, for the summary: "the Pr title is ... and should be ...".</summary>
+    public string? InWords { get; set; }
     /// <summary>Not a failure: listed for the team to accept or reject.</summary>
     public bool ForReview { get; set; }
     /// <summary>What the team has to confirm about the suggested fix (a reading or proposal of ours); null: nothing.</summary>
@@ -74,6 +78,8 @@ public sealed class RuleResult
     /// <summary>What the rule expects, in words (from the rule describer).</summary>
     public string? Expected { get; set; }
     public string? FixInstruction { get; set; }
+    /// <summary>The full name of the document the names were compared with.</summary>
+    public string? Document { get; set; }
     public List<Finding> Findings { get; } = [];
     /// <summary>Total failing items, when more were found than are listed.</summary>
     public int FailCount { get; set; }

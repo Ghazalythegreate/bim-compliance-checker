@@ -590,7 +590,7 @@ namespace BimChecker.AddinUi
             _findings.Columns["Found"].Visible = !_findings.Columns["Level"].Visible;
             foreach (var f in res.Findings)
             {
-                int i = _findings.Rows.Add(f.ElementName ?? "(model)", f.Category ?? "", f.Problem, f.Found ?? "", f.Suggested ?? "", f.Confirm ?? "",
+                int i = _findings.Rows.Add(f.ElementName ?? "(model)", f.Category ?? "", f.Problem, f.Found ?? "", f.SuggestedShown, f.Confirm ?? "",
                     FindingLevels.NameOf(f.Level), f.Justification ?? "", f.ElementId ?? "");
                 _findings.Rows[i].Tag = f;
                 if (f.Level != FindingLevels.Minor) _findings.Rows[i].Cells["Justification"].ReadOnly = true;

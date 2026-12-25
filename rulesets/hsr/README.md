@@ -37,7 +37,7 @@ General patterns (register checks, revision table) live in the shared engine (`f
 - **Layers (1.7.5)** are checked against the HSR Layer Naming Tool Guide v2 list. Each flagged layer says what to do:
   purge it (nothing uses it), move its objects to a named approved layer (chosen by what is on the layer and the
   Layer Database description, same discipline and major group), or move/log it when no layer clearly fits.
-- **Civil 3D object names** use "_" as in the C3D Object Naming Convention R2. Profiles and profile views named with
+- **Civil 3D object names** use "_" as in JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2. Profiles and profile views named with
   their alignment (Civil 3D default) are listed for the team to accept or reject.
 - **Explanation box:** clicking a finding shows why it is flagged, what is expected and why the fix was chosen.
 - Open, with defaults: logos are checked by eye; SPLASH-13 (C3D version) waits until Ghazaly says where the version is
@@ -116,10 +116,20 @@ No Uniclass and no 3D checks. Agreed with Ghazaly 2026-12-22:
   DD/MM/YYYY count as not filled in, no plain text instead of an attribute, and only layers of elements on the drawing.
 - One comment per drawing to copy into ACC, written by code (no AI) and edited by the reviewer.
 
+## Test version 9.9: names that fit the model, clearer Uniclass (agreed with Ghazaly 2026-12-26)
+
+- **Discipline first** (`naming.civil3d.modelDiscipline`): a valid discipline in the name, the alignment of a profile, the MIDP
+  "Discipline Name" (or the discipline code in the file name), the networks of the model. Then the function, only from the codes
+  of that discipline. The old default "TRN R" is gone.
+- **No guess**: with no clue there is no suggested name; "Team to confirm" lists the complete names or the codes to pick from.
+  Clues that do not agree are both shown.
+- **Uniclass**: a filled value shows only the wrong field, now and should be. A title with a spelling difference is minor.
+- SW for drainage alignments and profiles is approved by Ghazaly; the convention itself has no row for them.
+
 ## Test version 9.8: complete names, ACC summary, safer in Civil 3D (agreed with Ghazaly 2026-12-23)
 
 - **Names**: a suggested name is always complete. The type comes from the kind of object, the service from the name or the
-  model's own networks, the number from the name or the alignment. All codes are in the naming convention R2; what R2 does
+  model's own networks, the number from the name or the alignment. All codes are in JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2; what it does
   not say (SW for drainage alignments, IL/OGL/PGL profiles, EL-DIST for kV names) carries "Team to confirm".
 - **Stage**: what is not required at the model's design stage is not listed. The stage is the MIDP column
   "Current Design Stage", otherwise the splash screen. IFC, clash code and COBie rules use it (`stages` / `notAtStages`).
