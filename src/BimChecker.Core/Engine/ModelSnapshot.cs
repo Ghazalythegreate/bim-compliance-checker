@@ -41,6 +41,15 @@ public sealed class ModelSnapshot
     /// <summary>Elements and named objects: families, family instances, views, sheets, worksets, layers, pipes, surfaces...</summary>
     public List<SnapshotElement> Elements { get; set; } = [];
 
+    /// <summary>
+    /// The objects of model space (handle, class, layer, shown or not, box), for comparing the NWC and IFC exports
+    /// with the model. Null when the add-in did not list them.
+    /// </summary>
+    public List<Exports.ModelObject>? Objects { get; set; }
+
+    /// <summary>When the model file was last saved (the drawing's own date, local time of whoever saved it).</summary>
+    public DateTime? SavedAt { get; set; }
+
     /// <summary>Things the add-in could not read, with the reason (shown in the report).</summary>
     public List<string> ReadNotes { get; set; } = [];
 
