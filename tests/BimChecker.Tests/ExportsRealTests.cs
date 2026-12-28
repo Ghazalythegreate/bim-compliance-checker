@@ -55,6 +55,25 @@ public class ExportsRealTests(ITestOutputHelper output)
         Assert.Empty(r.Findings);
     }
 
+    /// <summary>Writes the plan page of the 55001 set into the folder named by BIMCHECK_OUT, to look at.</summary>
+    [Fact]
+    public void Hsr_55001_plan_page_is_written()
+    {
+        if (Folder("hsr55001") is not { } folder) return;
+        var (objects, saved) = Model(folder);
+        var ifc = IfcExportReader.Read(Directory.GetFiles(folder, "*.ifc")[0]);
+        var nwc = NwcExportReader.Read(Directory.GetFiles(folder, "*.nwc")[0]);
+        var r = ExportMatch.Compare(objects, saved, ifc, nwc, new ExportOptions { IfcSchema = "IFC4x3", IfcSchemaSource = "document P2426-AUH-GAM-PL-00004, revision AB" });
+        var html = ExportPicture.Html("P2426-1A1-EBH-DD-55001", objects, r, ifc);
+        Assert.Contains("<svg", html);
+        if (Environment.GetEnvironmentVariable("BIMCHECK_OUT") is { Length: > 0 } o)
+        {
+            Directory.CreateDirectory(o);
+            File.WriteAllText(Path.Combine(o, "P2426-1A1-EBH-DD-55001 - exports.html"), html);
+            File.WriteAllLines(Path.Combine(o, "lines.txt"), r.Lines().Concat(r.Notes.Select(n => "note: " + n)));
+        }
+    }
+
     [Fact]
     public void Hsr_55001_differences_are_found()
     {

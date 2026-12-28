@@ -95,6 +95,37 @@ Check a folder (from test version 10.0)
   in Civil 3D.
   The runs are kept in Documents\BIM Checker\Reviews.
 
+Check exports: the NWC and IFC against the model (from test version 10.1)
+  Part of "Check a folder", Civil 3D models only. Put each model's NWC and
+  IFC in the same folder (or a subfolder), with the same file name as the
+  model: P2426-1A1-EBH-DD-55001.dwg, .nwc and .ifc. Nothing else is needed.
+  For each model the list then has lines under "Exports":
+    - objects of the model that are missing from the NWC or the IFC;
+    - objects in an export that are not in the model;
+    - 2D objects, surfaces, and things that are not part of the 3D model
+      (road assemblies, labels) found in an export;
+    - IFC only: objects that are not in the same place or of the same size
+      as in the model (tolerance 5 cm);
+    - an IFC made before the model was last saved, and an IFC that is not the
+      version the project asks for.
+  Only real objects are compared: pipes, structures, pressure parts, solids,
+  corridors, 3D blocks. Alignments, profiles, labels and views are left out.
+  Objects are matched by their Civil 3D id (handle), which both exports keep.
+  "Open exports plan" shows a plan of the model with every finding marked and
+  numbered. Every finding is also in the Excel, sheet "Exports".
+  Known limits:
+    - The NWC is read for which objects it holds. Their position and size in
+      the NWC are not compared. No Navisworks is needed.
+    - An NWC or IFC that cannot be understood is "not compared", with the
+      reason under the list. Nothing is guessed.
+    - An IFC without Civil 3D ids is matched by position and size, and says so.
+    - A model with no NWC and no IFC in the folder gets no "Exports" lines.
+    - Revit models are not compared yet.
+
+What changed in test version 10.1
+  - "Check exports" (see above), inside "Check a folder".
+  - Everything else is as in 10.0.
+
 What changed in test version 10.0
   - "Check a folder" (see above), in Civil 3D and in Revit.
   - Everything else is as in 9.9.

@@ -230,6 +230,7 @@ namespace BimChecker.AddinUi
         private readonly Button _all = new Button { Text = "Tick all findings", Width = 140, Height = 32 };
         private readonly Button _none = new Button { Text = "Untick all", Width = 100, Height = 32 };
         private readonly Button _excel = new Button { Text = "Open Excel", Width = 110, Height = 32 };
+        private readonly Button _picture = new Button { Text = "Open exports plan", Width = 150, Height = 32, Enabled = false };
         private readonly Button _save = new Button { Text = "Save all comments...", Width = 160, Height = 32 };
         private readonly Button _close = new Button { Text = "Close", Width = 90, Height = 32, DialogResult = DialogResult.Cancel };
         private bool _filling;
@@ -264,7 +265,7 @@ namespace BimChecker.AddinUi
             _lines.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
 
             var ticks = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, Padding = new Padding(0, 6, 0, 0) };
-            ticks.Controls.AddRange(new Control[] { _all, _none, _excel });
+            ticks.Controls.AddRange(new Control[] { _all, _none, _excel, _picture });
             var commentButtons = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, Padding = new Padding(0, 6, 0, 0) };
             commentButtons.Controls.AddRange(new Control[] { _copy, _next, _copied });
 
@@ -302,6 +303,7 @@ namespace BimChecker.AddinUi
             _copy.Click += (s, e) => Copy();
             _next.Click += (s, e) => Next();
             _excel.Click += (s, e) => OpenExcel();
+            _picture.Click += (s, e) => OpenPicture();
             _save.Click += (s, e) => SaveAll();
             Shown += (s, e) => ShowFile();
             FormClosing += (s, e) => { _lines.EndEdit(); Keep(); };
@@ -368,6 +370,7 @@ namespace BimChecker.AddinUi
                 _notes.Visible = notes.Count > 0;
                 _all.Enabled = _none.Enabled = e is not null;
                 _excel.Enabled = e?.Excel is not null;
+                _picture.Enabled = e?.Picture is not null;
             }
             finally { _filling = false; }
             ShowComment();
@@ -431,6 +434,15 @@ namespace BimChecker.AddinUi
             var path = Path.Combine(_run.Folder, name);
             try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); }
             catch (Exception ex) { MessageBox.Show(this, "The Excel could not be opened: " + ex.Message + "\n\n" + path, "Check a folder", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        }
+
+        /// <summary>The page with the plan of the NWC and IFC findings of this model, in the browser.</summary>
+        private void OpenPicture()
+        {
+            if (Current?.Picture is not { } name) return;
+            var path = Path.Combine(_run.Folder, name);
+            try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); }
+            catch (Exception ex) { MessageBox.Show(this, "The page could not be opened: " + ex.Message + "\n\n" + path, "Check a folder", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         }
 
         private void SaveAll()

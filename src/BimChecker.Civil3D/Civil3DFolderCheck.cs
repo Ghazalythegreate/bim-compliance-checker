@@ -35,6 +35,7 @@ namespace BimChecker.Civil3D
                             run.CheckAll(checks,
                                 (path, tell) => Civil3DFolderCollect.With(path, "check a folder", stuck, (host, open) =>
                                 {
+                                    host.ListObjects = true;
                                     var m = host.ReadModel(parameters, tolerances, tell);
                                     if (open) m.ReadNotes.Add("This model was already open in Civil 3D: it was checked as it is on screen, with any unsaved changes.");
                                     return m;

@@ -64,6 +64,9 @@ namespace BimChecker.Civil3D
         /// <summary>The pipe geometry checks are only read for the graphical check: they are the longest part.</summary>
         public bool GeometryNeeded { get; set; } = true;
 
+        /// <summary>True: the read also lists the objects of model space, for comparing the NWC and IFC exports (the folder check).</summary>
+        public bool ListObjects { get; set; }
+
         private bool _keepRead;
         private ModelSnapshot? _kept;
         /// <summary>True while several checks run one after the other: the drawing is read once and shared.</summary>
@@ -127,6 +130,7 @@ namespace BimChecker.Civil3D
             Step(m, "pressure networks", () => ReadPressureNetworks(ctx, civil), progress);
             Step(m, "model space linework and blocks", () => ReadModelSpace(ctx), progress);
             if (GeometryNeeded && !_collecting) Step(m, "pipe network geometry", () => Civil3DGeometry.Check(ctx), progress);
+            if (ListObjects) Step(m, "objects for the export check", () => Civil3DExportObjects.Read(Db, tr, m, 0.001 / ctx.UnitsPerMm), progress);
             Step(m, "property sets", () => ReadPropertySets(ctx), progress);
             // After the property sets: a part's system is also judged by its Uniclass code.
             if (GeometryNeeded && !_collecting) Step(m, "false geometry", () => CheckFalseGeometry(ctx), progress);
