@@ -15,7 +15,7 @@ public sealed class ExportOptions
 /// <summary>One difference between the model and an export.</summary>
 public sealed class ExportFinding
 {
-    public const string Missing = "missing", Extra = "extra", NotModel = "not-model", Flat = "2d", Surface = "surface", Moved = "moved",
+    public const string Missing = "missing", Extra = "extra", Surface = "surface", Moved = "moved",
         Shifted = "shifted", Older = "older", Version = "version", NoFile = "no-file", Unread = "unread";
 
     /// <summary>"IFC" or "NWC".</summary>
@@ -46,31 +46,36 @@ public sealed class ExportReport
     public Dictionary<string, int> Placed { get; set; } = [];
     public List<string> Compared { get; set; } = [];
 
-    /// <summary>The findings as lines for a summary: one per export and kind, with a count and up to three examples.</summary>
+    /// <summary>
+    /// The findings as plain lines for a summary: one per kind of difference and per place it was seen ("the NWC and the
+    /// IFC", "the IFC"), with a count and up to three examples. An object that both exports get wrong is said once.
+    /// </summary>
     public List<string> Lines()
     {
         var lines = new List<string>();
-        foreach (var g in Findings.GroupBy(f => (f.Export, f.Kind)))
+        foreach (var kind in new[] { ExportFinding.Missing, ExportFinding.Extra, ExportFinding.Moved, ExportFinding.Surface })
         {
-            var list = g.ToList();
-            if (list.Count == 1 || g.Key.Kind is ExportFinding.Older or ExportFinding.Version or ExportFinding.NoFile or ExportFinding.Shifted or ExportFinding.Unread)
+            // One entry per object, with the exports that show it; the IFC's wording first, because it has the position.
+            var objects = Findings.Where(f => f.Kind == kind).GroupBy(f => f.Handle ?? f.What, StringComparer.OrdinalIgnoreCase)
+                .Select(g => (Exports: g.Select(f => f.Export).Distinct().OrderBy(x => x == ExportFile.Nwc ? 0 : 1).ToList(), Parts: g.OrderBy(f => f.At is null ? 1 : 0).ToList())).ToList();
+            foreach (var where in objects.GroupBy(o => string.Join("+", o.Exports)).OrderByDescending(g => g.First().Exports.Count))
             {
-                lines.AddRange(list.Select(f => f.Text));
-                continue;
+                var list = where.ToList();
+                int n = list.Count;
+                string files = "the " + string.Join(" and the ", list[0].Exports);
+                string examples = string.Join("; ", list.Take(3).Select(o => o.Parts[0].What)) + (n > 3 ? $"; and {n - 3} more" : "");
+                string objs = n == 1 ? "1 object" : n + " objects";
+                lines.Add(kind switch
+                {
+                    ExportFinding.Missing => $"Missing from {files}: {objs} of the model {(n == 1 ? "is" : "are")} not in {(list[0].Exports.Count > 1 ? "these exports" : "this export")}: {examples}.{HiddenNote(list.Select(o => o.Parts[0]).ToList())}",
+                    ExportFinding.Extra => $"Extra in {files}: {objs} {(n == 1 ? "is" : "are")} in {(list[0].Exports.Count > 1 ? "these exports" : "this export")} but not in the model: {examples}.",
+                    ExportFinding.Moved => $"Different in {files}: {objs} {(n == 1 ? "is" : "are")} not in the same place, or not the same size, as in the model: {examples}.",
+                    _ => $"Surface in {files}: {(n == 1 ? "1 surface" : n + " surfaces")}: {examples}. A network model is submitted without surfaces: remove {(n == 1 ? "it" : "them")} and export again.",
+                });
             }
-            int n = list.Count;
-            string examples = string.Join("; ", list.Take(3).Select(f => f.What)) + (n > 3 ? $"; and {n - 3} more" : "");
-            lines.Add(g.Key.Kind switch
-            {
-                ExportFinding.Missing => $"{g.Key.Export}: {n} objects of the model are not in the export: {examples}.{HiddenNote(list)}",
-                ExportFinding.Extra => $"{g.Key.Export}: {n} objects in the export are not in the model: {examples}.",
-                ExportFinding.NotModel => $"{g.Key.Export}: {n} objects in the export are not part of the 3D model and should not be exported: {examples}.",
-                ExportFinding.Flat => $"{g.Key.Export}: {n} 2D objects are in the export: {examples}.",
-                ExportFinding.Surface => $"{g.Key.Export}: {n} surfaces are in the export: {examples}. A network model is submitted without surfaces.",
-                ExportFinding.Moved => $"{g.Key.Export}: {n} objects are not in the same place or not the same size as in the model: {examples}.",
-                _ => string.Join(" ", list.Select(f => f.Text)),
-            });
         }
+        foreach (var kind in new[] { ExportFinding.Shifted, ExportFinding.NoFile, ExportFinding.Version, ExportFinding.Older, ExportFinding.Unread })
+            lines.AddRange(Findings.Where(f => f.Kind == kind).Select(f => f.Text));
         return lines;
     }
 
@@ -99,16 +104,30 @@ public static class ExportMatch
         var report = new ExportReport();
         var byHandle = new Dictionary<string, ModelObject>(StringComparer.OrdinalIgnoreCase);
         foreach (var o in objects) byHandle[o.Handle] = o;
-        bool network = objects.Any(ModelObjects.IsNetworkPart);
-        var expected = objects.Where(o => ModelObjects.KindOf(o) == ModelObjectKind.Physical).ToList();
+        bool road = objects.Any(ModelObjects.IsCorridor);
+        // A network model: network parts and no corridor. Only there a surface in an export is a finding.
+        bool network = !road && objects.Any(ModelObjects.IsNetworkPart);
+        bool parts = objects.Any(ModelObjects.IsNetworkPart);
+        // 3D against 3D only. A corridor is left out: its exports are solids made from it, which are not compared yet.
+        var expected = objects.Where(o => ModelObjects.KindOf(o) == ModelObjectKind.Physical && !ModelObjects.IsCorridor(o)).ToList();
         report.ModelObjects = expected.Count;
+        // The NWC names the kind of each object ("pipe", "structure"); the IFC of the same object often does not.
+        var words = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (nwc is { Error: null })
+            foreach (var e in nwc.Objects) if (e.Handle is not null && e.Type is { Length: > 0 } t && !t.StartsWith("IFC", StringComparison.OrdinalIgnoreCase)) words[e.Handle] = ModelObjects.Word(t);
 
         if (ifc is null && nwc is null) { report.Notes.Add("No NWC or IFC with this file name was found in the folder, so the exports were not compared."); return report; }
+        if (road && !parts)
+        {
+            report.Notes.Add("This is a road model (it holds a corridor). The exports of road models are not compared yet, so nothing is said about its NWC and IFC.");
+            return report;
+        }
+        if (road) report.Notes.Add("This model also holds a corridor. The corridor and the solids exported from it are not compared yet; only the other 3D objects were.");
         foreach (var (file, kind) in new[] { (ifc, ExportFile.Ifc), (nwc, ExportFile.Nwc) })
         {
             if (file is null)
             {
-                report.Findings.Add(new ExportFinding { Export = kind, Kind = ExportFinding.NoFile, What = "no file", Text = $"{kind}: no {kind} export with this file name was found in the folder." });
+                report.Findings.Add(new ExportFinding { Export = kind, Kind = ExportFinding.NoFile, What = "no file", Text = $"No {kind} with this file name was found in the folder, so only the {(kind == ExportFile.Ifc ? ExportFile.Nwc : ExportFile.Ifc)} was compared." });
                 continue;
             }
             if (file.Error is not null)
@@ -119,7 +138,7 @@ public static class ExportMatch
             report.Compared.Add(kind);
             foreach (var n in file.Notes) report.Notes.Add($"{kind}: {n}");
             FileLevel(report, file, kind, modelSaved, options);
-            if (file.HasHandles) ByHandle(report, file, kind, expected, byHandle, network, options);
+            if (file.HasHandles) ByHandle(report, file, kind, expected, byHandle, network, options, words);
             else ByPosition(report, file, kind, expected, network, options);
         }
         return report;
@@ -131,13 +150,13 @@ public static class ExportMatch
             report.Findings.Add(new ExportFinding
             {
                 Export = kind, Kind = ExportFinding.Version, What = have,
-                Text = $"IFC: the file is {Pretty(have)}, and the project asks for {Pretty(want)}{(options.IfcSchemaSource is { Length: > 0 } s ? " (" + s + ")" : "")}. Export it again as {Pretty(want)}.",
+                Text = $"The IFC is version {Pretty(have).Substring(4)}. The project asks for {Pretty(want)}{(options.IfcSchemaSource is { Length: > 0 } s ? " (" + s + ")" : "")}. Export it again as {Pretty(want)}.",
             });
         if (modelSaved is { } saved && file.MadeAt is { } made && made < saved.AddMinutes(-5))
             report.Findings.Add(new ExportFinding
             {
                 Export = kind, Kind = ExportFinding.Older, What = "older than the model",
-                Text = $"{kind}: the export was made on {made:d MMM yyyy HH:mm}, before the model was last saved ({saved:d MMM yyyy HH:mm}). Differences listed here may be changes made after the export: export again from the final model.",
+                Text = $"The {kind} was exported on {made:d MMM yyyy HH:mm}, before the model was last saved ({saved:d MMM yyyy HH:mm}). The differences may be changes made in the model after the export. Export again from the final model.",
             });
     }
 
@@ -162,7 +181,7 @@ public static class ExportMatch
 
     // ---------------- by handle ----------------
 
-    private static void ByHandle(ExportReport report, ExportFile file, string kind, List<ModelObject> expected, Dictionary<string, ModelObject> byHandle, bool network, ExportOptions options)
+    private static void ByHandle(ExportReport report, ExportFile file, string kind, List<ModelObject> expected, Dictionary<string, ModelObject> byHandle, bool network, ExportOptions options, Dictionary<string, string> words)
     {
         var inExport = new Dictionary<string, ExportObject>(StringComparer.OrdinalIgnoreCase);
         foreach (var e in file.Objects) if (e.Handle is not null) inExport[e.Handle] = e;
@@ -190,7 +209,7 @@ public static class ExportMatch
             report.Findings.Add(new ExportFinding
             {
                 Export = kind, Kind = ExportFinding.Shifted, What = "whole export shifted",
-                Text = $"{kind}: the whole export sits {Vector(common)} away from the model ({moved.Count} of {placed} objects compared). Check the coordinates and units of the export.",
+                Text = $"The whole {kind} sits {Vector(common)} away from the model ({moved.Count} of {placed} objects compared). Check the coordinates and units of the export.",
             });
         else
             foreach (var (m, e, _, by) in moved)
@@ -198,7 +217,7 @@ public static class ExportMatch
                 {
                     Export = kind, Kind = ExportFinding.Moved, Handle = m.Handle, Layer = m.Layer, At = Centre(m.Min!, m.Max!),
                     What = $"{ModelObjects.Describe(m)}, different by {Metres(by)}",
-                    Text = $"{kind}: {ModelObjects.Describe(m)} is not in the same place or not the same size as in the model: its exported shape differs by {Metres(by)}.",
+                    Text = $"{Cap(ModelObjects.Describe(m))} is not in the same place, or not the same size, in the {kind} as in the model. The difference is {Metres(by)}.",
                     ModelBox = BoxText(m.Min!, m.Max!), ExportBox = BoxText(e.Min!, e.Max!),
                 });
 
@@ -207,9 +226,8 @@ public static class ExportMatch
             if (e.Handle is null) continue;
             if (!byHandle.TryGetValue(e.Handle, out var m))
             {
-                var extra = ExtraOf(kind, e, null);
-                if (e.Flat) { extra.Kind = ExportFinding.Flat; extra.Text = $"{kind}: {extra.What} is a 2D object in the export, and it is not in the model. Hide or remove 2D work before exporting."; }
-                report.Findings.Add(extra);
+                // 3D against 3D only: nothing is said about a 2D object in an export.
+                if (!e.Flat) report.Findings.Add(ExtraOf(kind, e, null, words));
                 continue;
             }
             Unwanted(report, kind, e, m, network);
@@ -221,41 +239,40 @@ public static class ExportMatch
         var k = ModelObjects.KindOf(m);
         var at = e.Min is not null && e.Max is not null ? Centre(e.Min, e.Max) : m.Min is not null && m.Max is not null ? Centre(m.Min, m.Max) : null;
         var what = ModelObjects.Describe(m);
+        // Only a surface in a network model is said. 2D objects and design aids (assemblies, labels) in an export are not compared.
         if (k == ModelObjectKind.Surface && network)
-            report.Findings.Add(new ExportFinding { Export = kind, Kind = ExportFinding.Surface, Handle = m.Handle, Layer = m.Layer, At = at, What = what, Text = $"{kind}: {what} is in the export. A network model is submitted without surfaces: remove it and export again." });
-        else if (k == ModelObjectKind.Flat)
-            report.Findings.Add(new ExportFinding { Export = kind, Kind = ExportFinding.Flat, Handle = m.Handle, Layer = m.Layer, At = at, What = what, Text = $"{kind}: {what} is a 2D object and is in the export. Hide or remove 2D work before exporting." });
-        else if (k == ModelObjectKind.NotModel)
-            report.Findings.Add(new ExportFinding { Export = kind, Kind = ExportFinding.NotModel, Handle = m.Handle, Layer = m.Layer, At = at, What = what, Text = $"{kind}: {what} is in the export, but it is not part of the 3D model. Hide it before exporting." });
+            report.Findings.Add(new ExportFinding { Export = kind, Kind = ExportFinding.Surface, Handle = m.Handle, Layer = m.Layer, At = at, What = what, Text = $"{Cap(what)} is in the {kind}. A network model is submitted without surfaces: remove it and export again." });
     }
 
     private static ExportFinding MissingOf(string kind, ModelObject m) => new()
     {
         Export = kind, Kind = ExportFinding.Missing, Handle = m.Handle, Layer = m.Layer, At = m.Min is not null && m.Max is not null ? Centre(m.Min, m.Max) : null,
         What = ModelObjects.Describe(m), ModelBox = m.Min is not null && m.Max is not null ? BoxText(m.Min, m.Max) : null,
-        Text = $"{kind}: {ModelObjects.Describe(m)} is in the model but not in the export." + (m.Hidden ? $" It is not shown in the model ({m.HiddenWhy ?? "hidden"}), and the export takes only what is shown." : ""),
+        Text = $"{Cap(ModelObjects.Describe(m))} is in the model but missing from the {kind}." + (m.Hidden ? $" It is not shown in the model ({m.HiddenWhy ?? "hidden"}), and the export takes only what is shown." : ""),
     };
 
-    private static ExportFinding ExtraOf(string kind, ExportObject e, string? matchedHow)
+    private static string Cap(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
+
+    private static ExportFinding ExtraOf(string kind, ExportObject e, string? matchedHow, Dictionary<string, string>? words = null)
     {
-        var what = Describe(e);
+        var what = Describe(e, e.Handle is not null && words is not null && words.TryGetValue(e.Handle, out var w) ? w : null);
         return new ExportFinding
         {
             Export = kind, Kind = ExportFinding.Extra, Handle = e.Handle, Layer = e.Layer, At = e.Min is not null && e.Max is not null ? Centre(e.Min, e.Max) : null,
             What = what, ExportBox = e.Min is not null && e.Max is not null ? BoxText(e.Min, e.Max) : null,
-            Text = $"{kind}: {what} is in the export but not in the model{matchedHow}.",
+            Text = $"{Cap(what)} is in the {kind} but not in the model{matchedHow}.",
         };
     }
 
     /// <summary>"pipe (id 53015BF)", "object on layer C-STRM-PIPE, 4.4 x 8.6 x 1.4 m at E 246259.93, N 2715049.99 (id 53015BF)".</summary>
-    public static string Describe(ExportObject e)
+    public static string Describe(ExportObject e, string? knownAs = null)
     {
-        string word = e.Type is { } t && !t.StartsWith("IFC", StringComparison.OrdinalIgnoreCase) ? ModelObjects.Word(t) : e.Flat ? "2D object" : e.SurfaceOnly ? "surface shape" : "object";
+        string word = e.Type is { } t && !t.StartsWith("IFC", StringComparison.OrdinalIgnoreCase) ? ModelObjects.Word(t) : knownAs ?? (e.Flat ? "2D object" : "3D shape");
         var s = word + (string.IsNullOrWhiteSpace(e.Name) ? "" : " " + e.Name) + (string.IsNullOrWhiteSpace(e.Layer) ? "" : " on layer " + e.Layer);
         if (e.Min is not null && e.Max is not null)
         {
             var c = Centre(e.Min, e.Max);
-            s += string.Format(Inv, ", {0} x {1} x {2} m at E {3:0.00}, N {4:0.00}", Size(e.Max[0] - e.Min[0]), Size(e.Max[1] - e.Min[1]), Size(e.Max[2] - e.Min[2]), c[0], c[1]);
+            s += string.Format(Inv, ", size {0} x {1} x {2} m, at E {3:0.00}, N {4:0.00}", Size(e.Max[0] - e.Min[0]), Size(e.Max[1] - e.Min[1]), Size(e.Max[2] - e.Min[2]), c[0], c[1]);
         }
         return s + (e.Handle is not null ? " (id " + e.Handle + ")" : "");
     }
@@ -303,8 +320,7 @@ public static class ExportMatch
         }
         foreach (var e in free)
         {
-            if (e.Flat) report.Findings.Add(new ExportFinding { Export = kind, Kind = ExportFinding.Flat, Layer = e.Layer, At = Centre(e.Min!, e.Max!), What = Describe(e), ExportBox = BoxText(e.Min!, e.Max!), Text = $"{kind}: {Describe(e)} is a 2D object in the export. Hide or remove 2D work before exporting." });
-            else report.Findings.Add(ExtraOf(kind, e, " at that place"));
+            if (!e.Flat) report.Findings.Add(ExtraOf(kind, e, " at that place"));
         }
     }
 

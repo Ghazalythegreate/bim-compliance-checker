@@ -297,6 +297,26 @@ public sealed class FolderReview
     /// <summary>Each model is also compared with the NWC and IFC of the same file name found under the folder.</summary>
     public bool CompareExports { get; set; } = true;
 
+    /// <summary>
+    /// For the window, before a run: what the export check will find for a model. "NWC and IFC", "IFC only", "NWC only",
+    /// or "" when no export of that file name is under the folder.
+    /// </summary>
+    public static string ExportsFound(string modelPath, ISet<string> exportNames)
+    {
+        var stem = Path.GetFileNameWithoutExtension(modelPath);
+        bool nwc = exportNames.Contains(stem + ".nwc"), ifc = exportNames.Contains(stem + ".ifc");
+        return nwc && ifc ? "NWC and IFC" : ifc ? "IFC only" : nwc ? "NWC only" : "";
+    }
+
+    /// <summary>The file names of every NWC and IFC under the folder (subfolders included, as the check itself looks).</summary>
+    public static HashSet<string> ExportNames(string folder)
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try { foreach (var f in Find(folder, true, [".nwc", ".ifc"])) names.Add(Path.GetFileName(f)); }
+        catch (Exception) { }
+        return names;
+    }
+
     private Dictionary<string, List<string>>? _exportFiles;
 
     /// <summary>The NWC or IFC of a model: same file name, in the model's own folder first, else anywhere under the checked folder.</summary>
@@ -374,7 +394,7 @@ public sealed class FolderReview
 
     private static XlsxSheet ExportSheet(string model, ExportReport report)
     {
-        var x = new XlsxSheet { Name = "Exports", Title = model + ": NWC and IFC against the model", Columns = [("No", 6), ("Export", 9), ("Result", 22), ("What was found", 90), ("Object id", 12), ("Layer", 22), ("In the model (m)", 44), ("In the export (m)", 44), ("Team reply", 24)] };
+        var x = new XlsxSheet { Name = "Exports", Title = model + ": NWC and IFC against the model", Columns = [("No", 6), ("Export", 9), ("Result", 22), ("What was found", 90), ("Object id (handle)", 16), ("Layer", 22), ("In the model (m)", 44), ("In the export (m)", 44), ("Team reply", 24)] };
         x.Notes.Add(ExportPicture.Summary(report));
         foreach (var n in report.Notes) x.Notes.Add(n);
         foreach (var f in report.Findings)
@@ -382,8 +402,6 @@ public sealed class FolderReview
             {
                 ExportFinding.Missing => "Missing from the export",
                 ExportFinding.Extra => "Not in the model",
-                ExportFinding.NotModel => "Should not be exported",
-                ExportFinding.Flat => "2D object",
                 ExportFinding.Surface => "Surface",
                 ExportFinding.Moved or ExportFinding.Shifted => "Different place or size",
                 ExportFinding.Older => "Older than the model",

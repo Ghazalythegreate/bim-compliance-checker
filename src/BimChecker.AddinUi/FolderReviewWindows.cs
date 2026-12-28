@@ -55,12 +55,16 @@ namespace BimChecker.AddinUi
             ShowIcon = false;
             CancelButton = _close;
             _start.Font = new Font(Font, FontStyle.Bold);
+            // The exports are compared for Civil 3D models only.
+            bool exports = extensions.Contains(".dwg");
 
             var intro = new Label
             {
-                Dock = DockStyle.Top, Height = 58,
+                Dock = DockStyle.Top, Height = exports ? 92 : 58,
                 Text = "Download the files of the ACC review into one folder, then pick it here. " + product + " opens each model read-only, one after the other, checks it and closes it without saving. " +
-                       "It is busy while this runs; you can stop and go on later. Then you tick what goes into each file's comment.",
+                       "It is busy while this runs; you can stop and go on later. Then you tick what goes into each file's comment." +
+                       (exports ? "\n\nNWC and IFC check: put each model's NWC and IFC in this folder too, with the same file name as the model. The column \"NWC / IFC\" shows what was found. " +
+                                  "Each model is then compared with them: nothing extra, nothing missing." : ""),
             };
             Button Browse(EventHandler click) { var b = new Button { Text = "Browse...", Width = 90, Height = 27 }; b.Click += click; return b; }
             var top = new TableLayoutPanel { Dock = DockStyle.Top, Height = 74, ColumnCount = 4, RowCount = 2 };
@@ -81,6 +85,7 @@ namespace BimChecker.AddinUi
             var type = new DataGridViewComboBoxColumn { Name = "Type", HeaderText = "Checked as", Width = 130, FlatStyle = FlatStyle.Flat };
             type.Items.AddRange(Model, Drawing);
             _list.Columns.Add(type);
+            _list.Columns.Add(new DataGridViewTextBoxColumn { Name = "Exports", HeaderText = "NWC / IFC", ReadOnly = true, Width = 150, Visible = exports });
             _list.DataError += (s, e) => e.ThrowException = false;
 
             var bottom = new TableLayoutPanel { Dock = DockStyle.Bottom, Height = 46, ColumnCount = 3, Padding = new Padding(0, 6, 0, 0) };
@@ -137,10 +142,13 @@ namespace BimChecker.AddinUi
                 try { profile = ModelCheckSet.Load(AddinSettings.RulesFolder, null, AddinSettings.Load().ProfilePath).Profile; }
                 catch (Exception ex) { AddinSettings.Log("Check a folder, profile: " + ex.Message); }
                 var root = _listed.TrimEnd('\\', '/');
+                var exportNames = _extensions.Contains(".dwg") ? FolderReview.ExportNames(_listed) : new HashSet<string>();
                 foreach (var f in FolderReview.Find(_listed, _sub.Checked, _extensions, text => AddinSettings.Log("Check a folder, not opened: " + text)))
                 {
                     int i = _list.Rows.Add(true, f.Length > root.Length ? f.Substring(root.Length).TrimStart('\\', '/') : f, FolderReview.LooksLikeDrawing(f, profile) ? Drawing : Model);
                     _list.Rows[i].Tag = f;
+                    if (f.EndsWith(".dwg", StringComparison.OrdinalIgnoreCase))
+                        _list.Rows[i].Cells["Exports"].Value = FolderReview.ExportsFound(f, exportNames) is { Length: > 0 } found ? found + " found" : "none with this name";
                     // Only a DWG can be either; a PDF is always a drawing and an RVT always a model.
                     _list.Rows[i].Cells["Type"].ReadOnly = !f.EndsWith(".dwg", StringComparison.OrdinalIgnoreCase);
                 }
@@ -158,7 +166,8 @@ namespace BimChecker.AddinUi
             _start.Enabled = files.Count > 0;
             int drawings = files.Count(f => f.Drawing);
             _status.Text = _list.Rows.Count == 0 ? $"There is no {string.Join(" or ", _extensions.Select(e => e.TrimStart('.').ToUpperInvariant()))} file in this folder."
-                : $"{files.Count - drawings} model(s) and {drawings} drawing file(s) ticked." + (_extensions.Contains(".dwg") ? " Untick xrefs, and correct 'Checked as' where it is wrong." : "");
+                : $"{files.Count - drawings} model(s) and {drawings} drawing file(s) ticked." + (_extensions.Contains(".dwg") ? " Untick xrefs, and correct 'Checked as' where it is wrong." : "")
+                  + (_extensions.Contains(".dwg") && _list.Rows.Count > 0 ? $" NWC / IFC found for {_list.Rows.Cast<DataGridViewRow>().Count(r => (r.Cells["Exports"].Value as string)?.EndsWith("found", StringComparison.Ordinal) == true)} model(s)." : "");
         }
 
         private void Go()

@@ -3668,6 +3668,13 @@
       "status": "approved",
       "date": "2026-12-12"
     },
+    "submission.networkModelsWithoutSurfaces": {
+      "document": "instruction of the BIM Manager, 28 December 2026",
+      "quote": "If we are submitting a model of a network, we should not add any surface to it. The surfaces are used during the production by using the data shortcut and removed during the submission.",
+      "confidence": "high",
+      "status": "approved",
+      "date": "2026-12-28"
+    },
     "exports.ifcVersion": {
       "document": "P2426-AUH-GAM-PL-00004",
       "revision": "AB",
@@ -4120,6 +4127,9 @@
   },
   "exports": {
     "ifcVersion": "IFC4x3"
+  },
+  "submission": {
+    "networkModelsWithoutSurfaces": true
   },
   "project": {
     "name": "Etihad Rail High-Speed Rail (HSR) Project - D&B Works of Civil Works and Stations (Abu Dhabi Section)",

@@ -75,6 +75,9 @@ public static class ModelObjects
         return KindOf(o) == ModelObjectKind.Physical && (c.Contains("PIPE") || c.Contains("STRUCTURE") || c.Contains("FITTING") || c.Contains("APPURTENANCE"));
     }
 
+    /// <summary>A corridor: its exports are solids made from it, so it is not compared one to one.</summary>
+    public static bool IsCorridor(ModelObject o) => Normal(o.Class).Contains("CORRIDOR") && KindOf(o) == ModelObjectKind.Physical;
+
     private static double Height(ModelObject o) => o.Min is { Length: > 2 } && o.Max is { Length: > 2 } ? o.Max[2] - o.Min[2] : 0;
 
     /// <summary>"pipe", "structure", "road subassembly", "3D solid"...</summary>

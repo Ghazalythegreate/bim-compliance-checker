@@ -206,9 +206,8 @@ public class ExportsTests
         var kinds = r.Findings.Select(f => f.Export + " " + f.Kind + " " + f.Handle).ToList();
         Assert.Equal(["IFC missing A2", "IFC missing A3", "IFC moved A1", "IFC extra B9", "NWC no-file "], kinds);
         Assert.Contains("layer C-STRM-EXST is frozen", r.Findings[1].Text);
-        Assert.Contains("differs by 2.9 m", r.Findings[2].Text);
-        Assert.Contains("pipe on layer C-STRM-PIPE (id A1)", r.Findings[2].Text);
-        var line = Assert.Single(r.Lines(), l => l.Contains("2 objects of the model are not in the export"));
+        Assert.Equal("Pipe on layer C-STRM-PIPE (id A1) is not in the same place, or not the same size, in the IFC as in the model. The difference is 2.9 m.", r.Findings[2].Text);
+        var line = Assert.Single(r.Lines(), l => l.StartsWith("Missing from the IFC: 2 objects of the model are not in this export"));
         Assert.Contains("1 of them are not shown", line);
     }
 
@@ -222,13 +221,42 @@ public class ExportsTests
     }
 
     [Fact]
-    public void What_should_not_be_exported_is_named()
+    public void Only_3D_is_compared_and_a_surface_in_a_network_model_is_named()
     {
         var model = new[] { M("A1", "AECC_PIPE"), M("S1", "AECC_TIN_SURFACE"), M("P1", "LWPOLYLINE"), M("Q1", "AECC_SUBASSEMBLY"), M("T1", "AECC_PIPE_LABEL") };
-        var r = ExportMatch.Compare(model, null, File("IFC", E("A1"), E("S1"), E("P1"), E("Q1")), File("NWC", new ExportObject { Handle = "A1" }, new ExportObject { Handle = "T1" }));
-        Assert.Equal(["IFC surface S1", "IFC 2d P1", "IFC not-model Q1", "NWC not-model T1"], r.Findings.Select(f => f.Export + " " + f.Kind + " " + f.Handle));
-        // The surface, the polyline, the subassembly and the label are not expected in an export: not "missing".
+        var flat = E("F9"); flat.Flat = true;
+        var r = ExportMatch.Compare(model, null, File("IFC", E("A1"), E("S1"), E("P1"), E("Q1"), flat), File("NWC", new ExportObject { Handle = "A1" }, new ExportObject { Handle = "T1" }));
+        // The polyline, the subassembly, the label and a 2D object that is not in the model: nothing is said about them.
+        Assert.Equal(["IFC surface S1"], r.Findings.Select(f => f.Export + " " + f.Kind + " " + f.Handle));
+        Assert.StartsWith("Surface in the IFC: 1 surface", Assert.Single(r.Lines()));
         Assert.Equal(1, r.ModelObjects);
+    }
+
+    [Fact]
+    public void An_object_wrong_in_both_exports_is_one_line()
+    {
+        var r = ExportMatch.Compare([M("A1", "AECC_PIPE")], null, File("IFC", E("A1"), E("B9", 500)), File("NWC", new ExportObject { Handle = "A1" }, new ExportObject { Handle = "B9", Type = "AeccDbStructure" }));
+        var line = Assert.Single(r.Lines());
+        Assert.StartsWith("Extra in the NWC and the IFC: 1 object is in these exports but not in the model: structure", line);
+        Assert.Contains("at E ", line);
+    }
+
+    [Fact]
+    public void The_window_says_which_exports_a_model_has()
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "M1.nwc", "M1.IFC", "M2.ifc" };
+        Assert.Equal("NWC and IFC", BimChecker.Core.Review.FolderReview.ExportsFound("x/M1.dwg", names));
+        Assert.Equal("IFC only", BimChecker.Core.Review.FolderReview.ExportsFound("M2.dwg", names));
+        Assert.Equal("", BimChecker.Core.Review.FolderReview.ExportsFound("M3.dwg", names));
+    }
+
+    [Fact]
+    public void A_road_model_is_not_compared_yet()
+    {
+        var r = ExportMatch.Compare([M("C1", "AECC_CORRIDOR"), M("D1", "3DSOLID")], null, File("IFC", E("X1"), E("X2")), File("NWC", new ExportObject { Handle = "X1" }));
+        Assert.Empty(r.Findings);
+        Assert.Empty(r.Compared);
+        Assert.Contains("road model", Assert.Single(r.Notes));
     }
 
     [Fact]
@@ -248,7 +276,7 @@ public class ExportsTests
         var r = ExportMatch.Compare([M("A1", "AECC_PIPE")], new DateTime(2026, 12, 22, 9, 45, 0), ifc, File("NWC", new ExportObject { Handle = "A1" }),
             new ExportOptions { IfcSchema = "IFC4x3", IfcSchemaSource = "BIM Execution Plan" });
         Assert.Equal([ExportFinding.Version, ExportFinding.Older], r.Findings.Select(f => f.Kind));
-        Assert.Contains("the file is IFC 2x3, and the project asks for IFC 4.3 (BIM Execution Plan)", r.Findings[0].Text);
+        Assert.Equal("The IFC is version 2x3. The project asks for IFC 4.3 (BIM Execution Plan). Export it again as IFC 4.3.", r.Findings[0].Text);
         Assert.Contains("19 Dec 2026 15:59", r.Findings[1].Text);
 
         ifc.Schema = "IFC4X3_ADD2";

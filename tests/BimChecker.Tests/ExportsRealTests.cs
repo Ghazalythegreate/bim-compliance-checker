@@ -89,8 +89,10 @@ public class ExportsRealTests(ITestOutputHelper output)
         Assert.Equal(5, Count(r, "IFC", ExportFinding.Extra));
         Assert.Contains(r.Findings, f => f.Export == "NWC" && f.Kind == ExportFinding.Extra && f.Handle == "5301FA7" && f.What.StartsWith("structure"));
         Assert.Contains(r.Findings, f => f.Export == "NWC" && f.Kind == ExportFinding.Extra && f.Handle == "53015BF" && f.What.StartsWith("pipe"));
-        // Five road subassembly sketches in the IFC.
-        Assert.Equal(5, Count(r, "IFC", ExportFinding.NotModel));
+        // Five road subassembly sketches are in the IFC too. They are 2D aids, not 3D objects: nothing is said about them.
+        Assert.DoesNotContain(r.Findings, f => f.Text.Contains("subassembly"));
+        Assert.Contains(r.Lines(), l => l.StartsWith("Extra in the NWC and the IFC: 2 objects are in these exports but not in the model"));
+        Assert.Contains(r.Lines(), l => l.StartsWith("Extra in the IFC: 3 objects"));
         // One pipe was made longer after the export.
         var moved = Assert.Single(r.Findings, f => f.Kind == ExportFinding.Moved);
         Assert.Equal("530159E", moved.Handle);

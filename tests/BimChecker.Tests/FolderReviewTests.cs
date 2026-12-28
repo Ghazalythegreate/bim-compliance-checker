@@ -229,10 +229,10 @@ public class FolderReviewTests
         var e = run.Entries.Single(e => e.Name == M1);
         var lines = e.Lines.Where(l => l.Part == FolderReview.ExportsPart).Select(l => l.Text).ToList();
         Assert.Equal(4, lines.Count);
-        Assert.Contains(lines, l => l.StartsWith("IFC: the file is IFC 2x3, and the project asks for IFC 4.3 (P2426-AUH-GAM-PL-00004, revision AB, 7.2.3"));
-        Assert.Contains(lines, l => l.StartsWith("IFC: the export was made on 19 Dec 2026 15:59, before the model was last saved (22 Dec 2026 09:45)"));
-        Assert.Contains(lines, l => l == "IFC: pipe CO-02 on layer C-STRM-PIPE (id A3) is in the model but not in the export.");
-        Assert.Contains(lines, l => l.StartsWith("IFC: object, 2 x 2 x 2 m at E 41.00, N 41.00 (id B9) is in the export but not in the model"));
+        Assert.Contains(lines, l => l.StartsWith("The IFC is version 2x3. The project asks for IFC 4.3 (P2426-AUH-GAM-PL-00004, revision AB, 7.2.3"));
+        Assert.Contains(lines, l => l.StartsWith("The IFC was exported on 19 Dec 2026 15:59, before the model was last saved (22 Dec 2026 09:45)"));
+        Assert.Contains(lines, l => l == "Missing from the IFC: 1 object of the model is not in this export: pipe CO-02 on layer C-STRM-PIPE (id A3).");
+        Assert.Contains(lines, l => l == "Extra in the IFC: 1 object is in this export but not in the model: 3D shape, size 2 x 2 x 2 m, at E 41.00, N 41.00 (id B9).");
         Assert.All(e.Lines.Where(l => l.Part == FolderReview.ExportsPart), l => Assert.False(l.Ticked));
         Assert.Contains(e.Notes, n => n.StartsWith("Exports: NWC: The NWC is read for which objects it holds"));
 
@@ -240,7 +240,7 @@ public class FolderReviewTests
         Assert.Equal(M1 + " - exports.html", e.Picture);
         var page = File.ReadAllText(Path.Combine(run.Folder, e.Picture!));
         Assert.Contains("<svg", page);
-        Assert.Contains("pipe CO-02 on layer C-STRM-PIPE (id A3) is in the model but not in the export", page);
+        Assert.Contains("Pipe CO-02 on layer C-STRM-PIPE (id A3) is in the model but missing from the IFC.", page);
         Assert.Equal(before, Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Length);
         using var book = new ClosedXML.Excel.XLWorkbook(Path.Combine(run.Folder, e.Excel!));
         var sheet = book.Worksheet("Exports");
@@ -248,7 +248,7 @@ public class FolderReviewTests
 
         // A ticked export line goes into the comment under its own part.
         e.Lines.First(l => l.Part == FolderReview.ExportsPart && l.Text.Contains("CO-02")).Ticked = true;
-        Assert.Equal($"{M1}, BIM review:\r\nExports: IFC: pipe CO-02 on layer C-STRM-PIPE (id A3) is in the model but not in the export.", e.Comment());
+        Assert.Equal($"{M1}, BIM review:\r\nExports: Missing from the IFC: 1 object of the model is not in this export: pipe CO-02 on layer C-STRM-PIPE (id A3).", e.Comment());
 
         // The other model has no exports in the folder: no line, one note, no picture.
         var other = run.Entries.Single(e => e.Name == M2);
@@ -270,7 +270,7 @@ public class FolderReviewTests
         Check(run, midp, ModelWithObjects);
 
         var first = run.Entries.Single(e => e.Name == M1);
-        Assert.Contains(first.Lines, l => l.Part == FolderReview.ExportsPart && l.Text == "NWC: no NWC export with this file name was found in the folder.");
+        Assert.Contains(first.Lines, l => l.Part == FolderReview.ExportsPart && l.Text == "No NWC with this file name was found in the folder, so only the IFC was compared.");
         var second = run.Entries.Single(e => e.Name == M2);
         var line = Assert.Single(second.Lines, l => l.Part == FolderReview.ExportsPart);
         Assert.False(line.Finding);

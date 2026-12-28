@@ -49,17 +49,21 @@ public class CivilNameTests
         Assert.Equal("JCB_DRA_V_PR_FGL_1A1_004", n["JCB_DRA_AL_PR_1A1_004PGL"]);
         Assert.Equal("JCB_DRA_V_PR_SW_1A1_005", n["HGL1"]);
         Assert.Equal("JCB_DRA_PV_PR_SW_1A1_004", n["CS-23 TO MH-02"]);
-        Assert.Equal("JCB_TRN_SU_PR_C_1A1_004", n["JCB_TRN_SU_PR_C_1A1_004_DUMMY"]);
-        // The file is a drainage model and nothing says what the surface is: no guess, the complete drainage names to pick from.
-        Assert.Null(n["Surface1"]);
-        Assert.Contains("JCB_DRA_SU_PR_EGL_1A1_001, JCB_DRA_SU_PR_FGL_1A1_001", r.Findings.First(f => f.ElementName == "Surface1").Confirm);
+        // A network model is submitted without surfaces: both are to be removed, and no name is suggested for them.
+        foreach (var surface in new[] { "JCB_TRN_SU_PR_C_1A1_004_DUMMY", "Surface1" })
+        {
+            var f = r.Findings.First(f => f.ElementName == surface);
+            Assert.Null(f.Suggested);
+            Assert.Null(f.Confirm);
+            Assert.Contains("a network model is submitted without surfaces (instruction of the BIM Manager, 28 December 2026)", f.Problem);
+            Assert.Equal("Remove this surface from the model before submission. It is not renamed.", f.Action);
+        }
+        Assert.Contains("2 of them are surfaces to remove before submission", r.Message);
         Assert.Equal(8, n.Count); // feature lines and sites have no name in the convention
         // SW for drainage is agreed: said in "Where it comes from", nothing left to confirm. Ground levels are still our proposal.
         Assert.Null(r.Findings.First(f => f.ElementName == "JCB_DRA_AL_PR_1A1_004").Confirm);
         Assert.Contains("agreed for drainage", string.Join(" ", r.Findings.First(f => f.ElementName == "JCB_DRA_AL_PR_1A1_004").Explanation!));
         Assert.Contains("our proposal", r.Findings.First(f => f.ElementName!.EndsWith("PGL")).Confirm);
-        // The name stays TRN, and the other clue is shown.
-        Assert.Equal("The clues do not agree: the name says TRN, but the file name (EBH is 'Hydrology and Drainage Design' in the MIDP) says DRA.", r.Findings.First(f => f.ElementName!.EndsWith("DUMMY")).Confirm);
         // The full names pass when the team uses them.
         Assert.Equal(ResultStatus.Pass, Check(Model("P2426-1A1-EBH-DD-55001", n.Where(x => x.Value is not null).Select(x => (m.Elements.First(e => e.Name == x.Key).Kind, x.Value!, (string?)null)).ToArray())).Status);
     }

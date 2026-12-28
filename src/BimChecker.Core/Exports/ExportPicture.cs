@@ -67,7 +67,7 @@ public static class ExportPicture
                 sb.Append(string.Format(Inv, "<circle cx=\"{0:0.#}\" cy=\"{1:0.#}\" r=\"13\" fill=\"none\" stroke=\"{2}\" stroke-width=\"2.5\"/>", cx, cy, Colour(first.Kind)));
                 sb.Append(string.Format(Inv, "<text x=\"{0:0.#}\" y=\"{1:0.#}\" font-size=\"13\" font-weight=\"600\" fill=\"{2}\" font-family=\"Segoe UI,Arial\">{3}</text>", cx + 16, cy - 8, Colour(first.Kind), label));
             }
-            sb.Append(string.Format(Inv, "<text x=\"{0}\" y=\"{1}\" font-size=\"12\" fill=\"#52606d\" font-family=\"Segoe UI,Arial\">Plan, north up. Grey: the model. Red: missing from an export. Orange: in an export but not in the model, or should not be exported. Blue: moved or changed size.</text>", Pad, H - 8));
+            sb.Append(string.Format(Inv, "<text x=\"{0}\" y=\"{1}\" font-size=\"12\" fill=\"#52606d\" font-family=\"Segoe UI,Arial\">Plan, north up. Grey: the model. Red: missing from an export. Orange: in an export but not in the model. Blue: not in the same place or not the same size.</text>", Pad, H - 8));
             sb.Append("</svg>");
             int outside = placed.Count(f => !Inside(f.At!));
             if (outside > 0) sb.Append("<p class=\"k\">").Append(outside).Append(outside == 1 ? " finding lies" : " findings lie").Append(" far from the model and ").Append(outside == 1 ? "is" : "are").Append(" not on the plan (see the position in the list).</p>");
@@ -98,12 +98,12 @@ public static class ExportPicture
     /// <summary>"The model has 46 objects to export. IFC: 46 found, 20 compared by position. NWC: 46 found."</summary>
     public static string Summary(ExportReport r)
     {
-        var s = $"The model has {r.ModelObjects} {(r.ModelObjects == 1 ? "object" : "objects")} to export.";
+        var s = $"The model has {r.ModelObjects} 3D {(r.ModelObjects == 1 ? "object" : "objects")}.";
         foreach (var kind in r.Compared)
         {
             r.Found.TryGetValue(kind, out int found);
             r.Placed.TryGetValue(kind, out int placed);
-            s += $" {kind}: {found} found" + (placed > 0 ? $", {placed} of them compared by position and size." : ".");
+            s += $" {kind}: {found} of them found" + (placed > 0 ? $", {placed} also compared by position and size." : ".");
         }
         return s;
     }

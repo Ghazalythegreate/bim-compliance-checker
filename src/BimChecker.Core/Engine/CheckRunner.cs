@@ -237,11 +237,31 @@ public sealed class CheckRunner
         r.Document = names?.Source;
         var advice = names?.Check(model, ModelDiscipline.Of(model, _profile, _options));
         if (names is not null) targets = targets.Where(e => names.Covers(e) || e.Kind.Equals("Civil3DObject", StringComparison.OrdinalIgnoreCase)).ToList();
-        int fails = 0, reviews = 0;
+        int fails = 0, reviews = 0, surfaces = 0;
         var reviewRegex = c.ReviewPattern is { Length: > 0 } rp ? new Regex(rp, RegexOptions.None, TimeSpan.FromSeconds(2)) : null;
+        // A network model is submitted without surfaces (the project's own rule, in the profile): a surface in it is
+        // to be removed, so no name is suggested for it.
+        bool noSurfaces = names is not null && _profile.Get("$profile.submission.networkModelsWithoutSurfaces")?.ToString().ToLowerInvariant() == "true"
+            && model.Elements.Any(x => x.Kind is "PipeNetwork" or "PressureNetwork" or "Pipe" or "Structure" or "PressurePipe" or "PressureFitting" or "PressureAppurtenance")
+            // A road model may carry a drainage network and needs its surfaces: only a model without a corridor is a network model.
+            && !model.Elements.Any(x => x.Kind == "Corridor");
+        string noSurfacesSource = noSurfaces && _profile.Sources["submission.networkModelsWithoutSurfaces"] is JsonObject ns && ns["document"]?.ToString() is { Length: > 0 } nd ? " (" + nd + ")" : "";
         foreach (var e in targets)
         {
             var value = e.Get(prop) ?? "";
+            if (noSurfaces && e.Kind == "Surface")
+            {
+                fails++; surfaces++;
+                if (r.Findings.Count >= _options.MaxFindingsPerRule) continue;
+                var sf = NewFinding(e, rule);
+                sf.Found = value;
+                sf.FixType = null;
+                sf.Problem = $"This is a network model, and a network model is submitted without surfaces{noSurfacesSource}. Surface '{value}' is still in it.";
+                sf.Action = "Remove this surface from the model before submission. It is not renamed.";
+                sf.Explanation = [$"{e.Label} ({e.Category ?? e.Kind})", "Why it is wrong: " + sf.Problem, "What to do: surfaces are referenced by data shortcut during production and removed for the submission. Remove this one, then export the NWC and IFC again."];
+                r.Findings.Add(sf);
+                continue;
+            }
             var named = advice is not null && advice.TryGetValue(e, out var na) ? na : null;
             if (named is not null ? named.Ok : regex.IsMatch(value)) continue;
             if (reviewRegex?.Match(value) is { Success: true } rm)
@@ -295,6 +315,7 @@ public sealed class CheckRunner
             r.Findings.Add(f);
         }
         Summarise(r, targets.Count, fails, names is not null ? "objects do not follow the object naming convention" : $"{Plural(c.Target?.Kind ?? "element")} where {prop} does not follow the convention");
+        if (surfaces > 0) r.Message += $" {surfaces} of them {(surfaces == 1 ? "is a surface" : "are surfaces")} to remove before submission: a network model is submitted without surfaces.";
         if (reviews > 0)
         {
             var note = $"{reviews} name{(reviews == 1 ? "" : "s")} for the team to accept or reject.";
