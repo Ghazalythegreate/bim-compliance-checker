@@ -39,7 +39,7 @@ namespace BimChecker.Civil3D
             catch (System.Exception ex) { AddinSettings.Log("Start: " + ex.Message); }
             try
             {
-                editor?.WriteMessage($"\n{ToolVersion.Name} loaded. Type BIMCHECK to check this drawing (tabs: Splash screen, Model, Graphical, Non-graphical, Summary), BIMCHECKDRAWINGS to check a folder of DWGs and PDFs, BIMCOLLECT to collect a reference model, or BIMCOLLECTFOLDER to collect a folder of models.\n");
+                editor?.WriteMessage($"\n{ToolVersion.Name} loaded. Type BIMCHECK to check this drawing (tabs: Splash screen, Model, Graphical, Non-graphical, Summary), BIMCHECKDRAWINGS to check a folder of DWGs and PDFs, BIMCHECKFOLDER to check the files of an ACC review, BIMCOLLECT to collect a reference model, or BIMCOLLECTFOLDER to collect a folder of models.\n");
             }
             catch (System.Exception) { }
         }
@@ -119,6 +119,26 @@ namespace BimChecker.Civil3D
             }
         }
 
+        /// <summary>
+        /// Check a folder: checks every model and drawing of an ACC review, then one tick list for the comments. Opens the
+        /// models read-only and closes them without saving. Session: see BIMCOLLECTFOLDER.
+        /// </summary>
+        [CommandMethod("BIMCHECKFOLDER", CommandFlags.Session)]
+        public void BimCheckFolder()
+        {
+            try
+            {
+                System.Windows.Forms.Application.EnableVisualStyles();
+                Civil3DFolderCheck.Run();
+            }
+            catch (System.Exception ex)
+            {
+                AddinSettings.Log("Civil 3D BIMCHECKFOLDER: " + ex);
+                System.Windows.Forms.MessageBox.Show("Checking the folder stopped with an error: " + ex.Message +
+                    "\n\nThe files checked so far are kept. Check the same folder again to go on.", "Check a folder");
+            }
+        }
+
         /// <summary>Test version 9 command, kept so it still works: its checks are now on the Model tab.</summary>
         [CommandMethod("BIMCHECKGENERAL", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public void BimCheckGeneral() => Open("model");
@@ -134,6 +154,7 @@ namespace BimChecker.Civil3D
                 using var window = new CheckerTabsWindow(host, SessionFor, tool);
                 var result = AcApp.ShowModalDialog(window);
                 if (window.FolderCollectRequested) { doc.SendStringToExecute("BIMCOLLECTFOLDER ", true, false, false); return; }
+                if (window.FolderCheckRequested) { doc.SendStringToExecute("BIMCHECKFOLDER ", true, false, false); return; }
                 if (result == System.Windows.Forms.DialogResult.OK && window.ShowRequest.Count > 0) Show(doc, window.ShowRequest);
             }
             catch (System.Exception ex)

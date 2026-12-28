@@ -1,0 +1,385 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using BimChecker.Core.Drawings;
+using BimChecker.Core.Engine;
+using BimChecker.Core.Profiles;
+using BimChecker.Core.Reference;
+using BimChecker.Core.Registers;
+
+namespace BimChecker.Core.Review;
+
+/// <summary>One finding of one file that can go into its ACC comment. Nothing is ticked until the person ticks it.</summary>
+public sealed class ReviewLine
+{
+    /// <summary>"Splash screen", "Model", "Graphical", "Non-graphical", or "Drawing".</summary>
+    public string Part { get; set; } = "";
+    /// <summary>The checker's wording.</summary>
+    public string Text { get; set; } = "";
+    /// <summary>The person's wording, when it was changed.</summary>
+    public string? Edited { get; set; }
+    public bool Ticked { get; set; }
+    /// <summary>False for "no issues found." and "not checked.": it can go into the comment too, but it is not a finding.</summary>
+    public bool Finding { get; set; } = true;
+
+    [System.Text.Json.Serialization.JsonIgnore] public string Shown => string.IsNullOrWhiteSpace(Edited) ? Text : Edited!;
+}
+
+/// <summary>One row of the tick list: a model, or a drawing with its DWG and PDF. It gets one comment.</summary>
+public sealed class ReviewEntry
+{
+    public string Name { get; set; } = "";
+    public bool Drawing { get; set; }
+    public List<string> Paths { get; set; } = [];
+    public List<ReviewLine> Lines { get; set; } = [];
+    /// <summary>What could not be checked, and why. For the person only, never in the comment.</summary>
+    public List<string> Notes { get; set; } = [];
+    /// <summary>The Excel with every finding, in the run's folder.</summary>
+    public string? Excel { get; set; }
+    /// <summary>The comment as it was last copied, to show which files are done (and when it changed since).</summary>
+    public string? Copied { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore] public int Findings => Lines.Count(l => l.Finding);
+    [System.Text.Json.Serialization.JsonIgnore] public int Ticked => Lines.Count(l => l.Ticked);
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string FileKinds => string.Join(" + ", Paths.Select(p => Path.GetExtension(p).TrimStart('.').ToUpperInvariant()).Distinct());
+
+    /// <summary>The comment for ACC, made from the ticked lines only; empty when nothing is ticked.</summary>
+    public string Comment()
+    {
+        var on = Lines.Where(l => l.Ticked).ToList();
+        if (on.Count == 0) return "";
+        if (Drawing) return on.Count == 1 ? on[0].Shown.Trim() : string.Join("\r\n", on.Select(l => "- " + l.Shown.Trim()));
+        // The same shape as the ACC summary: one line per part, with only what was ticked.
+        var sb = new StringBuilder(Name).Append(", BIM review:");
+        foreach (var part in on.GroupBy(l => l.Part)) sb.Append("\r\n").Append(part.Key).Append(": ").Append(string.Join(" ", part.Select(l => l.Shown.Trim())));
+        return sb.ToString();
+    }
+
+    [System.Text.Json.Serialization.JsonIgnore] public bool IsCopied => Copied is { Length: > 0 } && Copied == Comment();
+}
+
+/// <summary>One file of the folder and how far it is.</summary>
+public sealed class ReviewFile
+{
+    public const string Waiting = "waiting", Reading = "reading", Done = "done", Failed = "failed";
+    public string Path { get; set; } = "";
+    public bool Drawing { get; set; }
+    public string State { get; set; } = Waiting;
+    public DateTime? FileTime { get; set; }
+    public string? Error { get; set; }
+    /// <summary>The product closed while this file was open: it is not tried again on its own.</summary>
+    public bool ClosedProduct { get; set; }
+    public double Seconds { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore] public string Name => System.IO.Path.GetFileName(Path);
+}
+
+/// <summary>
+/// "Check a folder": checks every model and drawing of a review one after the other, then holds the tick list. Each file
+/// is saved as soon as it is checked, so nothing is lost when it is stopped or the product closes. The folder with the
+/// files is never written to, and nothing is sent anywhere.
+/// </summary>
+public sealed class FolderReview
+{
+    public const string StateFile = "review.json";
+
+    public string SourceFolder { get; set; } = "";
+    public DateTime StartedAt { get; set; } = DateTime.Now;
+    public string CheckerVersion { get; set; } = ToolVersion.Number;
+    /// <summary>The MIDP and rules used: a run is only continued with the same ones.</summary>
+    public string? RegisterPath { get; set; }
+    public DateTime? RegisterTime { get; set; }
+    public List<ReviewFile> Files { get; set; } = [];
+    public List<ReviewEntry> Entries { get; set; } = [];
+    /// <summary>DWGs without a title block, normally xrefs: left out.</summary>
+    public List<string> Skipped { get; set; } = [];
+    /// <summary>The drawings that were read are also checked. False when the run ended in between.</summary>
+    public bool DrawingsChecked { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore] public string Folder { get; private set; } = "";
+    [System.Text.Json.Serialization.JsonIgnore] public bool Stopped { get; private set; }
+    [System.Text.Json.Serialization.JsonIgnore] public int Left => Files.Count(f => f.State == ReviewFile.Waiting);
+
+    /// <summary>The files with these extensions (".dwg"), sorted. A subfolder that cannot be opened is left out and reported.</summary>
+    public static List<string> Find(string folder, bool subfolders, IReadOnlyCollection<string> extensions, Action<string>? problem = null)
+    {
+        var list = new List<string>();
+        var todo = new Stack<string>();
+        todo.Push(folder);
+        while (todo.Count > 0)
+        {
+            var at = todo.Pop();
+            try
+            {
+                list.AddRange(Directory.GetFiles(at).Where(f => extensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase)));
+                if (subfolders) foreach (var d in Directory.GetDirectories(at)) todo.Push(d);
+            }
+            catch (Exception ex) { problem?.Invoke(at + ": " + ex.Message); }
+        }
+        return list.OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    /// <summary>
+    /// Whether a file is a drawing: PDFs always; a DWG when its name is a drawing number (type code DG, as in
+    /// P2426-1A2-ECB-DG-89605-2) by the profile's drawings.fileName pattern. A guess the person can change.
+    /// </summary>
+    public static bool LooksLikeDrawing(string path, ProjectProfile? profile)
+    {
+        if (path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) return true;
+        const string key = "$profile.drawings.fileName";
+        if (!path.EndsWith(".dwg", StringComparison.OrdinalIgnoreCase) || profile?.HasValue(key) != true) return false;
+        return Regex.IsMatch(Path.GetFileNameWithoutExtension(path), profile.ResolveString(key)!, RegexOptions.IgnoreCase);
+    }
+
+    // ---------------- start and go on ----------------
+
+    public static FolderReview Start(string runsFolder, string sourceFolder, IEnumerable<(string Path, bool Drawing)> files, string? registerPath)
+    {
+        var name = ReferencePackage.SafeFileName(new DirectoryInfo(sourceFolder).Name) + " " + DateTime.Now.ToString("yyyy-MM-dd HHmmss");
+        var folder = Path.Combine(runsFolder, name);
+        for (int i = 2; Directory.Exists(folder); i++) folder = Path.Combine(runsFolder, name + " (" + i + ")");
+        var run = new FolderReview { SourceFolder = sourceFolder, Folder = folder, RegisterPath = registerPath, RegisterTime = TimeOf(registerPath) };
+        run.Files.AddRange(files.Select(f => new ReviewFile { Path = f.Path, Drawing = f.Drawing }));
+        run.Write();
+        return run;
+    }
+
+    public static FolderReview? Open(string runFolder)
+    {
+        var path = Path.Combine(runFolder, StateFile);
+        if (!File.Exists(path)) return null;
+        var run = JsonSerializer.Deserialize<FolderReview>(File.ReadAllText(path), ModelSnapshot.JsonOptions);
+        if (run is not null) run.Folder = runFolder;
+        return run;
+    }
+
+    /// <summary>The latest run on this folder with this version of the checker and this MIDP, or null.</summary>
+    public static FolderReview? FindLast(string runsFolder, string sourceFolder, string? registerPath)
+    {
+        if (!Directory.Exists(runsFolder)) return null;
+        FolderReview? best = null;
+        foreach (var d in Directory.GetDirectories(runsFolder))
+        {
+            FolderReview? run;
+            try { run = Open(d); } catch (Exception) { continue; }
+            if (run is null || run.CheckerVersion != ToolVersion.Number || !Same(run.SourceFolder, sourceFolder)) continue;
+            if (!Same(run.RegisterPath ?? "", registerPath ?? "") || run.RegisterTime != TimeOf(registerPath)) continue;
+            if (best is null || run.StartedAt > best.StartedAt) best = run;
+        }
+        return best;
+    }
+
+    /// <summary>
+    /// Goes on with an earlier run: what was checked, ticked and reworded is kept unless the file changed since. The file
+    /// that was open when the product closed is not tried again. Drawings are checked together, so when one drawing is new
+    /// or changed all of them are checked again.
+    /// </summary>
+    public void Continue(IEnumerable<(string Path, bool Drawing)> files)
+    {
+        var before = Files;
+        var entries = Entries;
+        Files = [];
+        foreach (var (path, drawing) in files)
+        {
+            var old = before.FirstOrDefault(f => Same(f.Path, path) && f.Drawing == drawing);
+            if (old is null || old.FileTime != TimeOf(path)) { Files.Add(new ReviewFile { Path = path, Drawing = drawing }); continue; }
+            if (old.State == ReviewFile.Reading)
+            {
+                old.State = ReviewFile.Failed;
+                old.ClosedProduct = true;
+                old.Error = "The program closed while this file was being read, so it was not tried again. Open it on its own to see what is wrong.";
+            }
+            else if (old.State == ReviewFile.Failed && !old.ClosedProduct) old = new ReviewFile { Path = path, Drawing = drawing };
+            Files.Add(old);
+        }
+        var wasDrawings = before.Where(f => f.Drawing).Select(f => f.Path).ToList();
+        var drawings = Files.Where(f => f.Drawing).ToList();
+        bool again = drawings.Any(f => f.State == ReviewFile.Waiting) || drawings.Count != wasDrawings.Count || (drawings.Count > 0 && !DrawingsChecked);
+        if (again) foreach (var f in drawings.Where(f => !f.ClosedProduct)) { f.State = ReviewFile.Waiting; f.Error = null; }
+        Entries = entries.Where(e => e.Drawing ? !again : Files.Any(f => !f.Drawing && f.State == ReviewFile.Done && Same(f.Path, e.Paths[0]))).ToList();
+        if (again) { Skipped = []; DrawingsChecked = false; }
+        Write();
+    }
+
+    // ---------------- checking ----------------
+
+    /// <summary>
+    /// Checks every waiting file: the models first, one by one, then the drawings together. A file that fails is noted and
+    /// the next one is checked. The callbacks get a progress callback that throws <see cref="OperationCanceledException"/>
+    /// when the person presses Stop; the file being read then goes back to waiting.
+    /// </summary>
+    public void CheckAll(ModelCheckSet checks, Func<string, Action<string>, ModelSnapshot> readModel, Func<string, DrawingFile> readDrawing,
+        Func<bool> stop, Action<int, int, string, string> progress, string? justificationsFolder = null, IEnumerable<string>? drawingChecksOff = null, Action<string>? log = null)
+    {
+        Stopped = false;
+        int number = 0;
+        var order = Files.OrderBy(f => f.Drawing).ToList();
+
+        // One file: false when the person pressed Stop.
+        bool One(ReviewFile file, Action<Action<string>> work)
+        {
+            if (stop()) { Stopped = true; return false; }
+            var started = DateTime.Now;
+            void Tell(string text)
+            {
+                if (stop()) throw new OperationCanceledException();
+                progress(number, order.Count, file.Name, text);
+            }
+            file.State = ReviewFile.Reading;
+            file.FileTime = TimeOf(file.Path);
+            file.Error = null;
+            Write();
+            try
+            {
+                Tell("Opening...");
+                work(Tell);
+                file.State = ReviewFile.Done;
+            }
+            catch (OperationCanceledException)
+            {
+                file.State = ReviewFile.Waiting;
+                Stopped = true;
+                Write();
+                return false;
+            }
+            catch (Exception ex)
+            {
+                file.State = ReviewFile.Failed;
+                file.Error = ex.Message;
+                log?.Invoke($"Folder check, {file.Name}: {ex}");
+            }
+            file.Seconds = Math.Round((DateTime.Now - started).TotalSeconds, 1);
+            Write();
+            return true;
+        }
+
+        var read = new List<DrawingFile>();
+        foreach (var file in order)
+        {
+            number++;
+            if (file.State != ReviewFile.Waiting) continue;
+            bool go = One(file, tell =>
+            {
+                if (file.Drawing)
+                {
+                    var d = readDrawing(file.Path);
+                    read.Add(d);
+                    // A file that could not be read is still listed by the drawing check, with a line to check it.
+                    if (d.Error is not null) log?.Invoke($"Folder check, {file.Name}: {d.Error}");
+                    return;
+                }
+                var name = Path.GetFileNameWithoutExtension(file.Path);
+                var model = readModel(file.Path, tell);
+                var summary = checks.Run(model, name, justificationsFolder, log, tell);
+                Entries.RemoveAll(e => !e.Drawing && Same(e.Paths[0], file.Path));
+                var entry = Of(summary, file.Path);
+                entry.Notes.AddRange(model.ReadNotes);
+                Entries.Add(entry);
+            });
+            if (!go) break;
+        }
+        // Drawings are compared with each other (DWG with PDF): half of them would give false findings.
+        if (Stopped) foreach (var f in order.Where(f => f.Drawing && f.State == ReviewFile.Done)) f.State = ReviewFile.Waiting;
+        else if (read.Count > 0) CheckDrawings(checks, read, drawingChecksOff, log);
+        Write();
+    }
+
+    private ReviewEntry Of(AccSummary s, string path)
+    {
+        var e = new ReviewEntry { Name = s.Model, Paths = [path] };
+        foreach (var p in s.Parts)
+        {
+            foreach (var l in p.Lines) e.Lines.Add(new ReviewLine { Part = p.Name, Text = Capital(l.Text) });
+            if (p.Lines.Count == 0) e.Lines.Add(new ReviewLine { Part = p.Name, Text = Clean(p), Finding = false });
+            foreach (var (check, why) in p.NotChecked) e.Notes.Add($"{p.Name}, {check}: not checked. {why}");
+        }
+        e.Excel = Unique(ReferencePackage.SafeFileName(s.Model) + " - findings.xlsx");
+        s.SaveExcel(Path.Combine(Folder, e.Excel));
+        return e;
+    }
+
+    /// <summary>"No issues found" goes into ACC as a statement, so it says when some of the checks behind it could not run.</summary>
+    private static string Clean(AccSummary.Part p) =>
+        p.NotChecked.Count > 0 && p.Otherwise == "no issues found."
+            ? $"No issues found, but {p.NotChecked.Count} {(p.NotChecked.Count == 1 ? "check" : "checks")} could not run."
+            : Capital(p.Otherwise);
+
+    private void CheckDrawings(ModelCheckSet checks, List<DrawingFile> read, IEnumerable<string>? off, Action<string>? log)
+    {
+        // A review holds some of the drawings: the ones not in it are not missing.
+        var skip = (off ?? []).Append("register").ToList();
+        DrawingCheckReport report;
+        try
+        {
+            if (checks.TitleBlocks is null) throw new InvalidDataException("There are no title block rules for this project.");
+            report = new DrawingCheck(checks.TitleBlocks, checks.ModelRules, checks.Profile, checks.Register, skip).Run(read, SourceFolder);
+        }
+        catch (Exception ex)
+        {
+            log?.Invoke("Folder check, drawings: " + ex);
+            foreach (var f in Files.Where(f => f.Drawing && f.State == ReviewFile.Done)) { f.State = ReviewFile.Failed; f.Error = "The drawing check stopped: " + ex.Message; }
+            return;
+        }
+        var register = checks.Profile.HasValue("$profile.register.name") ? checks.Profile.ResolveString("$profile.register.name")! : "register";
+        Entries.RemoveAll(e => e.Drawing);
+        DrawingsChecked = true;
+        Skipped = report.Skipped;
+        const string excel = "Drawings - findings.xlsx";
+        foreach (var d in report.Drawings)
+        {
+            var e = new ReviewEntry { Name = d.Number, Drawing = true, Notes = [.. d.Notes], Excel = excel };
+            if (d.DwgPath is not null) e.Paths.Add(d.DwgPath);
+            if (d.PdfPath is not null && !e.Paths.Contains(d.PdfPath)) e.Paths.Add(d.PdfPath);
+            foreach (var text in DrawingComment.Points(d, register)) e.Lines.Add(new ReviewLine { Part = "Drawing", Text = text });
+            if (e.Lines.Count == 0) e.Lines.Add(new ReviewLine { Part = "Drawing", Finding = false, Text = d.Notes.Count > 0 ? "Not everything could be checked." : "Title block and layers checked, no comments." });
+            Entries.Add(e);
+        }
+        if (report.Drawings.Count > 0) XlsxWriter.Write(Path.Combine(Folder, excel), [DrawingSheet(report)]);
+    }
+
+    private static XlsxSheet DrawingSheet(DrawingCheckReport report)
+    {
+        var x = new XlsxSheet { Name = "Drawings", Title = "Drawings: title blocks and layers", Columns = [("No", 6), ("Drawing", 34), ("Files", 14), ("Result", 12), ("In", 14), ("What was found", 80), ("Value now", 40), ("Should be", 40), ("Team reply", 24)] };
+        x.Notes.Add($"Checked {report.RunAt:yyyy-MM-dd HH:mm} with {ToolVersion.Name}.");
+        foreach (var d in report.Drawings)
+        {
+            foreach (var f in d.Findings) x.Add(x.Rows.Count + 1, d.Number, d.Files, f.ForReview ? "To check" : "To fix", f.Source, f.Problem, f.Found, f.Expected, "");
+            foreach (var n in d.Notes) x.Add(x.Rows.Count + 1, d.Number, d.Files, "Not checked", "", n, "", "", "");
+            if (d.Findings.Count + d.Notes.Count == 0) x.Add(x.Rows.Count + 1, d.Number, d.Files, "OK", "", "No findings.", "", "", "");
+        }
+        return x;
+    }
+
+    // ---------------- keeping it ----------------
+
+    public void Write()
+    {
+        Directory.CreateDirectory(Folder);
+        var path = Path.Combine(Folder, StateFile);
+        var tmp = path + ".tmp";
+        File.WriteAllText(tmp, JsonSerializer.Serialize(this, ModelSnapshot.JsonOptions));
+        if (File.Exists(path)) File.Delete(path);
+        File.Move(tmp, path);
+    }
+
+    /// <summary>Every comment with something ticked, each under its file name.</summary>
+    public string AllComments() => string.Join("\r\n\r\n", Entries.Where(e => e.Ticked > 0).Select(e => string.Join(", ", e.Paths.Select(Path.GetFileName)) + "\r\n" + e.Comment())) + "\r\n";
+
+    /// <summary>The same model name can be in two subfolders.</summary>
+    private string Unique(string file)
+    {
+        var name = file;
+        for (int i = 2; Entries.Any(e => string.Equals(e.Excel, name, StringComparison.OrdinalIgnoreCase)); i++) name = Path.GetFileNameWithoutExtension(file) + " (" + i + ").xlsx";
+        return name;
+    }
+
+    private static DateTime? TimeOf(string? path)
+    {
+        try { return path is { Length: > 0 } && File.Exists(path) ? File.GetLastWriteTimeUtc(path) : null; }
+        catch (Exception) { return null; }
+    }
+
+    private static bool Same(string a, string b) => string.Equals(a.TrimEnd('\\', '/'), b.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase);
+    private static string Capital(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
+}

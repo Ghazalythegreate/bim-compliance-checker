@@ -18,6 +18,9 @@ namespace BimChecker.AddinUi
         /// <summary>Collect from a folder: the last folder of models.</summary>
         public string? CollectFolder { get; set; }
         public bool CollectSubfolders { get; set; }
+        /// <summary>Check a folder (files of an ACC review): the last folder.</summary>
+        public string? ReviewFolder { get; set; }
+        public bool ReviewSubfolders { get; set; }
         public bool IncludeProposed { get; set; } = true;
         public bool HidePassed { get; set; }
         public bool IncludeGeometry { get; set; } = true;

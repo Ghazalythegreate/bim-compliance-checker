@@ -215,7 +215,7 @@ namespace BimChecker.AddinUi
         }
 
         // In its own method, so a problem loading the PDF library is caught per file and the DWGs are still checked.
-        private static DrawingFile ReadPdf(string path, ProjectProfile profile)
+        internal static DrawingFile ReadPdf(string path, ProjectProfile profile)
         {
             try { return ReadPdfCore(path, profile); }
             catch (Exception ex)

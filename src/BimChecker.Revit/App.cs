@@ -38,6 +38,15 @@ namespace BimChecker.Revit
                     if (small is not null) button.Image = small;
                     panel.AddItem(button);
                 }
+                var folder = new PushButtonData("BimCheckerFolder", "Check\na folder", assembly, typeof(FolderCheckCommand).FullName)
+                {
+                    ToolTip = "Checks every model of an ACC review in one folder, then you tick what goes into each file's comment. Read-only. Version " + BimChecker.Core.ToolVersion.Number + ".",
+                    LongDescription = "Opens each model detached, checks it and closes it without saving. Nothing is sent to ACC: you copy each comment and paste it yourself.",
+                    AvailabilityClassName = typeof(AlwaysAvailable).FullName,
+                };
+                if (icon is not null) folder.LargeImage = icon;
+                if (small is not null) folder.Image = small;
+                panel.AddItem(folder);
             }
             catch (Exception ex)
             {

@@ -72,6 +72,33 @@ ACC summary (Civil 3D, from test version 9.8)
   model (DCP2, DCP3). What is not required at that stage is not listed.
   Title blocks are not in it: they belong to the drawings (Drawings tab).
 
+Check a folder (from test version 10.0)
+  For the files of an ACC review: checks them all in one go, then you tick
+  what goes into each file's comment and copy it.
+  1. Download the files of the review from ACC into one folder. The tool does
+     not download from ACC and does not connect to it.
+  2. Civil 3D: type BIMCHECKFOLDER, or BIMCHECK > Summary > "Check a
+     folder...". Revit: BIM Checker tab > "Check a folder".
+  3. Pick the folder and the MIDP export. Each file is listed as Model or
+     Drawing; correct it where it is wrong, and untick xrefs. "Check files".
+  4. Models are opened one after the other, read-only, and closed without
+     saving. You can stop; the next run on the same folder and MIDP asks to go
+     on. Only new or changed files are checked again. If Civil 3D or Revit
+     closes on a file, that file is skipped and named.
+  5. In the list, pick a file and tick the findings to send (nothing is ticked
+     for you). Double-click a finding to change its words.
+  6. "Copy comment", then paste it in the Comments column of the review in
+     ACC. "Next file" goes on. "Save all comments..." writes them in one file.
+  A tick is for a kind of finding, with its count and one example. "Open
+  Excel" shows every finding of the file.
+  Revit: .rvt files saved in the same Revit version only; drawings are checked
+  in Civil 3D.
+  The runs are kept in Documents\BIM Checker\Reviews.
+
+What changed in test version 10.0
+  - "Check a folder" (see above), in Civil 3D and in Revit.
+  - Everything else is as in 9.9.
+
 What changed in test version 9.9
   - Suggested names: the discipline is decided first and fits the model. In
     this order: a valid discipline already in the name stays; a profile

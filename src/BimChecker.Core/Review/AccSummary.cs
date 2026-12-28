@@ -308,6 +308,7 @@ public sealed class AccSummary
     public List<XlsxSheet> Sheets()
     {
         var sheets = new List<XlsxSheet>();
+        var idColumn = _reports.Values.Any(r => r?.Model.Platform == "revit") ? "Id in Revit" : "Id in Civil 3D";
         XlsxSheet Sheet(string name, string note, params (string, double)[] columns)
         {
             var x = new XlsxSheet { Name = name, Title = Model + ": " + char.ToLowerInvariant(name[0]) + name.Substring(1), Columns = columns };
@@ -339,7 +340,7 @@ public sealed class AccSummary
         Keep(splash);
 
         var setup = Sheet("Model set-up", "", ("No", 6), ("Check", 40), ("Object", 34), ("What is wrong", 70), ("What to do", 60), ("Team reply", 24));
-        var names = Sheet("Object names", confirmNote, ("No", 6), ("Object", 15), ("Name now", 38), ("What is wrong", 52), ("Suggested name", 34), ("Taken from", 60), ("Team to confirm", 44), ("Id in Civil 3D", 12), ("Team reply", 24));
+        var names = Sheet("Object names", confirmNote, ("No", 6), ("Object", 15), ("Name now", 38), ("What is wrong", 52), ("Suggested name", 34), ("Taken from", 60), ("Team to confirm", 44), (idColumn, 12), ("Team reply", 24));
         var purge = Sheet("Unused items", "Use the PURGE command. What it cannot remove is listed with the reason on the sheet 'Layers'.", ("No", 6), ("Type", 26), ("Item", 60), ("Team reply", 24));
         var layers = Sheet("Layers", confirmNote, ("No", 6), ("Layer", 38), ("What is wrong", 58), ("What is on it", 44), ("What to do", 58), ("Team to confirm", 34), ("Team reply", 24));
         foreach (var r in Of("model"))
@@ -368,7 +369,7 @@ public sealed class AccSummary
         }
         Keep(setup); Keep(names); Keep(purge); Keep(layers);
 
-        var graphical = Sheet("Graphical", "Issue: to correct. Minor: correct it, or write why it is right. Can be ignored: listed only.", ("No", 6), ("Element", 26), ("With", 26), ("What is wrong", 66), ("Level", 14), ("What to do", 46), ("Id in Civil 3D", 12), ("Team reply", 34));
+        var graphical = Sheet("Graphical", "Issue: to correct. Minor: correct it, or write why it is right. Can be ignored: listed only.", ("No", 6), ("Element", 26), ("With", 26), ("What is wrong", 66), ("Level", 14), ("What to do", 46), (idColumn, 12), ("Team reply", 34));
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var model = _reports.TryGetValue("graphical", out var g) ? g.Model : null;
         foreach (var (r, f) in Of("graphical").Where(r => r.Rule.Check?.Collection is not { Length: > 0 } c || seen.Add(c)).SelectMany(r => Listed(r).Select(f => (r, f)))
@@ -377,7 +378,7 @@ public sealed class AccSummary
                 f.Suggested ?? r.Rule.Fix?.Instruction, f.ElementId, f.Justification ?? "");
         Keep(graphical);
 
-        var info = Sheet("Non-graphical", confirmNote, ("No", 6), ("Object", 16), ("Name", 28), ("Network", 32), ("What is wrong", 60), ("Level", 10), ("Value now", 44), ("What to change", 60), ("Team to confirm", 44), ("Id in Civil 3D", 12), ("Team reply", 24));
+        var info = Sheet("Non-graphical", confirmNote, ("No", 6), ("Object", 16), ("Name", 28), ("Network", 32), ("What is wrong", 60), ("Level", 10), ("Value now", 44), ("What to change", 60), ("Team to confirm", 44), (idColumn, 12), ("Team reply", 24));
         var infoModel = _reports.TryGetValue("nongraphical", out var ng) ? ng.Model : null;
         foreach (var r in Of("nongraphical"))
             foreach (var f in Listed(r))

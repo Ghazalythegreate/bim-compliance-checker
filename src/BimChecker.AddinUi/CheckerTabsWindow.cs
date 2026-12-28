@@ -48,6 +48,7 @@ namespace BimChecker.AddinUi
         private readonly Button _runAll = new Button { Text = "Run all checks", Width = 150, Height = 32 };
         private readonly Button _collect = new Button { Text = "Collect reference model...", Width = 190, Height = 32, Visible = false };
         private readonly Button _collectFolder = new Button { Text = "Collect from a folder...", Width = 170, Height = 32, Visible = false };
+        private readonly Button _checkFolder = new Button { Text = "Check a folder...", Width = 150, Height = 32, Visible = false };
         private readonly Button _acc = new Button { Text = "ACC summary", Width = 140, Height = 32 };
         private readonly TextBox _accText = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, BackColor = SystemColors.Window };
         private readonly Button _accCopy = new Button { Text = "Copy text", Width = 110, Height = 28, Enabled = false };
@@ -66,6 +67,9 @@ namespace BimChecker.AddinUi
         /// window over Civil 3D, so the add-in starts it afterwards.
         /// </summary>
         public bool FolderCollectRequested { get; private set; }
+
+        /// <summary>"Check a folder" was pressed: started by the add-in after the window closes, for the same reason.</summary>
+        public bool FolderCheckRequested { get; private set; }
 
         /// <param name="sessionFor">The last check per tool in this Civil 3D session, so reopening shows it again.</param>
         /// <param name="startTool">The tab to open on (null: Summary when a check has run, else Splash screen).</param>
@@ -87,6 +91,8 @@ namespace BimChecker.AddinUi
             {
                 _collect.Visible = true;
                 _collectFolder.Visible = true;
+                _checkFolder.Visible = true;
+                _checkFolder.Click += (s, e) => { FolderCheckRequested = true; DialogResult = DialogResult.Cancel; Close(); };
                 _collectFolder.Click += (s, e) => { FolderCollectRequested = true; DialogResult = DialogResult.Cancel; Close(); };
                 _collect.Click += (s, e) => OpenCollect(collector, host.ModelName);
             }
@@ -145,7 +151,7 @@ namespace BimChecker.AddinUi
         {
             var intro = new Label
             {
-                Text = "Press ACC summary to run the four checks and get the text for ACC, with the Excel for the team. Double-click a row to open its tab. These check the open model; title blocks are checked in the Drawings tab, on a folder of DWGs and PDFs.",
+                Text = "Press ACC summary to run the four checks and get the text for ACC, with the Excel for the team. Double-click a row to open its tab. These check the open model. To check all files of an ACC review and pick the comments, press Check a folder. Title blocks are checked in the Drawings tab, on a folder of DWGs and PDFs.",
                 AutoSize = true,
                 Padding = new Padding(0, 0, 0, 8),
             };
@@ -153,6 +159,7 @@ namespace BimChecker.AddinUi
             _acc.Font = _runAll.Font;
             actions.Controls.Add(_acc);
             actions.Controls.Add(_runAll);
+            actions.Controls.Add(_checkFolder);
             actions.Controls.Add(_collect);
             actions.Controls.Add(_collectFolder);
             _summaryStatus.Padding = new Padding(10, 9, 0, 0);

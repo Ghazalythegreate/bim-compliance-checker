@@ -41,8 +41,17 @@ public static class DrawingComment
         return string.Join("\r\n", lines);
     }
 
+    /// <summary>The same points one by one, each a full sentence that stands on its own: the folder check's tick list.</summary>
+    public static List<string> Points(DrawingResult d, string register)
+    {
+        var w = new Writer(d.Number, register) { EachAlone = true };
+        return [.. Must(d, w), .. Check(d, w).Select(c => $"Please check {c}{(c.EndsWith(".") ? "" : ".")}")];
+    }
+
     private sealed class Writer
     {
+        /// <summary>Each sentence can be used without the others, so each says what it is compared with.</summary>
+        public bool EachAlone;
         private uint _seed = 17;
         private bool _saidRegister;
         public string Register { get; }
@@ -50,7 +59,7 @@ public static class DrawingComment
         /// <summary>One of the wordings: fixed for a drawing, different along its comment and between drawings.</summary>
         public string Pick(params string[] options) { _seed = _seed * 1103515245 + 12345; return options[(int)((_seed >> 16) % (uint)options.Length)]; }
         /// <summary>" as per the MIDP" the first time only.</summary>
-        public string AsPer() { if (_saidRegister) return ""; _saidRegister = true; return $" as per the {Register}"; }
+        public string AsPer() { if (_saidRegister && !EachAlone) return ""; _saidRegister = true; return $" as per the {Register}"; }
         public void Said() => _saidRegister = true;
     }
 

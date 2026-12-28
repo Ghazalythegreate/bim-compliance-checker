@@ -32,25 +32,30 @@ namespace BimChecker.Civil3D
                     {
                         run.ReadAll((path, tell) => Read(path, tell, stuck), () => window.StopPressed, window.Tell, AddinSettings.Log);
                     }
-                    finally
-                    {
-                        foreach (var doc in stuck.ToList()) if (Close(doc)) stuck.Remove(doc);
-                        try { if (start is not null && !start.IsDisposed) AcApp.DocumentManager.MdiActiveDocument = start; }
-                        catch (System.Exception ex) { AddinSettings.Log("Collect from folder, back to the first drawing: " + ex.Message); }
-                    }
+                    finally { Finish(stuck, start); }
                 }
-                if (stuck.Count > 0)
-                    System.Windows.Forms.MessageBox.Show("Civil 3D could not close " + string.Join(", ", stuck.Select(d => Path.GetFileName(d.Name))) +
-                        ". Close it yourself, without saving.", "Collect reference models");
+                SayStuck(stuck, "Collect reference models");
                 using var result = new FolderResultWindow(run);
                 AcApp.ShowModalDialog(result);
             }
         }
 
-        private static ReferenceModel Read(string path, Action<string> tell, List<Document> stuck)
+        private static ReferenceModel Read(string path, Action<string> tell, List<Document> stuck) =>
+            With(path, "collect from a folder", stuck, (host, open) =>
+            {
+                var m = host.CollectReference(tell);
+                if (open) m.Notes.Add("This model was already open in Civil 3D: it was read as it is on screen, with any unsaved changes, and left open.");
+                return m;
+            });
+
+        /// <summary>
+        /// Opens a drawing read-only, runs <paramref name="work"/> on it and closes it without saving. A drawing the person
+        /// already has open is used as it is on screen (second argument true) and left open.
+        /// </summary>
+        internal static T With<T>(string path, string what, List<Document> stuck, Func<Civil3DModelHost, bool, T> work)
         {
             if (!File.Exists(path)) throw new FileNotFoundException("The file is no longer there.");
-            using var work = StepTrace.Work("Civil 3D | collect from a folder | " + Path.GetFileName(path));
+            using var trace = StepTrace.Work("Civil 3D | " + what + " | " + Path.GetFileName(path));
             var doc = OpenDocument(path);
             bool mine = doc is null;
             StepTrace.Step("opening " + Path.GetFileName(path));
@@ -58,19 +63,16 @@ namespace BimChecker.Civil3D
             try
             {
                 if (AcApp.DocumentManager.MdiActiveDocument != doc) AcApp.DocumentManager.MdiActiveDocument = doc;
-                ReferenceModel m;
                 using (doc.LockDocument())
                 {
                     var before = HostApplicationServices.WorkingDatabase;
                     try
                     {
                         HostApplicationServices.WorkingDatabase = doc.Database;
-                        m = new Civil3DModelHost(doc).CollectReference(tell);
+                        return work(new Civil3DModelHost(doc), !mine);
                     }
                     finally { HostApplicationServices.WorkingDatabase = before; }
                 }
-                if (!mine) m.Notes.Add("This model was already open in Civil 3D: it was read as it is on screen, with any unsaved changes, and left open.");
-                return m;
             }
             finally
             {
@@ -80,6 +82,21 @@ namespace BimChecker.Civil3D
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
             }
+        }
+
+        /// <summary>After a run: closes what could not be closed before and goes back to the drawing the person was in.</summary>
+        internal static void Finish(List<Document> stuck, Document? start)
+        {
+            foreach (var doc in stuck.ToList()) if (Close(doc)) stuck.Remove(doc);
+            try { if (start is not null && !start.IsDisposed) AcApp.DocumentManager.MdiActiveDocument = start; }
+            catch (System.Exception ex) { AddinSettings.Log("Folder run, back to the first drawing: " + ex.Message); }
+        }
+
+        internal static void SayStuck(List<Document> stuck, string title)
+        {
+            if (stuck.Count > 0)
+                System.Windows.Forms.MessageBox.Show("Civil 3D could not close " + string.Join(", ", stuck.Select(d => Path.GetFileName(d.Name))) +
+                    ". Close it yourself, without saving.", title);
         }
 
         /// <summary>The drawing if the person already has it open; it is read there and never closed.</summary>
@@ -97,7 +114,7 @@ namespace BimChecker.Civil3D
         }
 
         /// <summary>Switches off notices that would wait for a click while files are opened, and puts them back after.</summary>
-        private sealed class QuietOpening : IDisposable
+        internal sealed class QuietOpening : IDisposable
         {
             private readonly Dictionary<string, object> _before = new Dictionary<string, object>();
 

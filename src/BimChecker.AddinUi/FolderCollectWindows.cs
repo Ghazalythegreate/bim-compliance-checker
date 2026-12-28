@@ -158,8 +158,13 @@ namespace BimChecker.AddinUi
 
         public bool StopPressed => _stop;
 
-        public RunProgress()
+        private readonly string _title, _unit;
+
+        /// <param name="unit">What one step is: "Model" or "File".</param>
+        public RunProgress(string title = "Collecting reference models", string unit = "Model")
         {
+            _title = title;
+            _unit = unit;
             _thread = new Thread(Loop) { IsBackground = true, Name = "BIM checker progress" };
             _thread.SetApartmentState(ApartmentState.STA);
             _thread.Start();
@@ -172,7 +177,7 @@ namespace BimChecker.AddinUi
             {
                 var form = new Form
                 {
-                    Text = "Collecting reference models", FormBorderStyle = FormBorderStyle.FixedDialog, ControlBox = false, ShowInTaskbar = false,
+                    Text = _title, FormBorderStyle = FormBorderStyle.FixedDialog, ControlBox = false, ShowInTaskbar = false,
                     TopMost = true, StartPosition = FormStartPosition.Manual, ClientSize = new Size(440, 136), Font = SystemFonts.MessageBoxFont,
                 };
                 // Bottom right, so that a message from Civil 3D in the middle of the screen is not covered.
@@ -194,7 +199,7 @@ namespace BimChecker.AddinUi
 
         public void Tell(int number, int of, string model, string text) => Do(() =>
         {
-            _head!.Text = $"Model {number} of {of}: {model}";
+            _head!.Text = $"{_unit} {number} of {of}: {model}";
             _text!.Text = text;
             _bar!.Maximum = Math.Max(1, of);
             _bar.Value = Math.Min(_bar.Maximum, number - 1);

@@ -6,7 +6,7 @@ namespace BimChecker.Core;
 /// </summary>
 public static class ToolVersion
 {
-    public const string Number = "9.9";
+    public const string Number = "10.0";
 
     /// <summary>"BIM compliance checker, version 9.9"</summary>
     public const string Name = "BIM compliance checker, version " + Number;

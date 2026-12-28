@@ -44,7 +44,7 @@ namespace BimChecker.Revit
             try
             {
                 Application.EnableVisualStyles();
-                var host = new RevitModelHost(uiDoc);
+                var host = new RevitModelHost(uiDoc.Document);
                 var key = Tool ?? "";
                 if (!Sessions.TryGetValue(key, out var session)) Sessions[key] = session = new CheckSession();
                 using var window = new CheckerWindow(host, session, Tool);

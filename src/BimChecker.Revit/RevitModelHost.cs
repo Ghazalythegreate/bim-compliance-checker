@@ -5,7 +5,6 @@ using System.IO;
 using System.Linq;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Architecture;
-using Autodesk.Revit.UI;
 using BimChecker.AddinUi;
 using BimChecker.Core.Engine;
 
@@ -17,14 +16,15 @@ namespace BimChecker.Revit
     /// </summary>
     public sealed class RevitModelHost : IModelHost
     {
-        private readonly UIDocument _uiDoc;
-        private Document Doc => _uiDoc.Document;
+        private Document Doc { get; }
+        /// <summary>The file this model was opened from by the folder check: a detached model does not know its own name.</summary>
+        private readonly string? _path;
 
-        public RevitModelHost(UIDocument uiDoc) { _uiDoc = uiDoc; }
+        public RevitModelHost(Document doc, string? path = null) { Doc = doc; _path = path; }
 
         public string ProductName => "Revit " + Doc.Application.VersionNumber;
         public string Platform => "revit";
-        public string ModelName => Doc.Title;
+        public string ModelName => _path is null ? Doc.Title : Path.GetFileNameWithoutExtension(_path);
         public string ModelPath => CentralOrLocalPath() ?? "";
 
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -98,6 +98,7 @@ namespace BimChecker.Revit
 
         private string? CentralOrLocalPath()
         {
+            if (_path is not null) return _path;
             try
             {
                 if (Doc.IsWorkshared)
