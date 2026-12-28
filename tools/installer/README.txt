@@ -129,6 +129,13 @@ Check exports: the NWC and IFC against the model (from test version 10.1)
     - A model with no NWC and no IFC in the folder gets no "Exports" lines.
     - Revit models are not compared yet.
 
+What changed in test version 10.4
+  - A network (gravity or pressure) is only a container: nothing is said
+    about the network object or its layer, in the model or in an export. Its
+    parts (pipes, structures, fittings) are still compared, and a part that
+    is really on layer 0 is still listed with that layer.
+  - Everything else is as in 10.3.
+
 What changed in test version 10.3
   One simple window to start from.
   - Civil 3D: type BIMCHECK. It now opens straight to the folder check:

@@ -58,7 +58,8 @@ public static class ModelObjects
         if (c is "LAYER" or "BLOCKRECORD" or "BLOCKTABLERECORD" or "LAYERTABLERECORD" or "ACDBLAYERTABLERECORD" or "ACDBBLOCKTABLERECORD" or "") return ModelObjectKind.NotGraphic;
         bool civil = c.StartsWith("AECC", StringComparison.Ordinal);
         // "AECC_NETWORK" is the network itself (a container); its parts are pipes and structures.
-        if (civil && (c == "AECCNETWORK" || c == "AECCDBNETWORK" || c == "AECCPRESSUREPIPENETWORK" || c == "AECCDBPRESSUREPIPENETWORK")) return ModelObjectKind.NotModel;
+        // Whatever Civil 3D calls it: a class that ends with "NETWORK" is the container, never a part.
+        if (civil && c.EndsWith("NETWORK", StringComparison.Ordinal)) return ModelObjectKind.NotModel;
         if (NotModelWords.Any(c.Contains)) return ModelObjectKind.NotModel;
         if (civil && c.Contains("SURFACE")) return ModelObjectKind.Surface;
         if (civil && c.Contains("FEATURELINE")) return ModelObjectKind.Flat;

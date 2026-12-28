@@ -250,6 +250,39 @@ public class ExportsTests
         Assert.Equal("", BimChecker.Core.Review.FolderReview.ExportsFound("M3.dwg", names));
     }
 
+    /// <summary>
+    /// A network is only a container (Ghazaly, 2026-12-28): the network object itself sits on layer 0 in Civil 3D, and
+    /// nothing is said about it, in the model or in an export. Its parts are what is compared.
+    /// </summary>
+    [Theory]
+    [InlineData("AECC_NETWORK")]
+    [InlineData("AeccDbNetwork")]
+    [InlineData("AECC_PRESSURE_PIPE_NETWORK")]
+    [InlineData("AECC_PRESSUREPIPENETWORK")]
+    [InlineData("AECC_PRESSURE_NETWORK")]
+    [InlineData("AECC_PIPE_NETWORK")]
+    [InlineData("AECC_SITE")]
+    [InlineData("AECC_NETWORK_PART_CONNECTOR")]
+    public void A_network_or_other_container_is_never_a_finding(string cls)
+    {
+        var model = new[] { M("A1", "AECC_PIPE", layer: "C-STRM-PIPE"), M("N1", cls, layer: "0") };
+        // In neither export: not "missing".
+        var r = ExportMatch.Compare(model, null, File("IFC", E("A1")), File("NWC", new ExportObject { Handle = "A1" }));
+        Assert.Empty(r.Findings);
+        Assert.Equal(1, r.ModelObjects);
+        // In both exports: not "extra", and nothing about its layer.
+        r = ExportMatch.Compare(model, null, File("IFC", E("A1"), E("N1")), File("NWC", new ExportObject { Handle = "A1" }, new ExportObject { Handle = "N1", Type = "AeccDbNetwork" }));
+        Assert.Empty(r.Findings);
+        Assert.DoesNotContain(r.Lines(), l => l.Contains("layer 0"));
+    }
+
+    [Fact]
+    public void A_part_on_layer_0_is_still_compared()
+    {
+        var r = ExportMatch.Compare([M("A1", "AECC_PIPE", layer: "0")], null, File("IFC"), File("NWC", new ExportObject { Handle = "A1" }));
+        Assert.Equal("Pipe on layer 0 (id A1) is in the model but missing from the IFC.", Assert.Single(r.Findings).Text);
+    }
+
     [Fact]
     public void A_road_model_is_not_compared_yet()
     {
