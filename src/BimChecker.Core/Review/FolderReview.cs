@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using BimChecker.Core.Drawings;
 using BimChecker.Core.Engine;
+using BimChecker.Core.Exports;
 using BimChecker.Core.Profiles;
 using BimChecker.Core.Reference;
 using BimChecker.Core.Registers;
@@ -36,6 +37,8 @@ public sealed class ReviewEntry
     public List<string> Notes { get; set; } = [];
     /// <summary>The Excel with every finding, in the run's folder.</summary>
     public string? Excel { get; set; }
+    /// <summary>The page with the plan of the export findings, in the run's folder; null when no export was compared.</summary>
+    public string? Picture { get; set; }
     /// <summary>The comment as it was last copied, to show which files are done (and when it changed since).</summary>
     public string? Copied { get; set; }
 
@@ -273,8 +276,10 @@ public sealed class FolderReview
                 var model = readModel(file.Path, tell);
                 var summary = checks.Run(model, name, justificationsFolder, log, tell);
                 Entries.RemoveAll(e => !e.Drawing && Same(e.Paths[0], file.Path));
-                var entry = Of(summary, file.Path);
+                var exports = CompareExports ? Exports(model, file.Path, checks.Profile, tell, log) : null;
+                var entry = Of(summary, file.Path, exports is null ? null : ExportSheet(summary.Model, exports.Value.Report));
                 entry.Notes.AddRange(model.ReadNotes);
+                if (exports is { } x) AddExports(entry, model, x.Report, x.Ifc);
                 Entries.Add(entry);
             });
             if (!go) break;
@@ -285,7 +290,111 @@ public sealed class FolderReview
         Write();
     }
 
-    private ReviewEntry Of(AccSummary s, string path)
+    // ---------------- exports ----------------
+
+    public const string ExportsPart = "Exports";
+
+    /// <summary>Each model is also compared with the NWC and IFC of the same file name found under the folder.</summary>
+    public bool CompareExports { get; set; } = true;
+
+    private Dictionary<string, List<string>>? _exportFiles;
+
+    /// <summary>The NWC or IFC of a model: same file name, in the model's own folder first, else anywhere under the checked folder.</summary>
+    private string? ExportOf(string modelPath, string extension, List<string> notes)
+    {
+        if (_exportFiles is null)
+        {
+            _exportFiles = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+            var all = Find(SourceFolder, true, [".nwc", ".ifc"]);
+            var beside = Path.GetDirectoryName(modelPath);
+            if (beside is not null && Directory.Exists(beside)) all.AddRange(Find(beside, false, [".nwc", ".ifc"]).Where(f => !all.Contains(f, StringComparer.OrdinalIgnoreCase)));
+            foreach (var f in all)
+            {
+                if (!_exportFiles.TryGetValue(Path.GetFileName(f), out var list)) _exportFiles[Path.GetFileName(f)] = list = [];
+                list.Add(f);
+            }
+        }
+        if (!_exportFiles.TryGetValue(Path.GetFileNameWithoutExtension(modelPath) + extension, out var found)) return null;
+        var own = found.FirstOrDefault(f => Same(Path.GetDirectoryName(f) ?? "", Path.GetDirectoryName(modelPath) ?? ""));
+        if (own is null && found.Count > 1) notes.Add($"{found.Count} files named {Path.GetFileName(found[0])} are under the folder; the first one was used: {found[0]}");
+        return own ?? found[0];
+    }
+
+    private (ExportReport Report, ExportFile? Ifc)? Exports(ModelSnapshot model, string path, ProjectProfile profile, Action<string> tell, Action<string>? log)
+    {
+        try
+        {
+            var notes = new List<string>();
+            var ifcPath = ExportOf(path, ".ifc", notes);
+            var nwcPath = ExportOf(path, ".nwc", notes);
+            if (ifcPath is null && nwcPath is null) return (ExportMatch.Compare([], null, null, null), null);
+            if (model.Objects is null)
+            {
+                var none = new ExportReport();
+                none.Notes.Add("The exports were not compared: the objects of this model could not be listed" + (model.Platform == "revit" ? " (Revit models are not compared yet)." : "."));
+                return (none, null);
+            }
+            tell("Comparing the NWC and IFC with the model...");
+            var ifc = ifcPath is null ? null : IfcExportReader.Read(ifcPath);
+            var nwc = nwcPath is null ? null : NwcExportReader.Read(nwcPath);
+            var options = new ExportOptions();
+            if (profile.HasValue("$profile.exports.ifcVersion")) options.IfcSchema = profile.ResolveString("$profile.exports.ifcVersion");
+            if (profile.Get("$profile.exports.toleranceM") is System.Text.Json.Nodes.JsonValue v && v.TryGetValue<double>(out var tol) && tol > 0) options.ToleranceM = tol;
+            if (profile.Sources["exports.ifcVersion"] is System.Text.Json.Nodes.JsonObject src && src["document"]?.ToString() is { Length: > 0 } doc)
+                options.IfcSchemaSource = doc + (src["revision"]?.ToString() is { Length: > 0 } rev ? ", revision " + rev : "") + (src["location"]?.ToString() is { Length: > 0 } at ? ", " + at : "");
+            var report = ExportMatch.Compare(model.Objects, model.SavedAt, ifc, nwc, options);
+            report.Notes.InsertRange(0, notes);
+            return (report, ifc);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex)
+        {
+            log?.Invoke($"Folder check, exports of {Path.GetFileName(path)}: {ex}");
+            var failed = new ExportReport();
+            failed.Notes.Add("The exports were not compared: " + ex.Message);
+            return (failed, null);
+        }
+    }
+
+    private void AddExports(ReviewEntry entry, ModelSnapshot model, ExportReport report, ExportFile? ifc)
+    {
+        foreach (var line in report.Lines()) entry.Lines.Add(new ReviewLine { Part = ExportsPart, Text = line });
+        foreach (var n in report.Notes) entry.Notes.Add($"{ExportsPart}: {n}");
+        // Without an export to compare there is no line: a review folder often holds the models alone. The note says so.
+        if (report.Compared.Count == 0) return;
+        if (report.Findings.Count == 0)
+            entry.Lines.Add(new ReviewLine { Part = ExportsPart, Finding = false, Text = $"The {string.Join(" and the ", report.Compared)} hold the same {report.ModelObjects} objects as the model, nothing extra and nothing missing." });
+        try
+        {
+            entry.Picture = Path.GetFileNameWithoutExtension(entry.Excel) is { Length: > 0 } stem ? stem.Replace(" - findings", "") + " - exports.html" : null;
+            if (entry.Picture is not null) File.WriteAllText(Path.Combine(Folder, entry.Picture), ExportPicture.Html(entry.Name, model.Objects ?? [], report, ifc), new UTF8Encoding(false));
+        }
+        catch (Exception) { entry.Picture = null; }
+    }
+
+    private static XlsxSheet ExportSheet(string model, ExportReport report)
+    {
+        var x = new XlsxSheet { Name = "Exports", Title = model + ": NWC and IFC against the model", Columns = [("No", 6), ("Export", 9), ("Result", 22), ("What was found", 90), ("Object id", 12), ("Layer", 22), ("In the model (m)", 44), ("In the export (m)", 44), ("Team reply", 24)] };
+        x.Notes.Add(ExportPicture.Summary(report));
+        foreach (var n in report.Notes) x.Notes.Add(n);
+        foreach (var f in report.Findings)
+            x.Add(x.Rows.Count + 1, f.Export, f.Kind switch
+            {
+                ExportFinding.Missing => "Missing from the export",
+                ExportFinding.Extra => "Not in the model",
+                ExportFinding.NotModel => "Should not be exported",
+                ExportFinding.Flat => "2D object",
+                ExportFinding.Surface => "Surface",
+                ExportFinding.Moved or ExportFinding.Shifted => "Different place or size",
+                ExportFinding.Older => "Older than the model",
+                ExportFinding.Version => "IFC version",
+                ExportFinding.NoFile => "No file",
+                _ => f.Kind,
+            }, f.Text, f.Handle ?? "", f.Layer ?? "", f.ModelBox ?? "", f.ExportBox ?? "", "");
+        return x;
+    }
+
+    private ReviewEntry Of(AccSummary s, string path, XlsxSheet? more = null)
     {
         var e = new ReviewEntry { Name = s.Model, Paths = [path] };
         foreach (var p in s.Parts)
@@ -295,7 +404,8 @@ public sealed class FolderReview
             foreach (var (check, why) in p.NotChecked) e.Notes.Add($"{p.Name}, {check}: not checked. {why}");
         }
         e.Excel = Unique(ReferencePackage.SafeFileName(s.Model) + " - findings.xlsx");
-        s.SaveExcel(Path.Combine(Folder, e.Excel));
+        if (more is null || (more.Rows.Count == 0 && more.Notes.Count <= 1)) s.SaveExcel(Path.Combine(Folder, e.Excel));
+        else XlsxWriter.Write(Path.Combine(Folder, e.Excel), [.. s.Sheets(), more]);
         return e;
     }
 

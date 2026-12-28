@@ -189,4 +189,98 @@ public class FolderReviewTests
         Assert.True(set.Profile.HasValue("$profile.register.name"));
         Assert.NotEmpty(set.ParameterNames());
     }
+
+    // ---------------- exports (test version 10.1) ----------------
+
+    private static ModelSnapshot ModelWithObjects(string path)
+    {
+        var m = Model(path);
+        m.SavedAt = new DateTime(2026, 12, 22, 9, 45, 0);
+        m.Objects =
+        [
+            new() { Handle = "A1", Class = "AECC_PIPE", Name = "CO-01", Layer = "C-STRM-PIPE", Min = [10, 20, 1.5], Max = [14, 28, 1.5], Slack = 0.5, Line = [10, 20, 14, 28] },
+            new() { Handle = "A2", Class = "AECC_STRUCTURE", Name = "MH-01", Layer = "C-STRM-STRC", Min = [14, 28, 0], Max = [14, 28, 3], Slack = 1 },
+            new() { Handle = "A3", Class = "AECC_PIPE", Name = "CO-02", Layer = "C-STRM-PIPE", Min = [14, 28, 1.5], Max = [30, 28, 1.5], Slack = 0.5 },
+            new() { Handle = "L1", Class = "LAYER", Name = "C-STRM-PIPE" },
+        ];
+        return m;
+    }
+
+    private static void WriteExports(string folder, string model, bool nwc = true)
+    {
+        // The IFC holds the first pipe and the manhole, and one object that is not in the model; the second pipe is missing.
+        var body = ExportsTests.Box(100, 0xA1, "#12", 9.6, 19.6, 1.1, 14.4, 28.4, 1.9) + "\n" + ExportsTests.Box(200, 0xA2, "#12", 13.2, 27.2, -0.2, 14.8, 28.8, 3) + "\n" + ExportsTests.Box(300, 0xB9, "#12", 40, 40, 0, 42, 42, 2);
+        File.WriteAllText(Path.Combine(folder, model + ".ifc"), ExportsTests.Ifc(body));
+        if (!nwc) return;
+        var raw = ExportsTests.HandleRecord("AeccDbPipe", 0xA1, false).Concat(ExportsTests.HandleRecord("AeccDbStructure", 0xA2, true)).Concat(ExportsTests.HandleRecord("AeccDbPipe", 0xA3, false)).Concat(ExportsTests.HandleRecord("", 0xFF1, false)).ToArray();
+        File.WriteAllBytes(Path.Combine(folder, model + ".nwc"), ExportsTests.Zlib(raw));
+    }
+
+    [Fact]
+    public void A_model_is_compared_with_the_NWC_and_IFC_of_the_same_name()
+    {
+        var (folder, runs, midp) = Setup();
+        var sub = Directory.CreateDirectory(Path.Combine(folder, "Exports")).FullName;
+        WriteExports(sub, M1);
+        var before = Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Length;
+        var run = FolderReview.Start(runs, folder, Files(folder), midp);
+        Check(run, midp, ModelWithObjects);
+
+        var e = run.Entries.Single(e => e.Name == M1);
+        var lines = e.Lines.Where(l => l.Part == FolderReview.ExportsPart).Select(l => l.Text).ToList();
+        Assert.Equal(4, lines.Count);
+        Assert.Contains(lines, l => l.StartsWith("IFC: the file is IFC 2x3, and the project asks for IFC 4.3 (P2426-AUH-GAM-PL-00004, revision AB, 7.2.3"));
+        Assert.Contains(lines, l => l.StartsWith("IFC: the export was made on 19 Dec 2026 15:59, before the model was last saved (22 Dec 2026 09:45)"));
+        Assert.Contains(lines, l => l == "IFC: pipe CO-02 on layer C-STRM-PIPE (id A3) is in the model but not in the export.");
+        Assert.Contains(lines, l => l.StartsWith("IFC: object, 2 x 2 x 2 m at E 41.00, N 41.00 (id B9) is in the export but not in the model"));
+        Assert.All(e.Lines.Where(l => l.Part == FolderReview.ExportsPart), l => Assert.False(l.Ticked));
+        Assert.Contains(e.Notes, n => n.StartsWith("Exports: NWC: The NWC is read for which objects it holds"));
+
+        // The page with the plan and the Excel sheet are in the run's folder; nothing is written next to the files.
+        Assert.Equal(M1 + " - exports.html", e.Picture);
+        var page = File.ReadAllText(Path.Combine(run.Folder, e.Picture!));
+        Assert.Contains("<svg", page);
+        Assert.Contains("pipe CO-02 on layer C-STRM-PIPE (id A3) is in the model but not in the export", page);
+        Assert.Equal(before, Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Length);
+        using var book = new ClosedXML.Excel.XLWorkbook(Path.Combine(run.Folder, e.Excel!));
+        var sheet = book.Worksheet("Exports");
+        Assert.Contains(sheet.CellsUsed().Select(c => c.GetString()), c => c == "Missing from the export");
+
+        // A ticked export line goes into the comment under its own part.
+        e.Lines.First(l => l.Part == FolderReview.ExportsPart && l.Text.Contains("CO-02")).Ticked = true;
+        Assert.Equal($"{M1}, BIM review:\r\nExports: IFC: pipe CO-02 on layer C-STRM-PIPE (id A3) is in the model but not in the export.", e.Comment());
+
+        // The other model has no exports in the folder: no line, one note, no picture.
+        var other = run.Entries.Single(e => e.Name == M2);
+        Assert.DoesNotContain(other.Lines, l => l.Part == FolderReview.ExportsPart);
+        Assert.Contains(other.Notes, n => n.StartsWith("Exports: No NWC or IFC with this file name"));
+        Assert.Null(other.Picture);
+    }
+
+    [Fact]
+    public void One_export_without_the_other_and_exports_that_match()
+    {
+        var (folder, runs, midp) = Setup();
+        WriteExports(folder, M1, nwc: false);
+        // For the second model: an NWC and an IFC with exactly its objects.
+        var body = ExportsTests.Box(100, 0xA1, "#12", 9.6, 19.6, 1.1, 14.4, 28.4, 1.9) + "\n" + ExportsTests.Box(200, 0xA2, "#12", 13.2, 27.2, -0.2, 14.8, 28.8, 3) + "\n" + ExportsTests.Box(300, 0xA3, "#12", 13.6, 27.6, 1.1, 30.4, 28.4, 1.9);
+        File.WriteAllText(Path.Combine(folder, M2 + ".ifc"), ExportsTests.Ifc(body, "IFC4X3_ADD2").Replace("2026-12-19T15:59:45", "2026-12-22T10:00:00"));
+        File.WriteAllBytes(Path.Combine(folder, M2 + ".nwc"), ExportsTests.Zlib(ExportsTests.HandleRecord("AeccDbPipe", 0xA1, false).Concat(ExportsTests.HandleRecord("AeccDbStructure", 0xA2, false)).Concat(ExportsTests.HandleRecord("AeccDbPipe", 0xA3, false)).ToArray()));
+        var run = FolderReview.Start(runs, folder, Files(folder), midp);
+        Check(run, midp, ModelWithObjects);
+
+        var first = run.Entries.Single(e => e.Name == M1);
+        Assert.Contains(first.Lines, l => l.Part == FolderReview.ExportsPart && l.Text == "NWC: no NWC export with this file name was found in the folder.");
+        var second = run.Entries.Single(e => e.Name == M2);
+        var line = Assert.Single(second.Lines, l => l.Part == FolderReview.ExportsPart);
+        Assert.False(line.Finding);
+        Assert.Equal("The IFC and the NWC hold the same 3 objects as the model, nothing extra and nothing missing.", line.Text);
+        Assert.NotNull(second.Picture);
+
+        // A model whose objects were not listed (Revit) is not compared, and says so.
+        var run2 = FolderReview.Start(runs, folder, Files(folder), midp);
+        Check(run2, midp);
+        Assert.DoesNotContain(run2.Entries.SelectMany(e => e.Lines), l => l.Part == FolderReview.ExportsPart);
+        Assert.Contains(run2.Entries.Single(e => e.Name == M1).Notes, n => n.StartsWith("Exports: The exports were not compared: the objects of this model could not be listed"));
+    }
 }

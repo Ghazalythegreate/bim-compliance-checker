@@ -9,7 +9,7 @@ public class ExportsTests
     // ---------------- IFC ----------------
 
     /// <summary>The GlobalId Civil 3D writes: a fixed first half, the handle in the second.</summary>
-    private static string Guid(ulong handle, ulong high = 0x89dcce7c33018f66)
+    internal static string Guid(ulong handle, ulong high = 0x89dcce7c33018f66)
     {
         const string a = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$";
         var c = new char[22];
@@ -18,7 +18,7 @@ public class ExportsTests
         return new string(c);
     }
 
-    private static string Ifc(string body, string schema = "IFC2X3", string unit = "#5= IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);") => $"""
+    internal static string Ifc(string body, string schema = "IFC2X3", string unit = "#5= IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);") => $"""
         ISO-10303-21;
         HEADER;
         /* a comment; with a semicolon */
@@ -38,7 +38,7 @@ public class ExportsTests
         """;
 
     /// <summary>A box as a faceted brep with two faces (enough for its points), placed by #place.</summary>
-    private static string Box(int id, ulong handle, string place, double x1, double y1, double z1, double x2, double y2, double z2, string name = "BUILDINGELEMENTPROXY(1)")
+    internal static string Box(int id, ulong handle, string place, double x1, double y1, double z1, double x2, double y2, double z2, string name = "BUILDINGELEMENTPROXY(1)")
     {
         FormattableString s = $"""
             #{id}= IFCBUILDINGELEMENTPROXY('{Guid(handle)}',$,'{name}',$,$,{place},#{id + 1},$,$);
@@ -131,14 +131,14 @@ public class ExportsTests
 
     // ---------------- NWC ----------------
 
-    private static byte[] Zlib(byte[] raw)
+    internal static byte[] Zlib(byte[] raw)
     {
         var ms = new MemoryStream();
         using (var z = new ZLibStream(ms, CompressionLevel.Optimal, true)) z.Write(raw);
         return ms.ToArray();
     }
 
-    private static byte[] HandleRecord(string cls, ulong handle, bool padded)
+    internal static byte[] HandleRecord(string cls, ulong handle, bool padded)
     {
         var ms = new MemoryStream();
         void W(params byte[] b) => ms.Write(b);

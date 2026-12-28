@@ -21,6 +21,8 @@ public sealed class ModelObject
     public double[]? Max { get; set; }
     /// <summary>How far the exported shape may reach beyond Min and Max: half the pipe's outer size, the structure's size. 0 for a true box.</summary>
     public double Slack { get; set; }
+    /// <summary>For a pipe: its centre line in plan, [x1, y1, x2, y2], for the picture.</summary>
+    public double[]? Line { get; set; }
 }
 
 public enum ModelObjectKind
