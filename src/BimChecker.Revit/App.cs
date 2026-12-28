@@ -20,33 +20,42 @@ namespace BimChecker.Revit
                 var panel = application.CreateRibbonPanel(tab, "Compliance");
                 var icon = Icons.Load("check32.png");
                 var small = Icons.Load("check16.png");
-                foreach (var (id, text, type, tip) in new[]
+                // Two buttons only (test version 10.3): the folder check to start from, and the open model with its tabs.
+                var folder = new PushButtonData("BimCheckerFolder", "BIM\nCheck", assembly, typeof(FolderCheckCommand).FullName)
                 {
-                    ("BimCheckerSplash", "Splash\nscreen", typeof(SplashCheckCommand), "Models: the splash screen against the MIDP and the BEP."),
-                    ("BimCheckerTitleBlocks", "Title\nblocks", typeof(TitleBlockCheckCommand), "Drawings: every sheet's title block against the MIDP."),
-                    ("BimCheckerCheckModel", "Model", typeof(ModelCheckCommand), "Set-up and naming: units, coordinates, purging, warnings, file size, names."),
-                    ("BimCheckerGraphical", "Graphical\nelements", typeof(GraphicalCheckCommand), "Geometry: duplicates, connections, levels and slopes."),
-                    ("BimCheckerNonGraphical", "Non-graphical\nelements", typeof(NonGraphicalCheckCommand), "Information: Uniclass, LOI and shared parameters."),
-                })
-                {
-                    var button = new PushButtonData(id, text, assembly, type.FullName)
-                    {
-                        ToolTip = tip + " Read-only. Version " + BimChecker.Core.ToolVersion.Number + ".",
-                        LongDescription = "Runs the checking tool's rules on the open model and lists every issue with a suggested fix. Nothing in the model is changed.",
-                    };
-                    if (icon is not null) button.LargeImage = icon;
-                    if (small is not null) button.Image = small;
-                    panel.AddItem(button);
-                }
-                var folder = new PushButtonData("BimCheckerFolder", "Check\na folder", assembly, typeof(FolderCheckCommand).FullName)
-                {
-                    ToolTip = "Checks every model of an ACC review in one folder, then you tick what goes into each file's comment. Read-only. Version " + BimChecker.Core.ToolVersion.Number + ".",
+                    ToolTip = "Start here. Pick a folder: every model in it is checked, then you tick what goes into each file's comment. Read-only. Version " + BimChecker.Core.ToolVersion.Number + ".",
                     LongDescription = "Opens each model detached, checks it and closes it without saving. Nothing is sent to ACC: you copy each comment and paste it yourself.",
                     AvailabilityClassName = typeof(AlwaysAvailable).FullName,
                 };
                 if (icon is not null) folder.LargeImage = icon;
                 if (small is not null) folder.Image = small;
                 panel.AddItem(folder);
+                // The checks of the open model sit behind one button, as a list.
+                var open = new PulldownButtonData("BimCheckerOpenModel", "Check the\nopen model")
+                {
+                    ToolTip = "Checks only the model that is open now, one check at a time. Read-only. Version " + BimChecker.Core.ToolVersion.Number + ".",
+                };
+                if (icon is not null) open.LargeImage = icon;
+                if (small is not null) open.Image = small;
+                if (panel.AddItem(open) is PulldownButton list)
+                    foreach (var (id, text, type, tip) in new[]
+                    {
+                        ("BimCheckerSplash", "Splash screen", typeof(SplashCheckCommand), "The splash screen against the MIDP and the BEP."),
+                        ("BimCheckerCheckModel", "Model", typeof(ModelCheckCommand), "Set-up and naming: units, coordinates, purging, warnings, file size, names."),
+                        ("BimCheckerGraphical", "Graphical elements", typeof(GraphicalCheckCommand), "Geometry: duplicates, connections, levels and slopes."),
+                        ("BimCheckerNonGraphical", "Non-graphical elements", typeof(NonGraphicalCheckCommand), "Information: Uniclass, LOI and shared parameters."),
+                        ("BimCheckerTitleBlocks", "Title blocks", typeof(TitleBlockCheckCommand), "Drawings: every sheet's title block against the MIDP."),
+                    })
+                    {
+                        var button = new PushButtonData(id, text, assembly, type.FullName)
+                        {
+                            ToolTip = tip + " Read-only. Version " + BimChecker.Core.ToolVersion.Number + ".",
+                            LongDescription = "Runs the checking tool's rules on the open model and lists every issue with a suggested fix. Nothing in the model is changed.",
+                        };
+                        if (small is not null) button.Image = small;
+                        if (icon is not null) button.LargeImage = icon;
+                        list.AddPushButton(button);
+                    }
             }
             catch (Exception ex)
             {

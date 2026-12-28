@@ -48,7 +48,7 @@ namespace BimChecker.AddinUi
         private readonly Button _runAll = new Button { Text = "Run all checks", Width = 150, Height = 32 };
         private readonly Button _collect = new Button { Text = "Collect reference model...", Width = 190, Height = 32, Visible = false };
         private readonly Button _collectFolder = new Button { Text = "Collect from a folder...", Width = 170, Height = 32, Visible = false };
-        private readonly Button _checkFolder = new Button { Text = "Check a folder, with NWC / IFC...", Width = 230, Height = 32, Visible = false };
+        private readonly Button _checkFolder = new Button { Text = "Back to: check a folder...", Width = 200, Height = 32, Visible = false };
         private readonly Button _acc = new Button { Text = "ACC summary", Width = 140, Height = 32 };
         private readonly TextBox _accText = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, BackColor = SystemColors.Window };
         private readonly Button _accCopy = new Button { Text = "Copy text", Width = 110, Height = 28, Enabled = false };

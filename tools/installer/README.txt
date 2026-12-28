@@ -43,7 +43,10 @@ Use in Revit 2024 / 2025 / 2026
 Use in Civil 3D 2024 / 2025 / 2026
   1. Open the drawing. If Civil 3D asks about loading the BIM compliance
      checker, choose "Always Load".
-  2. Type BIMCHECK and press Enter. One window opens with a tab per check:
+  2. Type BIMCHECK and press Enter. The folder check opens (see "Check a
+     folder" below): start there. To check only the open drawing, press
+     "Check the open model..." in that window, or type BIMCHECKOPEN. That
+     window has a tab per check:
        Summary                 "ACC summary" (see below), "Run all checks",
                                each check's score
        Splash screen           models: the splash screen against the MIDP
@@ -77,8 +80,7 @@ Check a folder (from test version 10.0)
   what goes into each file's comment and copy it.
   1. Download the files of the review from ACC into one folder. The tool does
      not download from ACC and does not connect to it.
-  2. Civil 3D: type BIMCHECKFOLDER, or BIMCHECK > Summary > "Check a
-     folder...". Revit: BIM Checker tab > "Check a folder".
+  2. Civil 3D: type BIMCHECK. Revit: BIM Checker tab > "BIM Check".
   3. Pick the folder and the MIDP export. Each file is listed as Model or
      Drawing; correct it where it is wrong, and untick xrefs. "Check files".
   4. Models are opened one after the other, read-only, and closed without
@@ -126,6 +128,20 @@ Check exports: the NWC and IFC against the model (from test version 10.1)
     - An IFC without Civil 3D ids is matched by position and size, and says so.
     - A model with no NWC and no IFC in the folder gets no "Exports" lines.
     - Revit models are not compared yet.
+
+What changed in test version 10.3
+  One simple window to start from.
+  - Civil 3D: type BIMCHECK. It now opens straight to the folder check:
+    1. pick the folder, 2. press "Check files", 3. read the results per file
+    (splash screen, model, graphical, non-graphical, exports) and tick what
+    goes into the comment.
+  - The old window with a tab per check, for the one model that is open, is
+    behind the small button "Check the open model..." in that window, or type
+    BIMCHECKOPEN. Use it when you fix a model and want to zoom to a problem.
+  - Revit: the BIM Checker tab has two buttons: "BIM Check" (the folder
+    check) and "Check the open model" (a list with the five checks).
+  - Where this file says "type BIMCHECK" for the window with the tabs, type
+    BIMCHECKOPEN from this version on. BIMCHECKFOLDER still works too.
 
 What changed in test version 10.2
   - Exports: 3D is compared with 3D only. Nothing is said any more about 2D

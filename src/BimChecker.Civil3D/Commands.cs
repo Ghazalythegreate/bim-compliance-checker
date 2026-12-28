@@ -39,7 +39,7 @@ namespace BimChecker.Civil3D
             catch (System.Exception ex) { AddinSettings.Log("Start: " + ex.Message); }
             try
             {
-                editor?.WriteMessage($"\n{ToolVersion.Name} loaded. Type BIMCHECK to check this drawing (tabs: Splash screen, Model, Graphical, Non-graphical, Summary), BIMCHECKDRAWINGS to check a folder of DWGs and PDFs, BIMCHECKFOLDER to check the files of an ACC review, BIMCOLLECT to collect a reference model, or BIMCOLLECTFOLDER to collect a folder of models.\n");
+                editor?.WriteMessage($"\n{ToolVersion.Name} loaded. Type BIMCHECK to start: pick a folder and check its models, drawings and NWC / IFC exports. (BIMCHECKOPEN checks only the open drawing, with a tab per check.)\n");
             }
             catch (System.Exception) { }
         }
@@ -52,9 +52,16 @@ namespace BimChecker.Civil3D
         /// <summary>Last check per tool and Civil 3D session, so reopening the window shows it again.</summary>
         private static readonly Dictionary<string, CheckSession> Sessions = new Dictionary<string, CheckSession>();
 
+        /// <summary>
+        /// The one window to start from (test version 10.3): the folder check. The window with a tab per check, for the
+        /// open drawing only, is behind its "Check the open model" button, or BIMCHECKOPEN.
+        /// </summary>
+        [CommandMethod("BIMCHECK", CommandFlags.Session)]
+        public void BimCheck() => BimCheckFolder();
+
         /// <summary>Opens the checker on the active drawing: one tab per check and a Summary tab. Read-only.</summary>
-        [CommandMethod("BIMCHECK", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
-        public void BimCheck() => Open(null);
+        [CommandMethod("BIMCHECKOPEN", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
+        public void BimCheckOpen() => Open(null);
 
         /// <summary>Opens the checker on the Splash screen tab (models).</summary>
         [CommandMethod("BIMCHECKSPLASH", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
@@ -129,7 +136,7 @@ namespace BimChecker.Civil3D
             try
             {
                 System.Windows.Forms.Application.EnableVisualStyles();
-                Civil3DFolderCheck.Run();
+                if (Civil3DFolderCheck.Run()) AcApp.DocumentManager.MdiActiveDocument?.SendStringToExecute("BIMCHECKOPEN ", true, false, false);
             }
             catch (System.Exception ex)
             {

@@ -29,7 +29,11 @@ namespace BimChecker.AddinUi
         private readonly Label _status = new Label { Dock = DockStyle.Fill, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft, ForeColor = Color.FromArgb(0x52, 0x60, 0x6D) };
         private readonly Button _start = new Button { Text = "Check files", Width = 130, Height = 32, Enabled = false };
         private readonly Button _close = new Button { Text = "Cancel", Width = 90, Height = 32, DialogResult = DialogResult.Cancel };
+        private readonly Button _openModel = new Button { Text = "Check the open model...", Width = 170, Height = 32, Visible = false };
         private string _listed = "";
+
+        /// <summary>"Check the open model" was pressed: the add-in opens the window with the tabs after this one closes.</summary>
+        public bool OpenModelRequested { get; private set; }
 
         /// <summary>Where the runs and their Excels are kept: never in the folder with the files.</summary>
         public static string RunsFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "BIM Checker", "Reviews");
@@ -43,11 +47,14 @@ namespace BimChecker.AddinUi
 
         /// <param name="product">"Civil 3D" or "Revit", for the texts.</param>
         /// <param name="extensions">What this product can check: ".dwg" and ".pdf", or ".rvt".</param>
-        public FolderReviewPickWindow(string product, string[] extensions)
+        /// <param name="openModel">Show the small "Check the open model" button (the old window with the tabs).</param>
+        public FolderReviewPickWindow(string product, string[] extensions, bool openModel = false)
         {
+            _openModel.Visible = openModel;
+            _openModel.Click += (o, e) => { OpenModelRequested = true; DialogResult = DialogResult.Cancel; Close(); };
             _product = product;
             _extensions = extensions;
-            Text = "Check a folder - version " + ToolVersion.Number;
+            Text = "BIM compliance checker - version " + ToolVersion.Number;
             StartPosition = FormStartPosition.CenterScreen;
             Size = new Size(940, 640);
             MinimumSize = new Size(720, 460);
@@ -60,11 +67,11 @@ namespace BimChecker.AddinUi
 
             var intro = new Label
             {
-                Dock = DockStyle.Top, Height = exports ? 92 : 58,
-                Text = "Download the files of the ACC review into one folder, then pick it here. " + product + " opens each model read-only, one after the other, checks it and closes it without saving. " +
-                       "It is busy while this runs; you can stop and go on later. Then you tick what goes into each file's comment." +
-                       (exports ? "\n\nNWC and IFC check: put each model's NWC and IFC in this folder too, with the same file name as the model. The column \"NWC / IFC\" shows what was found. " +
-                                  "Each model is then compared with them: nothing extra, nothing missing." : ""),
+                Dock = DockStyle.Top, Height = exports ? 104 : 84,
+                Text = "1.  Pick the folder with the files to check" + (exports ? " (models, drawings, and each model's NWC and IFC with the same file name)." : ".") + "\n" +
+                       "2.  Press \"Check files\". " + product + " opens each model read-only, checks it and closes it without saving.\n" +
+                       "3.  Read the results per file" + (exports ? ": splash screen, model, graphical, non-graphical, exports." : ": splash screen, model, graphical, non-graphical.") + " Tick what goes into the comment.\n" +
+                       (exports ? "The column \"NWC / IFC\" shows which models will also be compared with their exports." : ""),
             };
             Button Browse(EventHandler click) { var b = new Button { Text = "Browse...", Width = 90, Height = 27 }; b.Click += click; return b; }
             var top = new TableLayoutPanel { Dock = DockStyle.Top, Height = 74, ColumnCount = 4, RowCount = 2 };
@@ -88,13 +95,16 @@ namespace BimChecker.AddinUi
             _list.Columns.Add(new DataGridViewTextBoxColumn { Name = "Exports", HeaderText = "NWC / IFC", ReadOnly = true, Width = 150, Visible = exports });
             _list.DataError += (s, e) => e.ThrowException = false;
 
-            var bottom = new TableLayoutPanel { Dock = DockStyle.Bottom, Height = 46, ColumnCount = 3, Padding = new Padding(0, 6, 0, 0) };
+            var bottom = new TableLayoutPanel { Dock = DockStyle.Bottom, Height = 46, ColumnCount = 4, Padding = new Padding(0, 6, 0, 0) };
             bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             bottom.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             bottom.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             bottom.Controls.Add(_status, 0, 0);
-            bottom.Controls.Add(_start, 1, 0);
-            bottom.Controls.Add(_close, 2, 0);
+            bottom.Controls.Add(_openModel, 1, 0);
+            bottom.Controls.Add(_start, 2, 0);
+            bottom.Controls.Add(_close, 3, 0);
+            new ToolTip().SetToolTip(_openModel, "Checks only the model that is open now, with a tab per check, so you can zoom to a problem while fixing it.");
             var body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(14) };
             body.Controls.Add(_list);
             body.Controls.Add(top);
