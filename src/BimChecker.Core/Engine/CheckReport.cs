@@ -94,6 +94,12 @@ public sealed class CheckReport
     public DateTime RunAt { get; init; } = DateTime.Now;
     public bool IncludesProposedRules { get; init; }
     public List<RuleResult> Results { get; } = [];
+    /// <summary>The model's design stage and where it comes from: "DCP3 (from the splash screen; the MIDP says DCP1)".</summary>
+    public string? Stage { get; set; }
+    /// <summary>"Splash screen says DCP3, MIDP says DCP1. ..." when the two differ: shown at the top of the results.</summary>
+    public string? StageWarning { get; set; }
+    /// <summary>Said when the register lists the model more than once with different stages.</summary>
+    public string? StageNote { get; set; }
     /// <summary>Rules for the other platform (e.g. Revit-only rules on a Civil 3D drawing): not run, not listed, not scored.</summary>
     public int SkippedOtherPlatform { get; set; }
     /// <summary>"Revit" or "Civil 3D": the platform of the skipped rules.</summary>

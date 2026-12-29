@@ -85,6 +85,8 @@ namespace BimChecker.Revit
         private static void Step(ModelSnapshot m, string what, Action read, Action<string> progress)
         {
             progress("Reading " + what + "...");
+            // Revit closed by itself at this step on this file before: it is left out, and the result says so.
+            if (StepTrace.LeftOut("reading " + what) is { } when) { m.ReadNotes.Add(StepTrace.LeftOutNote("reading " + what, when)); return; }
             StepTrace.Step("reading " + what);
             try { read(); }
             catch (Exception ex)

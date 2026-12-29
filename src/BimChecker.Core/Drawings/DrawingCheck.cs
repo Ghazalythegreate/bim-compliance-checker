@@ -13,7 +13,7 @@ namespace BimChecker.Core.Drawings;
 public enum DrawingTopic
 {
     Unreadable, NotInRegister, Number, Revision, Title, Status, Stage, Package, Mismatch, MissingFile, FileName,
-    RevisionRow, SignOff, Scale, SheetNumber, Size, TitleLength, Layers, ViewportScale, Xrefs, PlotStamp, Other,
+    RevisionRow, SignOff, Scale, SheetNumber, Size, TitleLength, Layers, ViewportScale, Xrefs, Other,
 }
 
 /// <summary>One thing found on one drawing.</summary>
@@ -90,7 +90,6 @@ public sealed class DrawingCheck
         ("filename", "File name is the MIDP number"),
         ("scale", "Scale matches the main viewport"),
         ("xrefs", "Missing xrefs"),
-        ("plotstamp", "Plot stamp path"),
         ("register", "Drawings missing from the MIDP or the folder"),
     };
 
@@ -215,7 +214,6 @@ public sealed class DrawingCheck
             if (On("scale")) Scale(r, dwg);
             if (On("xrefs") && dwg.First) Xrefs(r, dwg.File);
         }
-        if (On("plotstamp") && d.Pdf is { } pdf) PlotStamp(r, d, pdf);
 
         r.Findings = r.Findings.OrderBy(f => f.ForReview).ThenBy(f => f.Topic).ThenBy(f => f.Label, StringComparer.Ordinal).ToList();
         r.Notes = r.Notes.Distinct().ToList();
@@ -394,27 +392,6 @@ public sealed class DrawingCheck
         var missing = file.Xrefs.Where(x => !x.Found).Select(x => x.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (missing.Count > 0)
             r.Findings.Add(new DrawingFinding { Topic = DrawingTopic.Xrefs, Source = "DWG", Label = "xrefs", ForReview = true, Items = missing, Problem = $"{missing.Count} xref(s) not found from this computer: {string.Join(", ", missing)}. They may be missing, or not downloaded yet." });
-    }
-
-    /// <summary>A path on somebody's own computer, or another file's name, printed on the issued sheet.</summary>
-    private void PlotStamp(DrawingResult r, Drawing d, Side pdf)
-    {
-        foreach (var stamp in pdf.Sheet?.StampPaths ?? [])
-        {
-            if (Regex.IsMatch(stamp, @"^[A-Za-z]:\\Users\\", RegexOptions.IgnoreCase))
-            {
-                var wip = Regex.IsMatch(stamp, @"\\[^\\]*\bWIP\b", RegexOptions.IgnoreCase);
-                // The path holds the person's user name, so only what matters is repeated.
-                if (!r.Findings.Any(f => f.Topic == DrawingTopic.PlotStamp && f.Label == "path"))
-                    r.Findings.Add(new DrawingFinding { Topic = DrawingTopic.PlotStamp, Source = "PDF", Label = "path", ForReview = true, Found = wip ? "WIP" : "local", Problem = "The plot stamp prints a path from someone's own computer" + (wip ? ", in a WIP folder." : ".") });
-            }
-            else if (stamp.EndsWith(".dwg", StringComparison.OrdinalIgnoreCase) && stamp.IndexOf('\\') < 0)
-            {
-                var name = DrawingFile.NameOf(stamp);
-                if (Base(name) is { } other && !Same(other, Base(d.Number) ?? d.Number) && !(d.Dwg is { Shared: true } s && Same(s.File.Name, name)))
-                    r.Findings.Add(new DrawingFinding { Topic = DrawingTopic.PlotStamp, Source = "PDF", Label = "file", ForReview = true, Found = name, Expected = d.Number, Problem = $"The plot stamp says the PDF was plotted from '{name}'." });
-            }
-        }
     }
 
     /// <summary>Register rows of the same packages and document type as the drawings in the folder, with no file here.</summary>

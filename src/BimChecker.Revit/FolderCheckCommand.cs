@@ -79,6 +79,8 @@ namespace BimChecker.Revit
             if (info.IsSavedInLaterVersion) throw new InvalidOperationException($"This model was saved in Revit {info.Format}. Check it with that version.");
             // Revit upgrades an older model while opening it; the checks would then see the wrong version.
             if (!info.IsSavedInCurrentVersion) throw new InvalidOperationException($"This model was saved in Revit {info.Format}, and this is Revit {app.VersionNumber}. Check it with Revit {info.Format}.");
+            if (StepTrace.LeftOut("opening " + Path.GetFileName(path)) is { } closed)
+                throw new InvalidOperationException($"Not opened. Revit closed by itself while opening this file on {closed:d MMM yyyy}, so the checker did not open it again. Open the file yourself to see what is wrong. To try it here again, press \"Try left-out steps again\" in the BIM Check window.");
             StepTrace.Step("opening " + Path.GetFileName(path));
             using var options = new OpenOptions();
             if (info.IsWorkshared)

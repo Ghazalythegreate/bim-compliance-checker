@@ -58,7 +58,10 @@ namespace BimChecker.Civil3D
             using var trace = StepTrace.Work("Civil 3D | " + what + " | " + Path.GetFileName(path));
             var doc = OpenDocument(path);
             bool mine = doc is null;
-            StepTrace.Step("opening " + Path.GetFileName(path));
+            string opening = "opening " + Path.GetFileName(path);
+            if (mine && StepTrace.LeftOut(opening) is { } when)
+                throw new InvalidOperationException($"Not opened. Civil 3D closed by itself while opening this file on {when:d MMM yyyy}, so the checker did not open it again. Open the file yourself to see what is wrong. To try it here again, press \"Try left-out steps again\" in the BIM Check window.");
+            StepTrace.Step(opening);
             if (doc is null) doc = AcApp.DocumentManager.Open(path, true);
             try
             {

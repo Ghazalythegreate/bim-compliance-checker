@@ -2534,7 +2534,7 @@
         }
       },
       "accepted": {
-        "note": "agreed for drainage (JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 has no row for it)",
+        "note": "agreed with the project (JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 has no row for it)",
         "DRA": {
           "N": [
             "SW"
@@ -2551,10 +2551,21 @@
           "PV": [
             "SW"
           ]
+        },
+        "UTI": {
+          "M": [
+            "EL-DIST"
+          ],
+          "V": [
+            "EL-DIST"
+          ],
+          "PV": [
+            "EL-DIST"
+          ]
         }
       },
       "proposed": {
-        "note": "JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 has no row for this combination. This name is our proposal.",
+        "note": "JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 has no row for this combination, so the code it gives the same service elsewhere is used.",
         "DRA": {
           "V": [
             "EGL",
@@ -2573,7 +2584,6 @@
             "RW",
             "EL",
             "EL-TRAN",
-            "EL-DIST",
             "TL",
             "TL-ETI",
             "TL-DU",
@@ -2594,7 +2604,6 @@
             "RW",
             "EL",
             "EL-TRAN",
-            "EL-DIST",
             "TL",
             "TL-ETI",
             "TL-DU",
@@ -2617,7 +2626,6 @@
             "RW",
             "EL",
             "EL-TRAN",
-            "EL-DIST",
             "TL",
             "TL-ETI",
             "TL-DU",
@@ -2628,6 +2636,21 @@
             "SL"
           ]
         }
+      },
+      "disciplineNames": {
+        "TRN": "transportation",
+        "DRA": "drainage",
+        "UTI": "utilities"
+      },
+      "typeWords": {
+        "Alignment": "ALMT|ALIGN|ALIGNMENT|ALN|ALG|AL|CL",
+        "Profile": "PROF|PROFILE|PRF|VP|VA",
+        "ProfileView": "PROFILEVIEW|PVIEW|PRV",
+        "Surface": "SURF|SURFACE|SRF|TIN|DTM",
+        "Corridor": "COR|CORR|CORRIDOR|CRD",
+        "Assembly": "ASSY|ASSEMBLY|ASM",
+        "PipeNetwork": "NET|NETWORK|NW|PN",
+        "PressureNetwork": "NET|NETWORK|NW|PN|PPN"
       },
       "readings": [
         {
@@ -2653,7 +2676,12 @@
           "confirm": "JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 has no voltage codes: 132 kV and above is read as EL-TRAN (transmission)."
         },
         {
-          "match": "[0-9]+ ?KV|(?<![A-Z])[ML]V(?![A-Z])",
+          "match": "(?<![A-Z])MV(?![A-Z])",
+          "code": "EL-DIST",
+          "say": "the code agreed for electrical distribution"
+        },
+        {
+          "match": "[0-9]+ ?KV|(?<![A-Z])LV(?![A-Z])",
           "code": "EL-DIST",
           "confirm": "JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 has no voltage codes: 11, 22 and 33 kV are read as EL-DIST (distribution)."
         },
@@ -4094,7 +4122,7 @@
     "titleBlock": {
       "document": "HSR Digital Delivery Onboarding - Digital Delivery Strategy.pptx (shared by Ghazaly, HSR thread 2026-12-21)",
       "location": "Slide 9. Information Technical Standards - Title Block (AutoCAD and Revit)",
-      "quote": "Drawing title max 40 characters per line, '_' in the MIDP description splits the title; WBS 1 section, WBS 2a/2b asset & location; sheet no '1 OF 2'; scale actual / AS SHOWN / NTS; original size A1; project stage DCP1/2/3, IFC; document status; drawing no with stage suffix (e.g. P2426-1A2-ECB-DG-89605-2); revision AA/AB/AC; package no PKG_A2_B01_STR_001; revision table REV/DATE/DESCRIPTION/DRAW/CHKD/APPD.",
+      "quote": "Drawing title max 45 characters per line, '_' in the MIDP description splits the title; WBS 1 section, WBS 2a/2b asset & location; sheet no '1 OF 2'; scale actual / AS SHOWN / NTS; original size A1; project stage DCP1/2/3, IFC; document status; drawing no with stage suffix (e.g. P2426-1A2-ECB-DG-89605-2); revision AA/AB/AC; package no PKG_A2_B01_STR_001; revision table REV/DATE/DESCRIPTION/DRAW/CHKD/APPD.",
       "confidence": "medium",
       "status": "approved",
       "date": "2026-12-21"
@@ -5672,7 +5700,7 @@
     "sizes": [
       "A1"
     ],
-    "titleLineLength": 40,
+    "titleLineLength": 45,
     "fields": {
       "drawingNumber": [
         "DRAWINGNUMBER",

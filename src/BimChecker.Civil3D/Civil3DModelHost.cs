@@ -26,6 +26,8 @@ namespace BimChecker.Civil3D
         /// <summary>A drawing read from its file without opening it (drawing check); null: the open drawing.</summary>
         private readonly Database? _side;
         private Database Db => _side ?? _doc.Database;
+        /// <summary>The empty layers AutoCAD says it could purge; null when that was not asked (see CountLayerUse).</summary>
+        private HashSet<ObjectId>? _purgeableLayers;
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
 #if C3D2024
@@ -145,6 +147,8 @@ namespace BimChecker.Civil3D
         private static void Step(ModelSnapshot m, string what, Action read, Action<string> progress)
         {
             progress("Reading " + what + "...");
+            // Civil 3D closed by itself at this step on this file before: it is left out, and the result says so.
+            if (StepTrace.LeftOut("reading " + what) is { } when) { m.ReadNotes.Add(StepTrace.LeftOutNote("reading " + what, when)); return; }
             StepTrace.Step("reading " + what);
             try { read(); }
             catch (System.Exception ex)
@@ -220,8 +224,16 @@ namespace BimChecker.Civil3D
         /// </summary>
         private void CountLayerUse(ModelSnapshot m, Transaction tr)
         {
+            _purgeableLayers = null;
+            const string count = "counting the objects on each layer";
+            if (StepTrace.LeftOut(count) is { } left)
+            {
+                m.ReadNotes.Add(StepTrace.LeftOutNote(count, left) + " For this file the checker cannot say how many objects are on a layer or which layers can be purged.");
+                return;
+            }
             try
             {
+                StepTrace.Step(count);
                 var counts = new Dictionary<ObjectId, int>();
                 var types = new Dictionary<ObjectId, Dictionary<string, int>>();
                 var holders = new Dictionary<ObjectId, string>();
@@ -244,26 +256,50 @@ namespace BimChecker.Civil3D
                                     holders[a.LayerId] = $"the attribute {a.Tag} of block '{BlockName(br, tr)}'";
                     }
                 }
+                // Only the empty layers of this drawing are asked. Layer 0, Defpoints, xref layers and layers with objects
+                // on them can never be purged, so they are not handed to AutoCAD at all.
                 var layers = (LayerTable)tr.GetObject(Db.LayerTableId, OpenMode.ForRead);
-                var all = new ObjectIdCollection();
-                foreach (ObjectId id in layers) all.Add(id);
-                StepTrace.Step("asking which layers can be purged");
-                Db.Purge(all);
-                var purgeable = new HashSet<string>(all.Cast<ObjectId>().Select(Id));
-                var kept = new Dictionary<ObjectId, string>();
+                var empty = new Dictionary<ObjectId, string>();
                 foreach (ObjectId id in layers)
                 {
-                    if (counts.ContainsKey(id) || purgeable.Contains(Id(id))) continue;
+                    if (id.IsErased || counts.ContainsKey(id)) continue;
                     var l = (LayerTableRecord)tr.GetObject(id, OpenMode.ForRead);
-                    if (!l.IsDependent && l.Name != "0" && !l.Name.Equals("Defpoints", StringComparison.OrdinalIgnoreCase)) kept[id] = l.Name;
+                    if (l.IsDependent || l.Name == "0" || l.Name.Equals("Defpoints", StringComparison.OrdinalIgnoreCase)) continue;
+                    empty[id] = l.Name;
                 }
-                if (kept.Count > 0) holders = Civil3DLayerHolders.Find(Db, tr, kept, holders);
+                const string ask = "asking which layers can be purged";
+                HashSet<ObjectId>? purgeable = null;
+                if (empty.Count == 0) purgeable = new HashSet<ObjectId>();
+                else if (StepTrace.LeftOut(ask) is { } when) m.ReadNotes.Add(StepTrace.LeftOutNote(ask, when) + " For this file the checker cannot say which empty layers can be purged.");
+                else
+                {
+                    StepTrace.Step(ask);
+                    AddinSettings.Log($"  {empty.Count} empty layers are asked; layer 0, Defpoints, xref layers and the {counts.Count} layers with objects are not");
+                    var list = new ObjectIdCollection();
+                    foreach (var id in empty.Keys) list.Add(id);
+                    Db.Purge(list);
+                    purgeable = new HashSet<ObjectId>(list.Cast<ObjectId>());
+                }
+                _purgeableLayers = purgeable;
+                var kept = new Dictionary<ObjectId, string>();
+                if (purgeable is not null)
+                    foreach (var kv in empty) if (!purgeable.Contains(kv.Key)) kept[kv.Key] = kv.Value;
+                const string hold = "finding what holds the empty layers";
+                if (kept.Count > 0)
+                {
+                    if (StepTrace.LeftOut(hold) is { } before) m.ReadNotes.Add(StepTrace.LeftOutNote(hold, before));
+                    else
+                    {
+                        StepTrace.Step(hold);
+                        holders = Civil3DLayerHolders.Find(Db, tr, kept, holders);
+                    }
+                }
                 foreach (ObjectId id in layers)
                 {
                     var e = m.Elements.FirstOrDefault(x => x.Kind == "Layer" && x.Id == Id(id));
                     if (e is null) continue;
                     e.Props["ObjectCount"] = (counts.TryGetValue(id, out var n) ? n : 0).ToString(Inv);
-                    e.Props["CanPurge"] = purgeable.Contains(e.Id) ? "true" : "false";
+                    if (purgeable is not null) e.Props["CanPurge"] = purgeable.Contains(id) ? "true" : "false";
                     if (kept.ContainsKey(id) && holders.TryGetValue(id, out var by)) e.Props["HeldBy"] = by;
                     if (types.TryGetValue(id, out var t)) e.Props["ObjectTypes"] = string.Join(";", t.OrderByDescending(kv => kv.Value).Take(8).Select(kv => kv.Key + ":" + kv.Value.ToString(Inv)));
                 }
@@ -281,9 +317,21 @@ namespace BimChecker.Civil3D
             var list = m.Collection("purgeable");
             void Table(ObjectId tableId, string what)
             {
-                StepTrace.Step("asking which " + what.ToLowerInvariant() + "s can be purged");
+                string step = "asking which " + what.ToLowerInvariant() + "s can be purged";
                 try
                 {
+                    // The layers were asked once already, when their objects were counted: the answer is used again.
+                    if (what == "Layer")
+                    {
+                        foreach (var id in _purgeableLayers ?? new HashSet<ObjectId>())
+                        {
+                            var rec = (SymbolTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                            list.Add(new SnapshotItem { Id = Id(id), Category = what, ElementName = rec.Name, Name = $"{what} '{rec.Name}' is not used.", Suggested = "Purge" });
+                        }
+                        return;
+                    }
+                    if (StepTrace.LeftOut(step) is { } when) { m.ReadNotes.Add(StepTrace.LeftOutNote(step, when)); return; }
+                    StepTrace.Step(step);
                     var table = (SymbolTable)tr.GetObject(tableId, OpenMode.ForRead);
                     var ids = new ObjectIdCollection();
                     foreach (ObjectId id in table)
@@ -291,7 +339,6 @@ namespace BimChecker.Civil3D
                         var rec = (SymbolTableRecord)tr.GetObject(id, OpenMode.ForRead);
                         if (rec.IsDependent) continue;
                         if (rec is BlockTableRecord b && (b.IsLayout || b.IsFromExternalReference || b.IsAnonymous)) continue;
-                        if (rec is LayerTableRecord && (rec.Name == "0" || rec.Name.Equals("Defpoints", StringComparison.OrdinalIgnoreCase))) continue;
                         ids.Add(id);
                     }
                     Db.Purge(ids);

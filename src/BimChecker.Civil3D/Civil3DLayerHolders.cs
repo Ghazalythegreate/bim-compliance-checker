@@ -36,6 +36,7 @@ namespace BimChecker.Civil3D
 
             CivilDocument civil;
             try { civil = CivilDocument.GetCivilDocument(db); } catch (Exception) { return found; }
+            if (StepTrace.LeftOut("reading the object layer settings") is not null) return found;
             StepTrace.Step("reading the object layer settings");
             try
             {
@@ -49,7 +50,7 @@ namespace BimChecker.Civil3D
             catch (Exception ex) { AddinSettings.Log("Layer holders, object layers: " + ex.Message); }
             if (found.Count == wanted.Count) return found;
 
-            if (!AddinSettings.Load().StyleLayers) return found;
+            if (!AddinSettings.Load().StyleLayers || StepTrace.LeftOut("reading the layers of the Civil 3D styles") is not null) return found;
             StepTrace.Step("reading the layers of the Civil 3D styles");
             var clock = Stopwatch.StartNew();
             try { Styles(civil.Styles, 0); }

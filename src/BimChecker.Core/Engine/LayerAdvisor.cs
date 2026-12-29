@@ -133,7 +133,7 @@ public sealed class LayerAdvisor
             k.Explanation.Add("Suggested fix: " + fix);
             k.Explanation.Add($"Why {known.To}: {known.Why}.");
             var done = With(k, fix);
-            done.Confirm = "The new layer name is our proposal from the guide.";
+            done.Confirm = "The new layer name is not in the approved list: it is built from the codes of the layer guide, so it goes in the New Layers Log.";
             return done;
         }
         if (!empty && count > 0 && Regex.IsMatch(layer, @"NOT.?USED|DUMMY|(^|[^A-Z])TEMP", RegexOptions.IgnoreCase))

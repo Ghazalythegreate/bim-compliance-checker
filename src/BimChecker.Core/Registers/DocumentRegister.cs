@@ -84,24 +84,41 @@ public sealed class DocumentRegister
     }
 
     /// <summary>
+    /// When the register lists the same number more than once (for example one row per design stage), the row with the
+    /// highest rank is the one used. Set by the checks from the project's stage column; null: the first row is used.
+    /// </summary>
+    public Func<Dictionary<string, string>, int>? Rank { get; set; }
+
+    /// <summary>
     /// The row for a model file: the row whose number equals the file name, or else the longest number the file name
     /// starts with (local copies and suffixes such as "_user" or "-2" still match). Case and spaces are ignored.
+    /// Of several rows with the same number, the one with the highest <see cref="Rank"/>.
     /// </summary>
     public Dictionary<string, string>? Find(string? fileName)
     {
-        if (string.IsNullOrWhiteSpace(fileName)) return null;
+        var rows = FindAll(fileName);
+        if (rows.Count <= 1 || Rank is null) return rows.FirstOrDefault();
+        return rows.Select((row, i) => (row, i)).OrderByDescending(x => Rank(x.row)).ThenBy(x => x.i).First().row;
+    }
+
+    /// <summary>Every row for a model file: all rows with exactly its number, or else all rows with the longest number it starts with.</summary>
+    public List<Dictionary<string, string>> FindAll(string? fileName)
+    {
+        var exact = new List<Dictionary<string, string>>();
+        var best = new List<Dictionary<string, string>>();
+        if (string.IsNullOrWhiteSpace(fileName)) return exact;
         var name = Normal(Path.GetFileNameWithoutExtension(fileName!.Trim()));
-        Dictionary<string, string>? best = null;
         int bestLength = 0;
         foreach (var row in Rows)
         {
             var key = Normal(row[KeyColumn]);
             if (key.Length == 0) continue;
-            if (key == name) return row;
-            if (name.StartsWith(key, StringComparison.Ordinal) && !char.IsLetterOrDigit(name[key.Length]) && key.Length > bestLength)
-            { best = row; bestLength = key.Length; }
+            if (key == name) { exact.Add(row); continue; }
+            if (!name.StartsWith(key, StringComparison.Ordinal) || char.IsLetterOrDigit(name[key.Length])) continue;
+            if (key.Length > bestLength) { best.Clear(); bestLength = key.Length; }
+            if (key.Length == bestLength) best.Add(row);
         }
-        return best;
+        return exact.Count > 0 ? exact : best;
     }
 
     /// <summary>Upper case with every space removed: how register and model text are compared.</summary>

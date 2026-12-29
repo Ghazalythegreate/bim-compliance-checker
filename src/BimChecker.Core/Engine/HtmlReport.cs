@@ -23,7 +23,11 @@ public static class HtmlReport
         if (report.ProfileName is not null) sb.Append(" · Project profile: ").Append(H(report.ProfileName));
         sb.Append(" · Read by ").Append(H(report.Model.ReadBy)).Append(" · ").Append(report.RunAt.ToString("yyyy-MM-dd HH:mm")).Append(" · ").Append(H(ToolVersion.Name));
         if (report.IncludesProposedRules) sb.Append(" · Includes rules not yet approved in the review sheet");
-        sb.Append("</div><div class=\"tiles\">");
+        sb.Append("</div>");
+        if (report.StageWarning is { } warn) sb.Append("<div class=\"meta\" style=\"background:#FEF3C7;border:1px solid #D97706;color:#7C2D12;padding:8px 10px;border-radius:4px;font-weight:600\">Design stage: ").Append(H(warn)).Append("</div>");
+        else if (report.Stage is { } st) sb.Append("<div class=\"meta\">Design stage: ").Append(H(st)).Append("</div>");
+        if (report.StageNote is { } rowsNote) sb.Append("<div class=\"meta\">").Append(H(rowsNote)).Append("</div>");
+        sb.Append("<div class=\"tiles\">");
         void Tile(string label, string value, string cls = "") => sb.Append($"<div class=\"tile {cls}\"><b>{H(value)}</b>{H(label)}</div>");
         Tile("Score", report.Score is { } sc ? $"{sc}%" : "-");
         Tile("Pass", report.Count(ResultStatus.Pass).ToString(), "Pass");

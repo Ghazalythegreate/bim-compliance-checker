@@ -12,7 +12,13 @@ using BimChecker.Core.Review;
 
 namespace BimChecker.AddinUi
 {
-    /// <summary>"Check a folder", step 1: the folder with the files of the review, the MIDP, and which files to check.</summary>
+    /// <summary>What the person asked for with one of the other buttons of the BIM Check window; the add-in opens it after the window closes.</summary>
+    public enum BimCheckNext { None, OpenModel, CollectModel, CollectFolder }
+
+    /// <summary>
+    /// The BIM Check window, the only one to start from: the folder with the files of the review, the MIDP, and which files
+    /// to check. Its other buttons lead to the check of the open model and to collecting data.
+    /// </summary>
     public sealed class FolderReviewPickWindow : Form
     {
         private const string Model = "Model", Drawing = "Drawing";
@@ -29,11 +35,13 @@ namespace BimChecker.AddinUi
         private readonly Label _status = new Label { Dock = DockStyle.Fill, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft, ForeColor = Color.FromArgb(0x52, 0x60, 0x6D) };
         private readonly Button _start = new Button { Text = "Check files", Width = 130, Height = 32, Enabled = false };
         private readonly Button _close = new Button { Text = "Cancel", Width = 90, Height = 32, DialogResult = DialogResult.Cancel };
-        private readonly Button _openModel = new Button { Text = "Check the open model...", Width = 170, Height = 32, Visible = false };
+        private readonly Button _openModel = new Button { Text = "Check the open model...", Width = 180, Height = 30, Visible = false };
+        private readonly Button _collect = new Button { Text = "Collect data...", Width = 130, Height = 30, Visible = false };
+        private readonly Button _leftOut = new Button { Text = "Try left-out steps again", Width = 180, Height = 30, Visible = false };
         private string _listed = "";
 
-        /// <summary>"Check the open model" was pressed: the add-in opens the window with the tabs after this one closes.</summary>
-        public bool OpenModelRequested { get; private set; }
+        /// <summary>Another button than "Check files" was pressed: the add-in opens that after this window closes.</summary>
+        public BimCheckNext Next { get; private set; }
 
         /// <summary>Where the runs and their Excels are kept: never in the folder with the files.</summary>
         public static string RunsFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "BIM Checker", "Reviews");
@@ -47,11 +55,23 @@ namespace BimChecker.AddinUi
 
         /// <param name="product">"Civil 3D" or "Revit", for the texts.</param>
         /// <param name="extensions">What this product can check: ".dwg" and ".pdf", or ".rvt".</param>
-        /// <param name="openModel">Show the small "Check the open model" button (the old window with the tabs).</param>
-        public FolderReviewPickWindow(string product, string[] extensions, bool openModel = false)
+        /// <param name="openModel">Show the buttons "Check the open model" and "Collect data" (Civil 3D).</param>
+        /// <param name="modelIsOpen">A model is open now: without one, those buttons only offer what works on a folder.</param>
+        public FolderReviewPickWindow(string product, string[] extensions, bool openModel = false, bool modelIsOpen = true)
         {
+            void Leave(BimCheckNext next) { Next = next; DialogResult = DialogResult.Cancel; Close(); }
             _openModel.Visible = openModel;
-            _openModel.Click += (o, e) => { OpenModelRequested = true; DialogResult = DialogResult.Cancel; Close(); };
+            _openModel.Enabled = modelIsOpen;
+            _openModel.Click += (o, e) => Leave(BimCheckNext.OpenModel);
+            _collect.Visible = openModel;
+            var collectMenu = new ContextMenuStrip();
+            var fromModel = collectMenu.Items.Add("From the open model...");
+            fromModel.Enabled = modelIsOpen;
+            fromModel.Click += (o, e) => Leave(BimCheckNext.CollectModel);
+            collectMenu.Items.Add("From a folder of models...").Click += (o, e) => Leave(BimCheckNext.CollectFolder);
+            _collect.Click += (o, e) => collectMenu.Show(_collect, new Point(0, _collect.Height));
+            ShowLeftOut();
+            _leftOut.Click += (o, e) => ForgetLeftOut(product);
             _product = product;
             _extensions = extensions;
             Text = "BIM compliance checker - version " + ToolVersion.Number;
@@ -95,16 +115,27 @@ namespace BimChecker.AddinUi
             _list.Columns.Add(new DataGridViewTextBoxColumn { Name = "Exports", HeaderText = "NWC / IFC", ReadOnly = true, Width = 150, Visible = exports });
             _list.DataError += (s, e) => e.ThrowException = false;
 
-            var bottom = new TableLayoutPanel { Dock = DockStyle.Bottom, Height = 46, ColumnCount = 4, Padding = new Padding(0, 6, 0, 0) };
+            // Two rows: what the window says, then the other things it can open (left) and the main button (right).
+            var bottom = new TableLayoutPanel { Dock = DockStyle.Bottom, Height = 84, ColumnCount = 2, RowCount = 2, Padding = new Padding(0, 6, 0, 0) };
             bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             bottom.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            bottom.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            bottom.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
             bottom.Controls.Add(_status, 0, 0);
-            bottom.Controls.Add(_openModel, 1, 0);
-            bottom.Controls.Add(_start, 2, 0);
-            bottom.Controls.Add(_close, 3, 0);
-            new ToolTip().SetToolTip(_openModel, "Checks only the model that is open now, with a tab per check, so you can zoom to a problem while fixing it.");
+            bottom.SetColumnSpan(_status, 2);
+            var others = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Margin = new Padding(0) };
+            others.Controls.Add(_openModel);
+            others.Controls.Add(_collect);
+            others.Controls.Add(_leftOut);
+            var main = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, AutoSize = true, Margin = new Padding(0) };
+            main.Controls.Add(_start);
+            main.Controls.Add(_close);
+            bottom.Controls.Add(others, 0, 1);
+            bottom.Controls.Add(main, 1, 1);
+            var tips = new ToolTip();
+            tips.SetToolTip(_openModel, "Checks only the model that is open now, with a tab per check, so you can zoom to a problem while fixing it.");
+            tips.SetToolTip(_collect, "Saves the geometry and network types of the open model, or of every model in a folder, as reference data. Read-only.");
+            tips.SetToolTip(_leftOut, "Some steps are left out on some files because " + product + " closed by itself during them. This lists them and lets you try them again.");
             var body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(14) };
             body.Controls.Add(_list);
             body.Controls.Add(top);
@@ -122,6 +153,27 @@ namespace BimChecker.AddinUi
             _list.CellValueChanged += (o, e) => Count();
             _start.Click += (o, e) => Go();
             Shown += (o, e) => { if (Folder.Length > 0) Fill(); else _status.Text = "Browse to the folder with the files."; };
+        }
+
+        private void ShowLeftOut()
+        {
+            int n = StepTrace.Memory.All().Count;
+            _leftOut.Visible = n > 0;
+            _leftOut.Text = $"Try left-out steps again ({n})";
+        }
+
+        private void ForgetLeftOut(string product)
+        {
+            var all = StepTrace.Memory.All();
+            if (all.Count == 0) { ShowLeftOut(); return; }
+            var lines = all.Take(12).Select(e => $"{e.File}: {e.Step} ({e.When:d MMM yyyy})").ToList();
+            if (all.Count > 12) lines.Add($"and {all.Count - 12} more");
+            var answer = MessageBox.Show(this, product + " closed by itself during these steps, so the checker leaves them out on these files:\n\n" + string.Join("\n", lines) +
+                "\n\nTry them again from now on? If " + product + " closes again at the same step, it is left out again.", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (answer != DialogResult.Yes) return;
+            StepTrace.Memory.Forget();
+            AddinSettings.Log("Left-out steps: the person asked to try them again.");
+            ShowLeftOut();
         }
 
         private string Folder => _folder.Text.Trim().Trim('"');
@@ -206,7 +258,7 @@ namespace BimChecker.AddinUi
                     var answer = MessageBox.Show(this, $"This folder was already checked on {old.StartedAt:d MMMM HH:mm}.\n\n" +
                         "Yes: open it again with your ticks. Only files that are new, changed or not done yet are checked.\nNo: check everything again.", Text, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
                     if (answer == DialogResult.Cancel) return;
-                    if (answer == DialogResult.Yes) { old.Continue(files); Run = old; }
+                    if (answer == DialogResult.Yes) { old.Continue(files, path => StepTrace.Memory.Knows(path)); Run = old; }
                 }
                 Run ??= FolderReview.Start(RunsFolder, _listed, files, Midp.Length == 0 ? null : Midp);
             }
@@ -353,7 +405,7 @@ namespace BimChecker.AddinUi
                 _files.Rows[i].DefaultCellStyle.ForeColor = failed ? Bad : Muted;
             }
             int bad = _run.Files.Count(f => f.State == ReviewFile.Failed);
-            _status.Text = $"{_run.Files.Count(f => f.State == ReviewFile.Done)} of {_run.Files.Count} files checked." + (bad > 0 ? $" {bad} could not be checked (red)." : "") +
+            _status.Text = $"{_run.Files.Count(f => f.State == ReviewFile.Done)} of {_run.Files.Count} files checked." + (bad > 0 ? $" {bad} could not be opened or checked (red): pick one to see why and what to do." : "") +
                 (_run.Left > 0 ? $" {_run.Left} not checked yet: close this window and check the same folder again to go on." : "") +
                 (_run.Skipped.Count > 0 ? $" {_run.Skipped.Count} DWG without a title block left out." : "") +
                 "\nPick a file, tick what goes to ACC, press Copy comment and paste it in the Comments column of the review.";

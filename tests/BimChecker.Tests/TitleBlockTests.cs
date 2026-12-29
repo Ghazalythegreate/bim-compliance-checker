@@ -81,6 +81,17 @@ public class TitleBlockTests
         Assert.Empty(notPass);
     }
 
+    /// <summary>The title block slide allows 45 characters on a title line (the tool used 40 up to test version 10.4).</summary>
+    [Theory]
+    [InlineData(41, ResultStatus.Pass)]
+    [InlineData(45, ResultStatus.Pass)]
+    [InlineData(46, ResultStatus.Fail)]
+    public void A_title_line_may_hold_45_characters(int length, ResultStatus expected)
+    {
+        var results = Run(Sheet(p => p["SH_TITLE3"] = new string('A', length)), "titleblocks");
+        Assert.Equal(expected, results["HSR-TB-03"].Status);
+    }
+
     [Fact]
     public void Each_sheet_is_compared_with_its_own_MIDP_row()
     {
@@ -93,7 +104,7 @@ public class TitleBlockTests
         }), "titleblocks");
         Assert.Equal(Drawing + "-2", results["HSR-TB-01"].Findings.Single().Suggested);
         Assert.Equal(ResultStatus.Fail, results["HSR-TB-02"].Status);
-        Assert.Contains("longer than 40", results["HSR-TB-03"].Findings.Single().Problem);
+        Assert.Contains("longer than 45", results["HSR-TB-03"].Findings.Single().Problem);
         Assert.Equal(ResultStatus.Fail, results["HSR-TB-04"].Status);
         Assert.Equal(ResultStatus.Fail, results["HSR-TB-05"].Status);
         Assert.Equal(ResultStatus.Fail, results["HSR-TB-06"].Status);

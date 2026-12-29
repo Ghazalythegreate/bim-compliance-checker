@@ -31,7 +31,8 @@ public static class FindingText
         if (picked?.Explanation is { Count: > 0 } why)
         {
             lines.AddRange(why);
-            if (!string.IsNullOrEmpty(picked.Confirm)) lines.Add("Team to confirm: " + picked.Confirm);
+            // A name finding asks its own question in its lines.
+            if (!string.IsNullOrEmpty(picked.Confirm) && !why.Any(l => l.StartsWith("Question: ", StringComparison.Ordinal))) lines.Add("Team to confirm: " + picked.Confirm);
             lines.Add("");
             lines.Add("────────");
             lines.Add("");

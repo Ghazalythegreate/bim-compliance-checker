@@ -165,8 +165,6 @@ public static class DrawingComment
                 DrawingTopic.Mismatch => $"the {f.Label}, it is {V(f.Found)} in the DWG but {V(f.FoundInPdf)} on the PDF (maybe the PDF needs a replot)",
                 DrawingTopic.ViewportScale => $"the scale, the title block says {f.Found} but the main viewport is at {f.Expected}",
                 DrawingTopic.Xrefs => f.Items!.Count == 1 ? $"the xref {f.Items[0]}, it can't be found" : $"the xrefs, {Count(f.Items.Count)} can't be found ({Some(f.Items)})",
-                DrawingTopic.PlotStamp when f.Label == "path" => f.Found == "WIP" ? "the plot stamp, it prints a local path from a WIP folder" : "the plot stamp, it prints a path from a local computer",
-                DrawingTopic.PlotStamp => $"the plot stamp, it shows the file {f.Found}",
                 _ => Lower(f.Problem.TrimEnd('.')),
             });
         return list;

@@ -85,7 +85,7 @@
     },
     {
       "id": "HSR-TB-03",
-      "title": "Drawing title lines at most 40 characters",
+      "title": "Drawing title lines at most 45 characters",
       "platform": "any",
       "category": "Title Blocks",
       "severity": "low",
@@ -109,15 +109,15 @@
           }
         },
         "property": "$profile.titleBlock.fields.drawingTitle",
-        "maxLineLength": 40
+        "maxLineLength": 45
       },
       "fix": {
         "type": "set_property",
         "property": "SH_TITLE1",
-        "instruction": "Split the title over lines 2 and 3, or shorten it, so no line is longer than 40 characters.",
+        "instruction": "Split the title over lines 2 and 3, or shorten it, so no line is longer than 45 characters.",
         "snapshot": true
       },
-      "rationale": "Slide 9: at most 40 characters fit on one title line at 2.5 mm text.",
+      "rationale": "Slide 9: at most 45 characters fit on one title line at 2.5 mm text.",
       "reviewerNote": "Agreed by Ghazaly 2026-12-21 (separate Check title blocks tool, test version 9)."
     },
     {

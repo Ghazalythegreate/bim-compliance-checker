@@ -13,6 +13,8 @@ namespace BimChecker.Revit
         {
             var assembly = Assembly.GetExecutingAssembly().Location;
             DependencyResolver.Register(Path.GetDirectoryName(assembly) ?? "");
+            // A step during which Revit closed by itself last time is remembered, and left out for that file from now on.
+            try { StepTrace.Unfinished(); } catch (Exception) { }
             try
             {
                 const string tab = "BIM Checker";

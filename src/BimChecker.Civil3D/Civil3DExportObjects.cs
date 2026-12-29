@@ -71,7 +71,11 @@ namespace BimChecker.Civil3D
             return string.IsNullOrEmpty(c.DxfName) ? c.Name : c.DxfName;
         }
 
-        /// <summary>Where the object is: what must lie inside its exported shape, and how far that shape may reach beyond it.</summary>
+        /// <summary>
+        /// The object's own values, as Civil 3D has them: a pipe's two ends on its centre line with their levels and its
+        /// sizes, a structure's position, rim and sump. These are the values the NWC carries and the IFC body shows.
+        /// Other 3D objects only get a box for the plan; a Civil 3D object drawn by its style gets nothing.
+        /// </summary>
         private static void Place(AcEntity e, ModelObject o, double k)
         {
             try
@@ -84,26 +88,39 @@ namespace BimChecker.Civil3D
                         o.Min = new[] { Math.Min(a.X, b.X) * k, Math.Min(a.Y, b.Y) * k, Math.Min(a.Z, b.Z) * k };
                         o.Max = new[] { Math.Max(a.X, b.X) * k, Math.Max(a.Y, b.Y) * k, Math.Max(a.Z, b.Z) * k };
                         o.Line = new[] { a.X * k, a.Y * k, b.X * k, b.Y * k };
-                        double size = Math.Max(Safe(() => p.OuterDiameterOrWidth), Safe(() => p.OuterHeight));
-                        // The exported body is the pipe's outside: half its size around the centre line. A curved pipe bulges out further.
-                        o.Slack = (size > 0 ? size / 2 : 1) * k * 1.1;
-                        bool curved = false;
-                        try { curved = p.SubEntityType != PipeSubEntityType.Straight; } catch (System.Exception) { }
-                        if (curved) o.Slack += a.DistanceTo(b) * k * 0.5;
+                        double outer = Safe(() => p.OuterDiameterOrWidth), inner = Safe(() => p.InnerDiameterOrWidth);
+                        o.Slack = (outer > 0 ? outer / 2 : 0.5) * k;
+                        o.Values = new PartValues
+                        {
+                            Start = new[] { a.X * k, a.Y * k, a.Z * k },
+                            End = new[] { b.X * k, b.Y * k, b.Z * k },
+                            Outer = outer > 0 ? outer * k : (double?)null,
+                            Inner = inner > 0 ? inner * k : (double?)null,
+                            PartSize = Text(() => p.PartSizeName),
+                        };
                         return;
                     }
                     case Structure s:
                     {
                         var at = s.Location;
                         double rim = Safe(() => s.RimElevation, double.NaN), sump = Safe(() => s.SumpElevation, double.NaN);
-                        if (double.IsNaN(rim) || double.IsNaN(sump)) { o.Min = new[] { at.X * k, at.Y * k }; o.Max = new[] { at.X * k, at.Y * k }; }
-                        else { o.Min = new[] { at.X * k, at.Y * k, Math.Min(rim, sump) * k }; o.Max = new[] { at.X * k, at.Y * k, Math.Max(rim, sump) * k }; }
-                        double size = Math.Max(Math.Max(Safe(() => s.DiameterOrWidth), Safe(() => s.Length)), Safe(() => s.InnerDiameterOrWidth));
-                        // The body reaches at most its own size from the insertion point (eccentric cones, turned boxes), and a floor below the sump.
-                        o.Slack = Math.Max(size > 0 ? size * k * 1.25 : 3, 1);
+                        double size = Math.Max(Safe(() => s.DiameterOrWidth), Safe(() => s.InnerDiameterOrWidth));
+                        double half = (size > 0 ? size / 2 : 0.5) * k;
+                        o.Min = new[] { at.X * k - half, at.Y * k - half };
+                        o.Max = new[] { at.X * k + half, at.Y * k + half };
+                        o.Values = new PartValues
+                        {
+                            At = new[] { at.X * k, at.Y * k },
+                            Rim = double.IsNaN(rim) ? (double?)null : rim * k,
+                            Sump = double.IsNaN(sump) ? (double?)null : sump * k,
+                            PartSize = Text(() => s.PartSizeName),
+                        };
                         return;
                     }
                 }
+                // Other Civil 3D objects (pressure parts, corridors) are drawn by their style: asking for their box is
+                // slow and has closed Civil 3D before, and it is not compared anyway.
+                if (e is CivilEntity) return;
                 var probe = new ModelObject { Handle = o.Handle, Class = o.Class };
                 var kind = ModelObjects.KindOf(probe);
                 bool block = e is BlockReference;
@@ -111,10 +128,14 @@ namespace BimChecker.Civil3D
                 var x = e.GeometricExtents;
                 o.Min = new[] { x.MinPoint.X * k, x.MinPoint.Y * k, x.MinPoint.Z * k };
                 o.Max = new[] { x.MaxPoint.X * k, x.MaxPoint.Y * k, x.MaxPoint.Z * k };
-                // Civil 3D objects other than pipes and structures (pressure parts, corridors) are drawn by their style: the box is a guide, not exact.
-                o.Slack = e is CivilEntity ? Math.Max(Math.Max(o.Max[0] - o.Min[0], o.Max[1] - o.Min[1]) * 0.25, 1) : 0;
             }
             catch (System.Exception) { o.Min = null; o.Max = null; }
+        }
+
+        private static string? Text(Func<string> read)
+        {
+            try { var v = read(); return string.IsNullOrWhiteSpace(v) ? null : v.Trim(); }
+            catch (System.Exception) { return null; }
         }
 
         private static double Safe(Func<double> read, double fallback = 0)

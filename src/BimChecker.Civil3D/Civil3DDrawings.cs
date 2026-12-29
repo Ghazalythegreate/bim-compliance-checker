@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using BimChecker.AddinUi;
 using BimChecker.Core.Drawings;
@@ -18,34 +19,85 @@ namespace BimChecker.Civil3D
     {
         public static DrawingFile Read(string path)
         {
-            using var work = StepTrace.Work("Civil 3D | drawing check | " + Path.GetFileName(path));
-            StepTrace.Step("reading the drawing " + Path.GetFileName(path));
+            string name = Path.GetFileName(path);
+            using var work = StepTrace.Work("Civil 3D | drawing check | " + name);
             var file = new DrawingFile { Path = path };
+            // A cloud file that is online only: Windows is asked for it first, by reading it once.
+            if (CloudOnly(path))
+            {
+                StepTrace.Step("downloading " + name, log: true);
+                try
+                {
+                    var buffer = new byte[1 << 20];
+                    using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                    while (stream.Read(buffer, 0, buffer.Length) > 0) { }
+                }
+                catch (System.Exception ex) { AddinSettings.Log($"Drawing check, download of {name}: {ex.Message}"); }
+            }
+            StepTrace.Step("reading the drawing " + name);
+            System.Exception? first;
             try
             {
                 using var db = new Database(false, true);
                 db.ReadDwgFile(path, FileOpenMode.OpenForReadAndAllShare, true, "");
                 db.CloseInput(true);
                 Read(db, file);
+                return file;
             }
             catch (System.Exception ex)
             {
-                AddinSettings.Log($"Drawing check, {Path.GetFileName(path)}: {ex}");
-                // A drawing that is open here and locked can still be read where it is open.
+                first = ex;
+                AddinSettings.Log($"Drawing check, {name}: {ex}");
+            }
+            // A drawing that is open here and locked can still be read where it is open.
+            try
+            {
+                foreach (Autodesk.AutoCAD.ApplicationServices.Document doc in AcApp.DocumentManager)
+                {
+                    if (!string.Equals(doc.Name, path, StringComparison.OrdinalIgnoreCase)) continue;
+                    file = new DrawingFile { Path = path };
+                    Read(doc.Database, file);
+                    return file;
+                }
+            }
+            catch (System.Exception again) { AddinSettings.Log($"Drawing check, open drawing {name}: {again}"); }
+
+            bool cloud = CloudOnly(path);
+            bool tried = false;
+            // Last try: open it read-only the way models are opened, read it, close it without saving.
+            if (!cloud && AcApp.DocumentManager.IsApplicationContext && StepTrace.LeftOut("opening " + name) is null)
+            {
+                tried = true;
+                Autodesk.AutoCAD.ApplicationServices.Document? opened = null;
                 try
                 {
-                    foreach (Autodesk.AutoCAD.ApplicationServices.Document doc in AcApp.DocumentManager)
-                    {
-                        if (!string.Equals(doc.Name, path, StringComparison.OrdinalIgnoreCase)) continue;
-                        file = new DrawingFile { Path = path };
-                        Read(doc.Database, file);
-                        return file;
-                    }
+                    StepTrace.Step("opening " + name);
+                    opened = AcApp.DocumentManager.Open(path, true);
+                    file = new DrawingFile { Path = path };
+                    using (opened.LockDocument()) Read(opened.Database, file);
+                    return file;
                 }
-                catch (System.Exception again) { AddinSettings.Log($"Drawing check, open drawing {Path.GetFileName(path)}: {again}"); }
-                file.Error = "The DWG could not be opened: " + ex.Message;
+                catch (System.Exception ex)
+                {
+                    AddinSettings.Log($"Drawing check, opening {name} read-only: {ex}");
+                    first = ex is Autodesk.AutoCAD.Runtime.Exception ? ex : first;
+                }
+                finally
+                {
+                    StepTrace.Step("closing " + name + " without saving");
+                    try { opened?.CloseAndDiscard(); }
+                    catch (System.Exception ex) { AddinSettings.Log($"Drawing check, closing {name}: {ex.Message}"); }
+                }
             }
+            file = new DrawingFile { Path = path };
+            file.Error = DwgOpenAdvice.Message(cloud, first?.Message, tried);
             return file;
+        }
+
+        private static bool CloudOnly(string path)
+        {
+            try { return DwgOpenAdvice.IsCloudOnly(File.GetAttributes(path)); }
+            catch (System.Exception) { return false; }
         }
 
         private static void Read(Database db, DrawingFile file)

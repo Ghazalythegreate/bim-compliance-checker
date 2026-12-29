@@ -65,14 +65,6 @@ foreach ($v in '2024', '2025', '2026') {
     <ComponentEntry AppName="BimChecker$v" Version="$version.0" ModuleName="./Contents/$v/BimChecker.Civil3D.dll" AppDescription="BIM compliance checker" LoadOnAutoCADStartup="True">
       <Commands GroupName="BIMCHECKER">
         <Command Local="BIMCHECK" Global="BIMCHECK" />
-        <Command Local="BIMCHECKSPLASH" Global="BIMCHECKSPLASH" />
-        <Command Local="BIMCHECKTITLE" Global="BIMCHECKTITLE" />
-        <Command Local="BIMCHECKMODEL" Global="BIMCHECKMODEL" />
-        <Command Local="BIMCHECKGRAPHICAL" Global="BIMCHECKGRAPHICAL" />
-        <Command Local="BIMCHECKNONGRAPHICAL" Global="BIMCHECKNONGRAPHICAL" />
-        <Command Local="BIMCHECKDRAWINGS" Global="BIMCHECKDRAWINGS" />
-        <Command Local="BIMCOLLECT" Global="BIMCOLLECT" />
-        <Command Local="BIMCOLLECTFOLDER" Global="BIMCOLLECTFOLDER" />
       </Commands>
     </ComponentEntry>
   </Components>
@@ -124,8 +116,6 @@ if (Test-Path $bundle) { Get-ChildItem $bundle -Recurse -File | Unblock-File }
 Say ''
 Say "Done: version $version is installed. Its number is in the window title and in the line Civil 3D writes when it starts."
 Say 'Open Revit / Civil 3D, then:'
-Say '  Civil 3D: type BIMCHECK (one window: Splash screen, Model, Graphical, Non-graphical, Drawings, Summary tabs)'
-Say '            On the Summary tab, ACC summary runs the four checks and gives the text and the Excel'
-Say '            BIMCOLLECT (or the Summary tab button) saves a reference model file for learning'
-Say '            BIMCOLLECTFOLDER does the same for every model in a folder'
+Say '  Civil 3D: type BIMCHECK. It is the only command: pick a folder and check its files.'
+Say '            Its buttons "Check the open model" and "Collect data" open the rest.'
 Say '  Revit:    BIM Checker tab > Splash screen / Title blocks / Model / Graphical elements / Non-graphical elements'

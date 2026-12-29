@@ -100,7 +100,7 @@ public class DrawingCheckTests
     }
 
     [Fact]
-    public void Stage_wording_scale_xrefs_and_plot_stamp_are_to_check_not_wrong()
+    public void Stage_wording_scale_and_xrefs_are_to_check_not_wrong_and_the_plot_stamp_is_not_checked()
     {
         var dwg = File(No, false, new() { ["PURPOSEOFISSUE"] = "DETAILED DESIGN CONTROL POINT 3" }, f =>
         {
@@ -110,14 +110,17 @@ public class DrawingCheckTests
         var pdf = File(No, true, new() { ["PURPOSEOFISSUE"] = "DETAILED DESIGN CONTROL POINT 3" }, f => f.Sheets[0].StampPaths.Add(@"C:\Users\somebody\DC\Project\30 WIP\Sheets"));
         var d = One(Run(Midp(), [], dwg, pdf));
         Assert.Equal(0, d.Wrong);
-        Assert.Equal(new[] { DrawingTopic.Stage, DrawingTopic.ViewportScale, DrawingTopic.Xrefs, DrawingTopic.PlotStamp }, d.Findings.Select(f => f.Topic));
+        // The plot stamp under the frame (a local path from a WIP folder here) is not a finding (Ghazaly, 2026-12-29).
+        Assert.Equal(new[] { DrawingTopic.Stage, DrawingTopic.ViewportScale, DrawingTopic.Xrefs }, d.Findings.Select(f => f.Topic));
+        Assert.DoesNotContain("plot stamp", d.Comment, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(DrawingCheck.Extras, x => x.Name.Contains("stamp", StringComparison.OrdinalIgnoreCase));
         Assert.Contains("1:500", d.Comment);
         Assert.Contains("BASE-01", d.Comment);
         Assert.DoesNotContain("somebody", d.Comment + string.Concat(d.Findings.Select(f => f.Problem)));
         Assert.Contains("check", d.Comment);
 
         // Each extra switches off on its own.
-        Assert.Equal(new[] { DrawingTopic.Stage }, One(Run(Midp(), ["scale", "xrefs", "plotstamp"], dwg, pdf)).Findings.Select(f => f.Topic));
+        Assert.Equal(new[] { DrawingTopic.Stage }, One(Run(Midp(), ["scale", "xrefs"], dwg, pdf)).Findings.Select(f => f.Topic));
     }
 
     [Fact]

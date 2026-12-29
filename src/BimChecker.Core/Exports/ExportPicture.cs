@@ -67,7 +67,7 @@ public static class ExportPicture
                 sb.Append(string.Format(Inv, "<circle cx=\"{0:0.#}\" cy=\"{1:0.#}\" r=\"13\" fill=\"none\" stroke=\"{2}\" stroke-width=\"2.5\"/>", cx, cy, Colour(first.Kind)));
                 sb.Append(string.Format(Inv, "<text x=\"{0:0.#}\" y=\"{1:0.#}\" font-size=\"13\" font-weight=\"600\" fill=\"{2}\" font-family=\"Segoe UI,Arial\">{3}</text>", cx + 16, cy - 8, Colour(first.Kind), label));
             }
-            sb.Append(string.Format(Inv, "<text x=\"{0}\" y=\"{1}\" font-size=\"12\" fill=\"#52606d\" font-family=\"Segoe UI,Arial\">Plan, north up. Grey: the model. Red: missing from an export. Orange: in an export but not in the model. Blue: not in the same place or not the same size.</text>", Pad, H - 8));
+            sb.Append(string.Format(Inv, "<text x=\"{0}\" y=\"{1}\" font-size=\"12\" fill=\"#52606d\" font-family=\"Segoe UI,Arial\">Plan, north up. Grey: the model. Red: missing from an export. Orange: in an export but not in the model. Blue: not the same as in the model.</text>", Pad, H - 8));
             sb.Append("</svg>");
             int outside = placed.Count(f => !Inside(f.At!));
             if (outside > 0) sb.Append("<p class=\"k\">").Append(outside).Append(outside == 1 ? " finding lies" : " findings lie").Append(" far from the model and ").Append(outside == 1 ? "is" : "are").Append(" not on the plan (see the position in the list).</p>");
@@ -86,10 +86,10 @@ public static class ExportPicture
             }
             sb.Append("</table>");
         }
-        if (report.Notes.Count > 0)
+        if (report.Notes.Count + report.Coverage().Count > 0)
         {
-            sb.Append("<h2>Not compared, and how it was compared</h2><ul>");
-            foreach (var n in report.Notes) sb.Append("<li>").Append(Esc(n)).Append("</li>");
+            sb.Append("<h2>What was checked, and what was not</h2><ul>");
+            foreach (var n in report.Coverage().Concat(report.Notes)) sb.Append("<li>").Append(Esc(n)).Append("</li>");
             sb.Append("</ul>");
         }
         return sb.Append("</body></html>").ToString();
@@ -103,7 +103,7 @@ public static class ExportPicture
         {
             r.Found.TryGetValue(kind, out int found);
             r.Placed.TryGetValue(kind, out int placed);
-            s += $" {kind}: {found} of them found" + (placed > 0 ? $", {placed} also compared by position and size." : ".");
+            s += $" {kind}: {found} of them found, position and size checked on {placed}.";
         }
         return s;
     }

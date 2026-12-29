@@ -13,13 +13,13 @@ namespace BimChecker.Civil3D
     /// </summary>
     internal static class Civil3DFolderCheck
     {
-        /// <returns>True when "Check the open model" was pressed: the caller opens the window with the tabs.</returns>
-        public static bool Run()
+        /// <returns>What another button of the window asked for (the open model, collect data); the caller opens it.</returns>
+        public static BimCheckNext Run()
         {
             var ext = new[] { ".dwg", ".pdf" };
-            using (var pick = new FolderReviewPickWindow("Civil 3D", ext, AcApp.DocumentManager.MdiActiveDocument is not null))
+            using (var pick = new FolderReviewPickWindow("Civil 3D", ext, true, AcApp.DocumentManager.MdiActiveDocument is not null))
             {
-                if (AcApp.ShowModalDialog(pick) != System.Windows.Forms.DialogResult.OK || pick.Run is null || pick.Checks is null) return pick.OpenModelRequested;
+                if (AcApp.ShowModalDialog(pick) != System.Windows.Forms.DialogResult.OK || pick.Run is null || pick.Checks is null) return pick.Next;
                 var run = pick.Run;
                 var checks = pick.Checks;
                 if (run.Left > 0)
@@ -51,7 +51,7 @@ namespace BimChecker.Civil3D
                 using var result = new FolderReviewWindow(run);
                 AcApp.ShowModalDialog(result);
             }
-            return false;
+            return BimCheckNext.None;
         }
     }
 }

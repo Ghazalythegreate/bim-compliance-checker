@@ -42,6 +42,10 @@ public sealed class AccSummary
 
     public string Model { get; private set; } = "";
     public string? Stage { get; private set; }
+    /// <summary>"Splash screen says DCP3, MIDP says DCP1. ..." when the two differ; first in the text, the Excel and the lines.</summary>
+    public string? StageWarning { get; private set; }
+    /// <summary>Said when the register lists the model more than once with different stages.</summary>
+    public string? StageNote { get; private set; }
     public DateTime CheckedAt { get; private set; }
     public List<Part> Parts { get; } = [];
     private readonly Dictionary<string, CheckReport> _reports = new(StringComparer.OrdinalIgnoreCase);
@@ -50,7 +54,10 @@ public sealed class AccSummary
     /// <param name="stage">The model's design stage and where it comes from, for the Excel.</param>
     public static AccSummary From(IReadOnlyDictionary<string, CheckReport?> reports, string modelName, string? stage = null)
     {
-        var s = new AccSummary { Model = Regex.Replace(modelName, @"\.(dwg|rvt)$", "", RegexOptions.IgnoreCase), Stage = stage };
+        // The stage is the same for every check of a model: the first report that has it says it.
+        var staged = reports.Values.FirstOrDefault(r => r?.Stage is not null);
+        var s = new AccSummary { Model = Regex.Replace(modelName, @"\.(dwg|rvt)$", "", RegexOptions.IgnoreCase), Stage = staged?.Stage ?? stage,
+            StageWarning = reports.Values.Select(r => r?.StageWarning).FirstOrDefault(w => w is not null), StageNote = reports.Values.Select(r => r?.StageNote).FirstOrDefault(w => w is not null) };
         foreach (var (tool, name) in Parts4)
         {
             var report = reports.TryGetValue(tool, out var r) ? r : null;
@@ -296,6 +303,7 @@ public sealed class AccSummary
     {
         var sb = new StringBuilder();
         sb.Append(Model).Append(", BIM review:\r\n");
+        if (StageWarning is not null) sb.Append("Design stage: ").Append(StageWarning).Append("\r\n");
         foreach (var p in Parts)
             sb.Append(p.Name).Append(": ").Append(p.Lines.Count == 0 ? p.Otherwise : Upper(string.Join(" ", p.Lines.Select(l => Upper(l.Text))))).Append("\r\n");
         if (Parts.Any(p => p.Lines.Count > 0)) sb.Append("The full list is in the attached Excel.\r\n");
@@ -320,7 +328,9 @@ public sealed class AccSummary
         const string confirmNote = "Yellow: our reading or proposal, not written in the project documents. The team confirms or corrects it.";
 
         var top = Sheet("Summary", "", ("Check", 40), ("Checked", 10), ("Found", 10), ("One example", 80), ("Details", 24));
+        if (StageWarning is not null) top.Notes.Add("WARNING, design stage: " + StageWarning);
         top.Notes.Add($"Checked {CheckedAt:yyyy-MM-dd HH:mm} with {ToolVersion.Name}." + (Stage is null ? "" : $" Design stage: {Stage}."));
+        if (StageNote is not null) top.Notes.Add(StageNote);
         top.Notes.Add("What is not required at the design stage of the model is not listed.");
         foreach (var p in Parts)
         {
@@ -340,7 +350,7 @@ public sealed class AccSummary
         Keep(splash);
 
         var setup = Sheet("Model set-up", "", ("No", 6), ("Check", 40), ("Object", 34), ("What is wrong", 70), ("What to do", 60), ("Team reply", 24));
-        var names = Sheet("Object names", confirmNote, ("No", 6), ("Object", 15), ("Name now", 38), ("What is wrong", 52), ("Suggested name", 34), ("Taken from", 60), ("Team to confirm", 44), (idColumn, 12), ("Team reply", 24));
+        var names = Sheet("Object names", "Yellow: a question to the team, where one part of the name cannot be known from the model.", ("No", 6), ("Object", 15), ("Name now", 38), ("Rename to", 36), ("Why", 90), ("Question", 50), (idColumn, 12), ("Team reply", 24));
         var purge = Sheet("Unused items", "Use the PURGE command. What it cannot remove is listed with the reason on the sheet 'Layers'.", ("No", 6), ("Type", 26), ("Item", 60), ("Team reply", 24));
         var layers = Sheet("Layers", confirmNote, ("No", 6), ("Layer", 38), ("What is wrong", 58), ("What is on it", 44), ("What to do", 58), ("Team to confirm", 34), ("Team reply", 24));
         foreach (var r in Of("model"))
@@ -348,8 +358,8 @@ public sealed class AccSummary
             if (r.Rule.Id.EndsWith("1.7.5-NAME", StringComparison.OrdinalIgnoreCase))
                 foreach (var f in Listed(r))
                 {
-                    names.Add(names.Rows.Count + 1, Upper(Said(f.Category)), f.ElementName, f.Problem, f.SuggestedShown, After(f, "Where it comes from: "), f.Confirm ?? (f.ForReview ? "Accept or change" : ""), f.ElementId, "");
-                    if (f.Confirm is not null || f.ForReview) names.Mark(6);
+                    names.Add(names.Rows.Count + 1, Upper(Said(f.Category)), f.ElementName, f.Suggested ?? "", f.Problem, f.Confirm ?? (f.ForReview ? "Accept the name as it is, or change it?" : ""), f.ElementId, "");
+                    if (f.Confirm is not null || f.ForReview) names.Mark(5);
                 }
             else if (r.Rule.Id.IndexOf("1.7.2", StringComparison.Ordinal) >= 0)
                 foreach (var f in r.Findings)

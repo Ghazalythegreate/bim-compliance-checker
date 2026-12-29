@@ -44,9 +44,9 @@ Use in Civil 3D 2024 / 2025 / 2026
   1. Open the drawing. If Civil 3D asks about loading the BIM compliance
      checker, choose "Always Load".
   2. Type BIMCHECK and press Enter. The folder check opens (see "Check a
-     folder" below): start there. To check only the open drawing, press
-     "Check the open model..." in that window, or type BIMCHECKOPEN. That
-     window has a tab per check:
+     folder" below): start there. BIMCHECK is the only command to type; the
+     rest are buttons in that window. To check only the open drawing, press
+     "Check the open model...". That window has a tab per check:
        Summary                 "ACC summary" (see below), "Run all checks",
                                each check's score
        Splash screen           models: the splash screen against the MIDP
@@ -58,9 +58,7 @@ Use in Civil 3D 2024 / 2025 / 2026
                                parameters
        Drawings (DWG + PDF)    title blocks and layers of a folder of
                                drawings (see below)
-     Each tab has its own rule set, report and findings file. You can also
-     open a tab directly: BIMCHECKSPLASH, BIMCHECKMODEL, BIMCHECKDRAWINGS,
-     BIMCHECKGRAPHICAL, BIMCHECKNONGRAPHICAL.
+     Each tab has its own rule set, report and findings file.
 
 ACC summary (Civil 3D, from test version 9.8)
   On the Summary tab press "ACC summary". It runs the four checks in one go
@@ -107,11 +105,17 @@ Check exports: the NWC and IFC against the model (from test version 10.1)
   and 3D blocks. For each model the list then has lines under "Exports":
     - "Missing from ...": objects of the model that an export does not hold;
     - "Extra in ...": objects in an export that are not in the model;
-    - "Different in the IFC": objects that are not in the same place or of the
-      same size as in the model (tolerance 5 cm);
+    - a pipe or structure whose values in an export are not those of the
+      model (from 10.5): start and end point with level, outer and inner
+      size, position, rim and sump level, part size name. The line gives the
+      value in the model and in the export. Tolerance 5 mm;
     - "Surface in ...": a surface exported from a network model;
-    - an IFC made before the model was last saved, and an IFC that is not the
-      version the project asks for.
+    - an IFC that is not the version the project asks for, and, as a hint
+      only, an IFC exported before the model was last saved.
+  Under the list, for each export: on how many pipes and structures which
+  values were checked, and what is "there, but not checked" (pressure parts,
+  blocks, solids, and a pipe too short to measure). Not checked is never
+  shown as fine.
   An object that is wrong in both exports is said once ("the NWC and the IFC").
   Nothing is said about 2D objects, alignments, profiles, labels, assemblies
   and subassemblies, in the model or in an export: they are not compared.
@@ -121,13 +125,61 @@ Check exports: the NWC and IFC against the model (from test version 10.1)
   Known limits:
     - Road models (a model with a corridor) are not compared yet. The tool
       says so and gives no findings for their exports.
-    - The NWC is read for which objects it holds. Their position and size in
-      the NWC are not compared. No Navisworks is needed.
+    - No Navisworks is needed: the NWC is read directly. An NWC over 400 MB
+      is not read, and the tool says so.
     - An NWC or IFC that cannot be understood is "not compared", with the
       reason under the list. Nothing is guessed.
     - An IFC without Civil 3D ids is matched by position and size, and says so.
     - A model with no NWC and no IFC in the folder gets no "Exports" lines.
     - Revit models are not compared yet.
+
+What changed in test version 10.5
+  1. NWC and IFC against the model: real values, not boxes.
+     For every pipe and structure the tool now compares the values of the
+     model with the values written in the NWC and measured on the IFC body
+     (see "Check exports" above). Everything it cannot check is listed as
+     "there, but not checked". The line about the IFC date now says it is
+     only a hint: a save alone changes nothing. Road models are left out before
+     their exports are read, and the exports are read in a lighter way.
+  2. Civil 3D closing on a model (found on 44001, step "asking which layers
+     can be purged").
+     - That step now asks only about empty layers that are not 0, Defpoints
+       or xref layers, and only once.
+     - Safety net: when Civil 3D closes by itself during a step, the tool
+       remembers the file and the step. At the next run that step is left
+       out for that file, and a note says which check could not run because
+       of it. Nothing is left out quietly. The button "Try left-out steps
+       again" forgets the list.
+     - A drawing that cannot be read: the tool first checks that it is
+       really downloaded (not only a cloud placeholder), then opens it
+       read-only as it does with models. If it still cannot be read, the
+       drawing is red in the list, with the reason and what to do, and the
+       count is said at the top.
+  3. One command: BIMCHECK. All other commands are gone (BIMCHECKOPEN,
+     BIMCHECKGENERAL, BIMCHECKSPLASH, BIMCHECKMODEL, BIMCHECKDRAWINGS,
+     BIMCHECKGRAPHICAL, BIMCHECKNONGRAPHICAL, BIMCHECKTITLE, BIMCHECKFOLDER,
+     BIMCOLLECT, BIMCOLLECTFOLDER). In the BIMCHECK window:
+       "Check the open model..."  the window with a tab per check
+       "Collect data..."          from the open model, or from a folder
+     Where this file says to type one of the old commands, use the button.
+  4. Drawing titles: a line may be 45 characters (was 40, our mistake).
+     The plot stamp under the frame is not checked any more.
+  5. Names: MV is EL-DIST for utility alignments, profiles and profile
+     views. A name suggestion now reads:
+       Rename to: JCB_UTI_M_PR_EL-DIST_1B1_009
+       Why: The name doesn't follow the JCB-HSR-TMP-C3D-Object Naming
+       Convention, Revision 2.
+       - one short line per wrong part
+       Question: one direct question, only where a part cannot be known
+     The Excel sheet "Object names" has the columns Rename to, Why, Question.
+  6. Design stage: when the splash screen (PROJECT STAGE, or the -1 / -2 /
+     -3 at the end of its model number) and the MIDP (Current Design Stage)
+     do not say the same stage, the first line of the results says so, for
+     example "Splash screen says DCP3, MIDP says DCP1", and the model is
+     checked as the higher stage. Nothing is skipped as "not required" then.
+     When the MIDP export lists the same number on several rows, the row
+     with the highest stage is used, and a note says so.
+  Not run in real Civil 3D or Revit by us: see the message this came with.
 
 What changed in test version 10.4
   - A network (gravity or pressure) is only a container: nothing is said
@@ -229,7 +281,7 @@ What changed in test version 9.5
     where that comes from, and what to do.
 
 Drawing check: DWG and PDF
-  Type BIMCHECKDRAWINGS, or open the "Drawings (DWG + PDF)" tab.
+  In "Check the open model...", open the "Drawings (DWG + PDF)" tab.
   1. Browse to the folder with the DWGs and PDFs, and pick the MIDP export.
   2. Press "Check drawings". The DWGs are read without opening them on
      screen, and no file is changed.
@@ -243,13 +295,13 @@ Drawing check: DWG and PDF
   values are read, and layers with nothing on them are left out.
   Extra checks, each with its own tick box: DWG and PDF both there with the
   same values; file name against the MIDP number; scale against the main
-  viewport; missing xrefs; plot stamp path; drawings missing from the MIDP
-  or from the folder (same packages as the drawings in the folder).
-  Scale, xrefs, plot stamp and other stage wording are "to check", not wrong.
+  viewport; missing xrefs; drawings missing from the MIDP or from the
+  folder (same packages as the drawings in the folder).
+  Scale, xrefs and other stage wording are "to check", not wrong.
   A PDF that is a scan, or has another title block, is listed as not read.
 
 Collect reference model (Civil 3D, from test version 9.2)
-  Type BIMCOLLECT, or press "Collect reference model..." on the Summary tab.
+  In the BIMCHECK window press "Collect data..." > "From the open model...".
   It reads the drawing's geometry and saves ONE file (a .zip) to send, so
   the graphical check can learn what good networks of each type look like:
     - pipe and duct centrelines (start and end points, levels), inner and
@@ -280,8 +332,8 @@ False geometry checks (Civil 3D, from test version 9.7)
   the report notes say which could not.
 
 Collect from a folder (Civil 3D, from test version 9.6)
-  Type BIMCOLLECTFOLDER, or press "Collect from a folder..." on the Summary
-  tab. Pick the folder, untick what is not a model, and press Collect.
+  In the BIMCHECK window press "Collect data..." > "From a folder of models...".
+  Pick the folder, untick what is not a model, and press Collect.
     - Civil 3D opens each model read-only, one after the other, reads it and
       closes it without saving. It is busy meanwhile. A model you already
       have open is read as it is on screen and left open.

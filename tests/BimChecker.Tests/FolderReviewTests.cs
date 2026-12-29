@@ -131,6 +131,48 @@ public class FolderReviewTests
     }
 
     [Fact]
+    public void A_drawing_that_could_not_be_opened_is_red_with_the_reason_and_what_to_do()
+    {
+        var (folder, runs, midp) = Setup();
+        var run = FolderReview.Start(runs, folder, Files(folder), midp);
+        string why = DwgOpenAdvice.Message(false, "eFilerError", true);
+        Check(run, midp, drawing: p => p.EndsWith(".dwg") ? new DrawingFile { Path = p, Error = why } : Read(p));
+        var failed = Assert.Single(run.Files, f => f.State == ReviewFile.Failed);
+        Assert.Equal(Sheet + ".dwg", failed.Name);
+        Assert.Equal("The DWG could not be opened: the program could not read the file (eFilerError). It was tried without opening it on screen and by opening it read-only. " +
+            "The file may be damaged, still syncing, or saved by a newer AutoCAD than this one. " +
+            "What to do: open it yourself. If it opens, run AUDIT, save it and check the folder again. If it does not open, ask its author for a new copy.", failed.Error);
+        // Its PDF was still checked, and the drawing's own lines say that the DWG was not.
+        var d = run.Entries.Single(e => e.Drawing);
+        Assert.Contains(d.Lines, l => l.Text.StartsWith("Please check the DWG"));
+        // It is tried again the next time the folder is checked.
+        var again = FolderReview.FindLast(runs, folder, midp)!;
+        again.Continue(Files(folder));
+        Assert.Contains(again.Files, f => f.Name == Sheet + ".dwg" && f.State == ReviewFile.Waiting);
+    }
+
+    [Fact]
+    public void A_file_that_closed_the_program_is_tried_again_only_when_the_step_can_be_left_out()
+    {
+        var (folder, runs, midp) = Setup();
+        var run = FolderReview.Start(runs, folder, Files(folder), midp);
+        Check(run, midp);
+        // As on disk after the program closed while a model was read: its state is still "reading".
+        run.Files.Single(f => f.Name == M1 + ".dwg").State = ReviewFile.Reading;
+        run.Write();
+        var after = FolderReview.Open(run.Folder)!;
+        Assert.Equal(ReviewFile.Reading, after.Files.Single(f => f.Name == M1 + ".dwg").State);
+        // The step is not known: the file is not opened again, and says why.
+        after.Continue(Files(folder));
+        var stuck = after.Files.Single(f => f.Name == M1 + ".dwg");
+        Assert.Equal(ReviewFile.Failed, stuck.State);
+        Assert.StartsWith("The program closed by itself while this file was being read", stuck.Error);
+        // The step is known and will be left out: the file waits to be checked again.
+        after.Continue(Files(folder), p => p.Contains(M1));
+        Assert.Equal(ReviewFile.Waiting, after.Files.Single(f => f.Name == M1 + ".dwg").State);
+    }
+
+    [Fact]
     public void Stop_keeps_what_is_done_and_the_rest_waits()
     {
         var (folder, runs, midp) = Setup();
@@ -171,7 +213,7 @@ public class FolderReviewTests
         run.Write();
         var again = FolderReview.Open(run.Folder)!;
         again.Continue(Files(folder));
-        Assert.Contains("closed while this file", again.Files.Single(f => f.State == ReviewFile.Failed).Error);
+        Assert.Contains("closed by itself while this file", again.Files.Single(f => f.State == ReviewFile.Failed).Error);
         Assert.Equal(1, again.Left);
         Check(again, midp);
         Assert.Single(again.Entries, e => e.Drawing);
@@ -198,22 +240,32 @@ public class FolderReviewTests
         m.SavedAt = new DateTime(2026, 12, 22, 9, 45, 0);
         m.Objects =
         [
-            new() { Handle = "A1", Class = "AECC_PIPE", Name = "CO-01", Layer = "C-STRM-PIPE", Min = [10, 20, 1.5], Max = [14, 28, 1.5], Slack = 0.5, Line = [10, 20, 14, 28] },
-            new() { Handle = "A2", Class = "AECC_STRUCTURE", Name = "MH-01", Layer = "C-STRM-STRC", Min = [14, 28, 0], Max = [14, 28, 3], Slack = 1 },
-            new() { Handle = "A3", Class = "AECC_PIPE", Name = "CO-02", Layer = "C-STRM-PIPE", Min = [14, 28, 1.5], Max = [30, 28, 1.5], Slack = 0.5 },
+            new() { Handle = "A1", Class = "AECC_PIPE", Name = "CO-01", Layer = "C-STRM-PIPE", Min = [10, 20, 1.5], Max = [14, 28, 1.5], Slack = 0.5, Line = [10, 20, 14, 28],
+                Values = new() { Start = [10, 20, 1.5], End = [14, 28, 1.5], Outer = 0.6, Inner = 0.5, PartSize = "500 mm Concrete Pipe" } },
+            new() { Handle = "A2", Class = "AECC_STRUCTURE", Name = "MH-01", Layer = "C-STRM-STRC", Min = [14, 28, 0], Max = [14, 28, 3], Slack = 1,
+                Values = new() { At = [14, 28], Rim = 3, Sump = 0, PartSize = "MH Type 2" } },
+            new() { Handle = "A3", Class = "AECC_PIPE", Name = "CO-02", Layer = "C-STRM-PIPE", Min = [14, 28, 1.5], Max = [30, 28, 1.5], Slack = 0.5,
+                Values = new() { Start = [14, 28, 1.5], End = [30, 28, 1.5], Outer = 0.6, Inner = 0.5, PartSize = "500 mm Concrete Pipe" } },
             new() { Handle = "L1", Class = "LAYER", Name = "C-STRM-PIPE" },
         ];
         return m;
     }
 
+    private const string Manhole = "#30= IFCCARTESIANPOINT((14.,28.,0.));\n#33= IFCAXIS2PLACEMENT3D(#30,$,$);\n#34= IFCLOCALPLACEMENT($,#33);\n";
+
+    private static ExportsTests.Nwc NwcOfTheModel(double rim = 3) => new ExportsTests.Nwc()
+        .Pipe(0xA1, "CO-01", "C-STRM-PIPE", 10, 20, 1.5, 14, 28, 1.5, "600.000mm", "500.000mm", "500 mm Concrete Pipe")
+        .Structure(0xA2, "MH-01", "C-STRM-STRC", 14, 28, rim, 0, "MH Type 2")
+        .Pipe(0xA3, "CO-02", "C-STRM-PIPE", 14, 28, 1.5, 30, 28, 1.5, "600.000mm", "500.000mm", "500 mm Concrete Pipe");
+
     private static void WriteExports(string folder, string model, bool nwc = true)
     {
         // The IFC holds the first pipe and the manhole, and one object that is not in the model; the second pipe is missing.
-        var body = ExportsTests.Box(100, 0xA1, "#12", 9.6, 19.6, 1.1, 14.4, 28.4, 1.9) + "\n" + ExportsTests.Box(200, 0xA2, "#12", 13.2, 27.2, -0.2, 14.8, 28.8, 3) + "\n" + ExportsTests.Box(300, 0xB9, "#12", 40, 40, 0, 42, 42, 2);
+        var body = Manhole + ExportsTests.Pipe(100, 0xA1, "#12", [10, 20, 1.5], [14, 28, 1.5], 0.3) + "\n" + ExportsTests.Box(200, 0xA2, "#34", -0.8, -0.8, -0.2, 0.8, 0.8, 3) + "\n" + ExportsTests.Box(300, 0xB9, "#12", 40, 40, 0, 42, 42, 2);
         File.WriteAllText(Path.Combine(folder, model + ".ifc"), ExportsTests.Ifc(body));
         if (!nwc) return;
-        var raw = ExportsTests.HandleRecord("AeccDbPipe", 0xA1, false).Concat(ExportsTests.HandleRecord("AeccDbStructure", 0xA2, true)).Concat(ExportsTests.HandleRecord("AeccDbPipe", 0xA3, false)).Concat(ExportsTests.HandleRecord("", 0xFF1, false)).ToArray();
-        File.WriteAllBytes(Path.Combine(folder, model + ".nwc"), ExportsTests.Zlib(raw));
+        // The NWC holds all three, with the manhole's rim 250 mm higher than in the model, and a layer, which is no object.
+        File.WriteAllBytes(Path.Combine(folder, model + ".nwc"), NwcOfTheModel(3.25).Object("", 0xFF1).File());
     }
 
     [Fact]
@@ -228,13 +280,15 @@ public class FolderReviewTests
 
         var e = run.Entries.Single(e => e.Name == M1);
         var lines = e.Lines.Where(l => l.Part == FolderReview.ExportsPart).Select(l => l.Text).ToList();
-        Assert.Equal(4, lines.Count);
+        Assert.Equal(5, lines.Count);
+        Assert.Contains(lines, l => l == "Different in the NWC: 1 object is not the same as in the model: structure MH-01 on layer C-STRM-STRC (id A2): its rim level is 3.000 in the model and 3.250 in the NWC.");
         Assert.Contains(lines, l => l.StartsWith("The IFC is version 2x3. The project asks for IFC 4.3 (P2426-AUH-GAM-PL-00004, revision AB, 7.2.3"));
-        Assert.Contains(lines, l => l.StartsWith("The IFC was exported on 19 Dec 2026 15:59, before the model was last saved (22 Dec 2026 09:45)"));
+        Assert.Contains(lines, l => l.StartsWith("The IFC was exported on 19 Dec 2026 15:59. The model was saved after that, on 22 Dec 2026 09:45. A save alone changes nothing, so this is only a hint"));
         Assert.Contains(lines, l => l == "Missing from the IFC: 1 object of the model is not in this export: pipe CO-02 on layer C-STRM-PIPE (id A3).");
-        Assert.Contains(lines, l => l == "Extra in the IFC: 1 object is in this export but not in the model: 3D shape, size 2 x 2 x 2 m, at E 41.00, N 41.00 (id B9).");
+        Assert.Contains(lines, l => l == "Extra in the IFC: 1 object is in this export but not in the model: 3D shape, inside a box of 2 x 2 x 2 m around E 41.00, N 41.00 (id B9).");
         Assert.All(e.Lines.Where(l => l.Part == FolderReview.ExportsPart), l => Assert.False(l.Ticked));
-        Assert.Contains(e.Notes, n => n.StartsWith("Exports: NWC: The NWC is read for which objects it holds"));
+        Assert.Contains(e.Notes, n => n == "Exports: NWC: checked on 2 pipes (both ends, levels, outer size, inner size, part size, name, layer); 1 structure (position, rim level, sump level, part size, name, layer).");
+        Assert.Contains(e.Notes, n => n == "Exports: IFC: checked on 1 pipe (both ends, levels, outer size); 1 structure (position).");
 
         // The page with the plan and the Excel sheet are in the run's folder; nothing is written next to the files.
         Assert.Equal(M1 + " - exports.html", e.Picture);
@@ -245,6 +299,8 @@ public class FolderReviewTests
         using var book = new ClosedXML.Excel.XLWorkbook(Path.Combine(run.Folder, e.Excel!));
         var sheet = book.Worksheet("Exports");
         Assert.Contains(sheet.CellsUsed().Select(c => c.GetString()), c => c == "Missing from the export");
+        Assert.Contains(sheet.CellsUsed().Select(c => c.GetString()), c => c == "Not the same as the model");
+        Assert.Contains(sheet.CellsUsed().Select(c => c.GetString()), c => c.Contains("rim 3.250"));
 
         // A ticked export line goes into the comment under its own part.
         e.Lines.First(l => l.Part == FolderReview.ExportsPart && l.Text.Contains("CO-02")).Ticked = true;
@@ -263,9 +319,9 @@ public class FolderReviewTests
         var (folder, runs, midp) = Setup();
         WriteExports(folder, M1, nwc: false);
         // For the second model: an NWC and an IFC with exactly its objects.
-        var body = ExportsTests.Box(100, 0xA1, "#12", 9.6, 19.6, 1.1, 14.4, 28.4, 1.9) + "\n" + ExportsTests.Box(200, 0xA2, "#12", 13.2, 27.2, -0.2, 14.8, 28.8, 3) + "\n" + ExportsTests.Box(300, 0xA3, "#12", 13.6, 27.6, 1.1, 30.4, 28.4, 1.9);
+        var body = Manhole + ExportsTests.Pipe(100, 0xA1, "#12", [10, 20, 1.5], [14, 28, 1.5], 0.3) + "\n" + ExportsTests.Box(200, 0xA2, "#34", -0.8, -0.8, -0.2, 0.8, 0.8, 3) + "\n" + ExportsTests.Pipe(300, 0xA3, "#12", [14, 28, 1.5], [30, 28, 1.5], 0.3);
         File.WriteAllText(Path.Combine(folder, M2 + ".ifc"), ExportsTests.Ifc(body, "IFC4X3_ADD2").Replace("2026-12-19T15:59:45", "2026-12-22T10:00:00"));
-        File.WriteAllBytes(Path.Combine(folder, M2 + ".nwc"), ExportsTests.Zlib(ExportsTests.HandleRecord("AeccDbPipe", 0xA1, false).Concat(ExportsTests.HandleRecord("AeccDbStructure", 0xA2, false)).Concat(ExportsTests.HandleRecord("AeccDbPipe", 0xA3, false)).ToArray()));
+        File.WriteAllBytes(Path.Combine(folder, M2 + ".nwc"), NwcOfTheModel().File());
         var run = FolderReview.Start(runs, folder, Files(folder), midp);
         Check(run, midp, ModelWithObjects);
 
@@ -274,7 +330,9 @@ public class FolderReviewTests
         var second = run.Entries.Single(e => e.Name == M2);
         var line = Assert.Single(second.Lines, l => l.Part == FolderReview.ExportsPart);
         Assert.False(line.Finding);
-        Assert.Equal("The IFC and the NWC hold the same 3 objects as the model, nothing extra and nothing missing.", line.Text);
+        Assert.Equal("The NWC and the IFC hold the same 3 objects as the model, nothing extra and nothing missing, and every value that was checked is the same. " +
+            "NWC: checked on 2 pipes (both ends, levels, outer size, inner size, part size, name, layer); 1 structure (position, rim level, sump level, part size, name, layer). " +
+            "IFC: checked on 2 pipes (both ends, levels, outer size); 1 structure (position).", line.Text);
         Assert.NotNull(second.Picture);
 
         // A model whose objects were not listed (Revit) is not compared, and says so.

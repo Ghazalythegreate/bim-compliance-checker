@@ -77,8 +77,7 @@ namespace BimChecker.AddinUi
             get
             {
                 if (_report is null || _session.Profile is null) return null;
-                var (code, from) = ModelStage.Of(_report.Model, _session.Profile, new CheckOptions { Register = _session.Register });
-                return code is null ? "not known, " + from : $"{code} (from {from})";
+                return _report.Stage ?? ModelStage.Info(_report.Model, _session.Profile, new CheckOptions { Register = _session.Register }).Text;
             }
         }
 
@@ -500,7 +499,8 @@ namespace BimChecker.AddinUi
                 FillResults();
                 ReportChanged?.Invoke(this, EventArgs.Empty);
                 var total = (DateTime.Now - started).TotalSeconds;
-                SetStatus($"Checked {model.Elements.Count:N0} elements in {total:0.#} s (reading the model {readSeconds:0.#} s)."
+                // First of all: the splash screen and the MIDP do not give the same design stage.
+                SetStatus((_report.StageWarning is { } stageWarning ? "WARNING, design stage: " + stageWarning + "  " : "") + $"Checked {model.Elements.Count:N0} elements in {total:0.#} s (reading the model {readSeconds:0.#} s)."
                           + (model.ReadNotes.Count > 0 ? $"  {model.ReadNotes.Count} note(s) on what could not be read: see the report." : ""));
                 AddinSettings.Log($"{_host.ProductName} | {_host.ModelName} | {Path.GetFileName(RulesPath)} | {model.Elements.Count} elements | {total:0.0}s | checker version {ToolVersion.Number}");
             }

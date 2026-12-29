@@ -25,12 +25,27 @@ public static class IfcExportReader
     private static readonly HashSet<string> LineShapes = new(StringComparer.Ordinal) { "IFCPOLYLINE", "IFCGEOMETRICCURVESET", "IFCCARTESIANPOINT", "IFCLINE", "IFCTRIMMEDCURVE", "IFCCOMPOSITECURVE", "IFCCIRCLE", "IFCINDEXEDPOLYCURVE" };
     private static readonly HashSet<string> NoWalk = new(StringComparer.Ordinal) { "IFCGEOMETRICREPRESENTATIONCONTEXT", "IFCGEOMETRICREPRESENTATIONSUBCONTEXT", "IFCSTYLEDITEM", "IFCPRESENTATIONSTYLEASSIGNMENT", "IFCSURFACESTYLE" };
 
-    private sealed class Entity { public string Type = ""; public string Args = ""; }
+    /// <summary>One statement of the file. Its arguments stay in the file's text and are cut out only when asked for, so the file is held once.</summary>
+    private sealed class Entity
+    {
+        public string Type = "";
+        public string Text = "";
+        public int At, Length;
+        public string Args => Text.Substring(At, Length);
+    }
+
+    /// <summary>Larger files are not read: reading holds the whole file in memory inside Civil 3D.</summary>
+    public const long MaxBytes = 400L * 1024 * 1024;
 
     public static ExportFile Read(string path)
     {
         string text;
-        try { text = File.ReadAllText(path, Encoding.UTF8); }
+        try
+        {
+            long size = new FileInfo(path).Length;
+            if (size > MaxBytes) return ExportFile.Failed(path, ExportFile.Ifc, $"The IFC is {size / 1024 / 1024} MB, more than the {MaxBytes / 1024 / 1024} MB this check reads inside Civil 3D.");
+            text = File.ReadAllText(path, Encoding.UTF8);
+        }
         catch (Exception ex) { return ExportFile.Failed(path, ExportFile.Ifc, "The IFC could not be opened: " + ex.Message); }
         ExportFile file;
         try { file = ReadText(text); }
@@ -44,11 +59,19 @@ public static class IfcExportReader
         var file = new ExportFile { Kind = ExportFile.Ifc };
         if (!text.TrimStart().StartsWith("ISO-10303-21", StringComparison.Ordinal)) { file.Error = "This is not an IFC text file (it does not start with ISO-10303-21). A zipped IFC (.ifczip) must be unpacked first."; return file; }
         var all = new Dictionary<int, Entity>();
-        foreach (var (id, type, args) in Statements(text))
+        var types = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (id, head, at, length) in Statements(text))
         {
-            if (id >= 0) all[id] = new Entity { Type = type, Args = args };
-            else if (type == "FILE_SCHEMA") file.Schema = Strings(args).FirstOrDefault()?.ToUpperInvariant();
-            else if (type == "FILE_NAME")
+            if (id >= 0)
+            {
+                // The same type name is kept once for all its statements.
+                if (!types.TryGetValue(head, out var type)) types[head] = type = head;
+                all[id] = new Entity { Type = type, Text = text, At = at, Length = length };
+                continue;
+            }
+            var args = text.Substring(at, length);
+            if (head == "FILE_SCHEMA") file.Schema = Strings(args).FirstOrDefault()?.ToUpperInvariant();
+            else if (head == "FILE_NAME")
             {
                 var parts = Split(args);
                 if (parts.Count > 1 && DateTime.TryParse(Unquote(parts[1]), Inv, DateTimeStyles.AssumeLocal, out var t)) file.MadeAt = t;
@@ -95,9 +118,12 @@ public static class IfcExportReader
             }
             double[]? min = null, max = null;
             var seen = new HashSet<int>();
+            bool body = kinds.Count > 0 && kinds.All(PointShapes.Contains) && !kinds.All(LineShapes.Contains);
+            var points = body ? new List<double[]>() : null;
             foreach (var item in items) Walk(all, item, seen, p =>
             {
                 var w = Apply(m, p);
+                if (points is not null && points.Count < 20000) points.Add([w[0] * unit, w[1] * unit, w[2] * unit]);
                 min ??= [w[0], w[1], w[2]];
                 max ??= [w[0], w[1], w[2]];
                 for (int k = 0; k < 3; k++) { if (w[k] < min[k]) min[k] = w[k]; if (w[k] > max[k]) max[k] = w[k]; }
@@ -110,6 +136,14 @@ public static class IfcExportReader
                 bool lines = kinds.Count > 0 && kinds.All(LineShapes.Contains);
                 o.Flat = lines || (o.ExactBox && o.Max[2] - o.Min[2] < 0.001);
                 o.SurfaceOnly = !o.Flat && kinds.Count > 0 && kinds.All(OpenShapes.Contains);
+                // A straight pipe's body: its two ends and its outer size are measured on it.
+                if (points is not null && points.Count < 20000 && !o.Flat) o.Values = PipeBody.Measure(points);
+                // An object placed at its own point (a structure): that point is its position.
+                if (Math.Abs(m[9]) + Math.Abs(m[10]) > 1e-9)
+                {
+                    o.Values ??= new PartValues();
+                    o.Values.At = [m[9] * unit, m[10] * unit];
+                }
             }
             file.Objects.Add(o);
         }
@@ -281,7 +315,7 @@ public static class IfcExportReader
     // ---------------- the text ----------------
 
     /// <summary>Every statement of the file: "#12= IFCWALL(...);" gives (12, "IFCWALL", "..."); header lines give id -1.</summary>
-    private static IEnumerable<(int Id, string Type, string Args)> Statements(string text)
+    private static IEnumerable<(int Id, string Type, int At, int Length)> Statements(string text)
     {
         int i = 0, n = text.Length;
         while (i < n)
@@ -318,7 +352,7 @@ public static class IfcExportReader
                 if (eq < 0 || !int.TryParse(head.Substring(1, eq - 1).Trim(), NumberStyles.None, Inv, out id)) continue;
                 head = head.Substring(eq + 1).Trim();
             }
-            yield return (id, head.ToUpperInvariant(), text.Substring(open + 1, close2 - open - 1));
+            yield return (id, head.ToUpperInvariant(), open + 1, close2 - open - 1);
         }
     }
 

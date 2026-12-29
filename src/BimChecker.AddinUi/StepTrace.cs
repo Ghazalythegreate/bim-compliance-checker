@@ -16,6 +16,26 @@ namespace BimChecker.AddinUi
         private static readonly string Id = OwnId();
         private static string File_ => Path.Combine(AddinSettings.Folder, "running-" + Id + ".txt");
         private static int _depth;
+        /// <summary>The file the running work is about ("P2426-1B1-EUT-DD-44001.dwg"), the last part of the work's title.</summary>
+        private static string _file = "";
+        private static string _product = "The program";
+
+        public static StepMemory Memory => new StepMemory(AddinSettings.Folder);
+
+        /// <summary>
+        /// When the program closed by itself during this step on the file now being worked on: the date, and the step must
+        /// be left out. Null: go on. Call before <see cref="Step"/>.
+        /// </summary>
+        public static DateTime? LeftOut(string step)
+        {
+            if (_file.Length == 0) return null;
+            var when = Memory.When(_file, step);
+            if (when is not null) AddinSettings.Log($"  left out: {step} (the program closed during it on {_file} before)");
+            return when;
+        }
+
+        /// <summary>The sentence for the result of a step that <see cref="LeftOut"/> said to leave out.</summary>
+        public static string LeftOutNote(string step, DateTime when) => StepMemory.Note(step, when, _product);
 
         private static string OwnId()
         {
@@ -26,6 +46,13 @@ namespace BimChecker.AddinUi
         public static IDisposable Work(string what)
         {
             _depth++;
+            var parts = what.Split('|');
+            foreach (var part in parts)
+            {
+                var name = part.Trim();
+                if (name.EndsWith(".dwg", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".rvt", StringComparison.OrdinalIgnoreCase)) _file = name;
+            }
+            if (parts.Length > 1 && parts[0].Trim().Length > 0) _product = parts[0].Trim().StartsWith("Civil 3D", StringComparison.Ordinal) ? "Civil 3D" : parts[0].Trim().StartsWith("Revit", StringComparison.Ordinal) ? "Revit" : _product;
             AddinSettings.Log("START " + what + " | checker version " + ToolVersion.Number);
             return new Ended(what);
         }
@@ -37,7 +64,7 @@ namespace BimChecker.AddinUi
             try
             {
                 Directory.CreateDirectory(AddinSettings.Folder);
-                File.WriteAllText(File_, step);
+                File.WriteAllText(File_, step + Environment.NewLine + _file);
             }
             catch (Exception) { }
         }
@@ -54,6 +81,7 @@ namespace BimChecker.AddinUi
                 AddinSettings.Log("END " + _what);
                 if (--_depth > 0) return;
                 _depth = 0;
+                _file = "";
                 try { File.Delete(File_); } catch (Exception) { }
             }
         }
@@ -72,10 +100,16 @@ namespace BimChecker.AddinUi
                 {
                     var id = Path.GetFileNameWithoutExtension(f).Substring("running-".Length);
                     if (id == Id || StillRunning(id, f)) continue;
-                    var step = File.ReadAllText(f).Trim();
+                    var lines = File.ReadAllText(f).Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                    var when = File.GetLastWriteTime(f);
                     File.Delete(f);
-                    list.Add(step);
-                    AddinSettings.Log("The program closed by itself during this step of the checker: " + step);
+                    if (lines.Length == 0) continue;
+                    var step = lines[0].Trim();
+                    var file = lines.Length > 1 ? lines[1].Trim() : "";
+                    list.Add(file.Length > 0 ? step + " (" + file + ")" : step);
+                    AddinSettings.Log("The program closed by itself during this step of the checker: " + step + (file.Length > 0 ? " | file " + file : ""));
+                    // The same step is left out the next time this file is checked, so it does not close the program again.
+                    if (file.Length > 0 && StepMemory.CanLeaveOut(step)) Memory.Remember(file, step, when);
                     bool pictures = step.IndexOf("picture", StringComparison.OrdinalIgnoreCase) >= 0;
                     bool styles = step.IndexOf("layers of the Civil 3D styles", StringComparison.OrdinalIgnoreCase) >= 0;
                     if (!pictures && !styles) continue;

@@ -178,7 +178,9 @@ public sealed class FolderReview
     /// that was open when the product closed is not tried again. Drawings are checked together, so when one drawing is new
     /// or changed all of them are checked again.
     /// </summary>
-    public void Continue(IEnumerable<(string Path, bool Drawing)> files)
+    /// <param name="canRetry">For a file that was open when the program closed: true when the step that closed it is known
+    /// and will be left out (see <see cref="StepMemory"/>), so the file can be tried again.</param>
+    public void Continue(IEnumerable<(string Path, bool Drawing)> files, Func<string, bool>? canRetry = null)
     {
         var before = Files;
         var entries = Entries;
@@ -187,11 +189,12 @@ public sealed class FolderReview
         {
             var old = before.FirstOrDefault(f => Same(f.Path, path) && f.Drawing == drawing);
             if (old is null || old.FileTime != TimeOf(path)) { Files.Add(new ReviewFile { Path = path, Drawing = drawing }); continue; }
+            if ((old.State == ReviewFile.Reading || old.ClosedProduct) && canRetry?.Invoke(path) == true) { Files.Add(new ReviewFile { Path = path, Drawing = drawing }); continue; }
             if (old.State == ReviewFile.Reading)
             {
                 old.State = ReviewFile.Failed;
                 old.ClosedProduct = true;
-                old.Error = "The program closed while this file was being read, so it was not tried again. Open it on its own to see what is wrong.";
+                old.Error = "The program closed by itself while this file was being read, and the step that closed it cannot be left out, so the file was not tried again. Open it on its own to see what is wrong.";
             }
             else if (old.State == ReviewFile.Failed && !old.ClosedProduct) old = new ReviewFile { Path = path, Drawing = drawing };
             Files.Add(old);
@@ -258,6 +261,7 @@ public sealed class FolderReview
         }
 
         var read = new List<DrawingFile>();
+        var unopened = new Dictionary<ReviewFile, string>();
         foreach (var file in order)
         {
             number++;
@@ -269,7 +273,7 @@ public sealed class FolderReview
                     var d = readDrawing(file.Path);
                     read.Add(d);
                     // A file that could not be read is still listed by the drawing check, with a line to check it.
-                    if (d.Error is not null) log?.Invoke($"Folder check, {file.Name}: {d.Error}");
+                    if (d.Error is not null) { unopened[file] = d.Error; log?.Invoke($"Folder check, {file.Name}: {d.Error}"); }
                     return;
                 }
                 var name = Path.GetFileNameWithoutExtension(file.Path);
@@ -287,12 +291,16 @@ public sealed class FolderReview
         // Drawings are compared with each other (DWG with PDF): half of them would give false findings.
         if (Stopped) foreach (var f in order.Where(f => f.Drawing && f.State == ReviewFile.Done)) f.State = ReviewFile.Waiting;
         else if (read.Count > 0) CheckDrawings(checks, read, drawingChecksOff, log);
+        // A drawing that could not be opened shows in red with the reason and what to do, and counts as not checked.
+        if (!Stopped)
+            foreach (var kv in unopened.Where(kv => kv.Key.State == ReviewFile.Done)) { kv.Key.State = ReviewFile.Failed; kv.Key.Error = kv.Value; }
         Write();
     }
 
     // ---------------- exports ----------------
 
     public const string ExportsPart = "Exports";
+    public const string StagePart = "Design stage";
 
     /// <summary>Each model is also compared with the NWC and IFC of the same file name found under the folder.</summary>
     public bool CompareExports { get; set; } = true;
@@ -354,9 +362,14 @@ public sealed class FolderReview
                 none.Notes.Add("The exports were not compared: the objects of this model could not be listed" + (model.Platform == "revit" ? " (Revit models are not compared yet)." : "."));
                 return (none, null);
             }
+            // A road model is not compared yet: its exports, often the largest files, are not even opened.
+            if (ExportMatch.IsRoadModel(model.Objects)) return (ExportMatch.Compare(model.Objects, null, new ExportFile { Kind = ExportFile.Ifc }, null), null);
             tell("Comparing the NWC and IFC with the model...");
-            var ifc = ifcPath is null ? null : IfcExportReader.Read(ifcPath);
+            log?.Invoke($"Folder check, exports of {Path.GetFileName(path)}: reading the NWC");
             var nwc = nwcPath is null ? null : NwcExportReader.Read(nwcPath);
+            log?.Invoke($"Folder check, exports of {Path.GetFileName(path)}: reading the IFC");
+            var ifc = ifcPath is null ? null : IfcExportReader.Read(ifcPath);
+            log?.Invoke($"Folder check, exports of {Path.GetFileName(path)}: comparing");
             var options = new ExportOptions();
             if (profile.HasValue("$profile.exports.ifcVersion")) options.IfcSchema = profile.ResolveString("$profile.exports.ifcVersion");
             if (profile.Get("$profile.exports.toleranceM") is System.Text.Json.Nodes.JsonValue v && v.TryGetValue<double>(out var tol) && tol > 0) options.ToleranceM = tol;
@@ -379,11 +392,18 @@ public sealed class FolderReview
     private void AddExports(ReviewEntry entry, ModelSnapshot model, ExportReport report, ExportFile? ifc)
     {
         foreach (var line in report.Lines()) entry.Lines.Add(new ReviewLine { Part = ExportsPart, Text = line });
+        foreach (var n in report.Coverage()) entry.Notes.Add($"{ExportsPart}: {n}");
         foreach (var n in report.Notes) entry.Notes.Add($"{ExportsPart}: {n}");
         // Without an export to compare there is no line: a review folder often holds the models alone. The note says so.
         if (report.Compared.Count == 0) return;
         if (report.Findings.Count == 0)
-            entry.Lines.Add(new ReviewLine { Part = ExportsPart, Finding = false, Text = $"The {string.Join(" and the ", report.Compared)} hold the same {report.ModelObjects} objects as the model, nothing extra and nothing missing." });
+        {
+            int count = report.ModelObjects;
+            bool values = report.Compared.Any(k => report.Placed.TryGetValue(k, out int c) && c > 0);
+            string text = $"The {string.Join(" and the ", report.Compared)} {(report.Compared.Count == 1 ? "holds" : "hold")} the same {count} {(count == 1 ? "object" : "objects")} as the model, nothing extra and nothing missing"
+                + (values ? ", and every value that was checked is the same. " + string.Join(" ", report.Coverage()) : ". Their position and size could not be checked: " + (report.Compared.Count == 1 ? "this export carries" : "these exports carry") + " no values to compare for these objects.");
+            entry.Lines.Add(new ReviewLine { Part = ExportsPart, Finding = false, Text = text.TrimEnd() });
+        }
         try
         {
             entry.Picture = Path.GetFileNameWithoutExtension(entry.Excel) is { Length: > 0 } stem ? stem.Replace(" - findings", "") + " - exports.html" : null;
@@ -394,8 +414,9 @@ public sealed class FolderReview
 
     private static XlsxSheet ExportSheet(string model, ExportReport report)
     {
-        var x = new XlsxSheet { Name = "Exports", Title = model + ": NWC and IFC against the model", Columns = [("No", 6), ("Export", 9), ("Result", 22), ("What was found", 90), ("Object id (handle)", 16), ("Layer", 22), ("In the model (m)", 44), ("In the export (m)", 44), ("Team reply", 24)] };
+        var x = new XlsxSheet { Name = "Exports", Title = model + ": NWC and IFC against the model", Columns = [("No", 6), ("Export", 9), ("Result", 22), ("What was found", 90), ("Object id (handle)", 16), ("Layer", 22), ("In the model", 60), ("In the export", 60), ("Team reply", 24)] };
         x.Notes.Add(ExportPicture.Summary(report));
+        foreach (var n in report.Coverage()) x.Notes.Add(n);
         foreach (var n in report.Notes) x.Notes.Add(n);
         foreach (var f in report.Findings)
             x.Add(x.Rows.Count + 1, f.Export, f.Kind switch
@@ -403,7 +424,7 @@ public sealed class FolderReview
                 ExportFinding.Missing => "Missing from the export",
                 ExportFinding.Extra => "Not in the model",
                 ExportFinding.Surface => "Surface",
-                ExportFinding.Moved or ExportFinding.Shifted => "Different place or size",
+                ExportFinding.Moved or ExportFinding.Shifted => "Not the same as the model",
                 ExportFinding.Older => "Older than the model",
                 ExportFinding.Version => "IFC version",
                 ExportFinding.NoFile => "No file",
@@ -415,6 +436,9 @@ public sealed class FolderReview
     private ReviewEntry Of(AccSummary s, string path, XlsxSheet? more = null)
     {
         var e = new ReviewEntry { Name = s.Model, Paths = [path] };
+        // First of all: the splash screen and the MIDP do not give the same design stage.
+        if (s.StageWarning is not null) e.Lines.Add(new ReviewLine { Part = StagePart, Text = s.StageWarning });
+        if (s.StageNote is not null) e.Notes.Add(s.StageNote);
         foreach (var p in s.Parts)
         {
             foreach (var l in p.Lines) e.Lines.Add(new ReviewLine { Part = p.Name, Text = Capital(l.Text) });

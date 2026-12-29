@@ -52,6 +52,8 @@ public sealed class CheckRunner
         _profile = profile;
         _options = options ?? new CheckOptions();
         _standards = new ProfileStandards(profile);
+        // A model listed more than once in the register: every check reads the row of the highest stage.
+        ModelStage.Prefer(_options.Register, profile);
         foreach (var s in _standards.Schemes().Values)
         {
             try { _schemesByRegex[s.ToRegex(_standards)] = s; } catch { /* a broken scheme only loses its suggestions */ }
@@ -75,6 +77,14 @@ public sealed class CheckRunner
             }
             report.Results.Add(RunRule(rule, model));
         }
+        // A model's own stage (not a drawing sheet's row): said at the top when the splash screen and the register differ.
+        if (_options.RegisterRow is null)
+            try
+            {
+                var stage = ModelStage.Info(model, _profile, _options);
+                (report.Stage, report.StageWarning, report.StageNote) = (stage.Text, stage.Warning, stage.RowsNote);
+            }
+            catch (Exception) { /* the stage is extra information; the checks stand without it */ }
         return report;
     }
 
@@ -299,9 +309,11 @@ public sealed class CheckRunner
                 if (r.Findings.Count >= _options.MaxFindingsPerRule) continue;
                 var nf = NewFinding(e, rule);
                 (nf.Found, nf.FixProperty, nf.ForReview, nf.Suggested, nf.Confirm) = (value, prop, review, named.Suggested, named.Confirm);
-                nf.Problem = review ? "For the team to decide: " + named.Review : string.Join(" ", named.Problems);
-                nf.Action = named.Suggested is not null ? $"Rename it to {named.Suggested}." : review ? nf.Action : "Team to confirm: see the names to pick from. The tool does not guess when nothing says it.";
-                nf.Explanation = NameLines(e, named, (review ? "Why it is listed: " : "Why it is wrong: ") + (named.Review ?? nf.Problem));
+                string doc = names?.Source is { Length: > 0 } src ? (src.StartsWith("the ", StringComparison.OrdinalIgnoreCase) ? src : "the " + src) : "the naming convention";
+                string follows = $"The name doesn't follow {doc}.";
+                nf.Problem = review ? "For the team to decide: " + named.Review : named.Reasons.Count > 0 ? follows + " " + string.Join(" ", named.Reasons) : string.Join(" ", named.Problems);
+                nf.Action = named.Suggested is not null ? $"Rename to: {named.Suggested}" : review ? nf.Action : "Answer the question, then the name can be given.";
+                nf.Explanation = NameLines(e, named, review ? "Why it is listed: " + named.Review : "Why: " + follows);
                 r.Findings.Add(nf);
                 continue;
             }
@@ -324,13 +336,18 @@ public sealed class CheckRunner
         }
     }
 
-    /// <summary>The panel text of one object name: why, the full new name, where each part comes from, what the team confirms.</summary>
+    /// <summary>
+    /// The panel text of one object name: the new name, why (the convention by its full name), one short line per wrong
+    /// part, and one direct question only where a part cannot be known.
+    /// </summary>
     private static List<string> NameLines(SnapshotElement e, CivilNameAdvisor.NameAdvice a, string why)
     {
-        var x = new List<string> { $"{e.Label} ({e.Category ?? e.Kind})", why };
-        if (a.Suggested is not null) x.Add("Suggested name: " + a.Suggested);
-        if (a.From is not null) x.Add("Where it comes from: " + a.From + ".");
-        if (a.Suggested is null) x.Add(a.Problems.Count > 0 ? "No single name is suggested, because it would be a guess. Your decision: pick the name that fits." : "Your decision: accept the name as it is, or correct it.");
+        var x = new List<string> { $"{e.Label} ({e.Category ?? e.Kind})" };
+        if (a.Suggested is not null) x.Add("Rename to: " + a.Suggested);
+        x.Add(why);
+        foreach (var reason in a.Reasons) x.Add("- " + reason);
+        if (a.Suggested is null && a.Problems.Count == 0) x.Add("Your decision: accept the name as it is, or correct it.");
+        if (!string.IsNullOrEmpty(a.Confirm)) x.Add("Question: " + a.Confirm);
         return x;
     }
 

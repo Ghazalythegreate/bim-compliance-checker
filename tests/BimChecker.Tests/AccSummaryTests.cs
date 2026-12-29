@@ -75,7 +75,9 @@ public class AccSummaryTests
         AccSummary.From(new Dictionary<string, CheckReport?> { ["splash"] = Run("splash", m), ["model"] = Run("model", m) }, m.FileName, "DCP2").SaveExcel(path);
         using var wb = new XLWorkbook(path);
         Assert.Contains("version " + ToolVersion.Number, wb.Worksheet("Summary").Cell(2, 1).GetString());
-        Assert.Equal("JCB_DRA_M_PR_SW_1B1_004", wb.Worksheet("Object names").Cell(5, 5).GetString());
+        Assert.Equal(["No", "Object", "Name now", "Rename to", "Why", "Question"], Enumerable.Range(1, 6).Select(c => wb.Worksheet("Object names").Cell(4, c).GetString()));
+        Assert.Equal("JCB_DRA_M_PR_SW_1B1_004", wb.Worksheet("Object names").Cell(5, 4).GetString());
+        Assert.StartsWith("The name doesn't follow the JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2.", wb.Worksheet("Object names").Cell(5, 5).GetString());
         Assert.Equal("=A1+1 <&>", wb.Worksheet("Unused items").Cell(5, 3).GetString()); // text, never a formula
         Assert.Equal("Object names", XlsxTable.SheetNames(path).First(n => n.StartsWith("Object")));
         Assert.DoesNotContain(wb.Worksheets, w => w.Name.Contains("itle"));

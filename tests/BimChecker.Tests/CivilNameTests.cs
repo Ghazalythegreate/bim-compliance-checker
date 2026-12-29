@@ -60,12 +60,68 @@ public class CivilNameTests
         }
         Assert.Contains("2 of them are surfaces to remove before submission", r.Message);
         Assert.Equal(8, n.Count); // feature lines and sites have no name in the convention
-        // SW for drainage is agreed: said in "Where it comes from", nothing left to confirm. Ground levels are still our proposal.
-        Assert.Null(r.Findings.First(f => f.ElementName == "JCB_DRA_AL_PR_1A1_004").Confirm);
-        Assert.Contains("agreed for drainage", string.Join(" ", r.Findings.First(f => f.ElementName == "JCB_DRA_AL_PR_1A1_004").Explanation!));
-        Assert.Contains("our proposal", r.Findings.First(f => f.ElementName!.EndsWith("PGL")).Confirm);
+        // The reason is one short line per wrong part; SW for drainage is agreed, so nothing is asked.
+        var al = r.Findings.First(f => f.ElementName == "JCB_DRA_AL_PR_1A1_004");
+        Assert.Null(al.Confirm);
+        Assert.Equal("Rename to: JCB_DRA_M_PR_SW_1A1_004", al.Action);
+        Assert.Equal(["JCB_DRA_AL_PR_1A1_004 (Alignment)", "Rename to: JCB_DRA_M_PR_SW_1A1_004",
+            "Why: The name doesn't follow the JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2.",
+            "- Use M for an alignment, not AL.", "- Add the function SW (from the network JCB_DRA_N_PR_SW_1A1_001 in this model)."], al.Explanation);
+        // Ground levels are not in the convention for drainage profiles: said as a fact, not as what the convention says, and not as a question.
+        var pgl = r.Findings.First(f => f.ElementName!.EndsWith("PGL"));
+        Assert.Null(pgl.Confirm);
+        Assert.Contains("- Use the function FGL in place of 'PGL' after the number. The ending PGL is read as finished ground level (FGL).", pgl.Explanation!);
+        Assert.Contains("- JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 has no row for this combination, so the code it gives the same service elsewhere is used.", pgl.Explanation!);
+        Assert.All(r.Findings, f => Assert.DoesNotContain("our proposal", string.Join(" ", f.Explanation ?? []) + f.Problem + f.Confirm + f.Action, StringComparison.OrdinalIgnoreCase));
+        Assert.All(r.Findings, f => Assert.DoesNotContain("to be checked", string.Join(" ", f.Explanation ?? []) + f.Problem + f.Confirm + f.Action, StringComparison.OrdinalIgnoreCase));
         // The full names pass when the team uses them.
         Assert.Equal(ResultStatus.Pass, Check(Model("P2426-1A1-EBH-DD-55001", n.Where(x => x.Value is not null).Select(x => (m.Elements.First(e => e.Name == x.Key).Kind, x.Value!, (string?)null)).ToArray())).Status);
+    }
+
+    /// <summary>
+    /// Ghazaly's example of 29 December 2026: an MV alignment. One clear name, the convention by its full name, one short
+    /// line per wrong part, and one direct question for the only part the name cannot say (proposed or existing).
+    /// </summary>
+    [Fact]
+    public void An_mv_alignment_gets_EL_DIST_with_a_short_reason_per_wrong_part()
+    {
+        var r = Check(Model("P2426-1B1-EUT-DD-44051", ("Alignment", "JCB-ELE-1B1-MV-ALMT-009", null),
+            ("Profile", "JCB-ELE-1B1-MV-ALMT-009 - Profile", "JCB-ELE-1B1-MV-ALMT-009"), ("ProfileView", "JCB-ELE-1B1-MV-ALMT-009 PV", "JCB-ELE-1B1-MV-ALMT-009")));
+        var f = r.Findings.First(x => x.ElementName == "JCB-ELE-1B1-MV-ALMT-009");
+        Assert.Equal("JCB_UTI_M_PR_EL-DIST_1B1_009", f.Suggested);
+        Assert.Equal(
+        [
+            "JCB-ELE-1B1-MV-ALMT-009 (Alignment)",
+            "Rename to: JCB_UTI_M_PR_EL-DIST_1B1_009",
+            "Why: The name doesn't follow the JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2.",
+            "- Separate the parts with underscores, not hyphens.",
+            "- Use UTI for utilities, not ELE (from the file name, EUT is 'Utilities' in the MIDP).",
+            "- Use M for an alignment, not ALMT.",
+            "- Add the status: PR for proposed, EX for existing.",
+            "- Use EL-DIST for MV, the code agreed for electrical distribution.",
+            "- Put the location 1B1 just before the number.",
+            "Question: Is this alignment proposed or existing? The name above takes it as proposed (PR).",
+        ], f.Explanation);
+        Assert.Equal("Is this alignment proposed or existing? The name above takes it as proposed (PR).", f.Confirm);
+        // Its profile and profile view follow it.
+        Assert.Equal("JCB_UTI_V_PR_EL-DIST_1B1_009", r.Findings.First(x => x.ElementName!.EndsWith("Profile")).Suggested);
+        Assert.Equal("JCB_UTI_PV_PR_EL-DIST_1B1_009", r.Findings.First(x => x.ElementName!.EndsWith("PV")).Suggested);
+        // The agreed names pass.
+        Assert.Equal(ResultStatus.Pass, Check(Model("P2426-1B1-EUT-DD-44051", ("Alignment", "JCB_UTI_M_PR_EL-DIST_1B1_009", null),
+            ("Profile", "JCB_UTI_V_PR_EL-DIST_1B1_009", "JCB_UTI_M_PR_EL-DIST_1B1_009"), ("ProfileView", "JCB_UTI_PV_PR_EL-DIST_1B1_009", "JCB_UTI_M_PR_EL-DIST_1B1_009"))).Status);
+    }
+
+    [Fact]
+    public void A_code_the_convention_does_not_state_is_said_as_a_reading_and_a_status_in_the_name_is_not_asked()
+    {
+        var r = Check(Model("P2426-1B1-EUT-DD-44051", ("Alignment", "JCB_UTI_M_PR_EL-22KV_1B1_003", null), ("Alignment", "jcb_uti_m_pr_el-dist_1b1_005", null),
+            ("Alignment", "JCB_UTI_M_PR_EL-DIST_1A1_006", null), ("Alignment", "XYZ_UTI_M_EX_EL-DIST_1B1_007_OLD", null)));
+        string Why(string name) => string.Join(" | ", r.Findings.First(x => x.ElementName == name).Explanation!.Skip(3));
+        Assert.Equal("- Use EL-DIST for 22KV. JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 has no voltage codes: 11, 22 and 33 kV are read as EL-DIST (distribution).", Why("JCB_UTI_M_PR_EL-22KV_1B1_003"));
+        Assert.Equal("- Write the name in capital letters.", Why("jcb_uti_m_pr_el-dist_1b1_005"));
+        Assert.Equal("- Use the location 1B1, not 1A1 (the file name).", Why("JCB_UTI_M_PR_EL-DIST_1A1_006"));
+        Assert.Equal("- Use JCB as the company code, not XYZ. | - Leave out the text after the number: 'OLD'.", Why("XYZ_UTI_M_EX_EL-DIST_1B1_007_OLD"));
+        Assert.All(r.Findings, f => Assert.Null(f.Confirm));
     }
 
     [Fact]

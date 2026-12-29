@@ -25,12 +25,19 @@ public sealed class CivilNameAdvisor
         public List<string> Options { get; } = [];
         /// <summary>Where each part of the suggested name comes from.</summary>
         public string? From { get; set; }
-        /// <summary>What the team has to confirm about the suggested name; null when nothing.</summary>
+        /// <summary>
+        /// A direct question to the team, only where a part of the name cannot be known ("Is this alignment proposed or
+        /// existing?") or the clues do not agree; null when nothing is open.
+        /// </summary>
         public string? Confirm { get; set; }
+        /// <summary>Why the name is to be changed, one short line per wrong part: what to use, instead of what, and why.</summary>
+        public List<string> Reasons { get; } = [];
         public bool Ok => Problems.Count == 0 && Review is null;
     }
 
-    private sealed record Reading(Regex Match, string? Code, string? Status, string? Confirm, bool FreeNumber);
+    /// <param name="Say">Why this code is the one for the matched text, when that is agreed ("the code agreed for electrical distribution").</param>
+    /// <param name="Confirm">The same, when it is a reading of ours that the convention does not state.</param>
+    private sealed record Reading(Regex Match, string? Code, string? Status, string? Confirm, bool FreeNumber, string? Say = null);
 
     /// <summary>A name read part by part. Parts that are not there are null.</summary>
     private sealed class Parts
@@ -67,6 +74,9 @@ public sealed class CivilNameAdvisor
     private readonly List<Reading> _readings, _surfaceWords, _words, _endings;
     private readonly Dictionary<string, string> _byLayer = new(StringComparer.OrdinalIgnoreCase), _discOf = new(StringComparer.Ordinal);
     private readonly List<(Regex Match, string Disc)> _disciplineWords;
+    /// <summary>"UTI" -> "utilities", and per kind of object the words people write for its type ("ALMT" for an alignment).</summary>
+    private readonly Dictionary<string, string> _disciplineNames = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Regex> _typeWords = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The full name of the convention, for the reports.</summary>
     public string Source => _source;
@@ -84,7 +94,9 @@ public sealed class CivilNameAdvisor
         Combinations(o["combinations"], _listed);
         Combinations(o["accepted"], _accepted);
         Combinations(o["proposed"], _proposed);
-        _proposedNote = (o["proposed"] as JsonObject)?["note"]?.ToString() ?? "This name is our proposal.";
+        _proposedNote = (o["proposed"] as JsonObject)?["note"]?.ToString() ?? "The convention has no row for this combination.";
+        foreach (var kv in Obj(o["disciplineNames"])) _disciplineNames[kv.Key] = kv.Value?.ToString() ?? "";
+        foreach (var kv in Obj(o["typeWords"])) _typeWords[kv.Key] = new Regex("^(?:" + (kv.Value?.ToString() ?? "$^") + ")$", RegexOptions.IgnoreCase);
         _acceptedNote = (o["accepted"] as JsonObject)?["note"]?.ToString() ?? "This name is used in approved models.";
         foreach (var d in new[] { _listed, _accepted, _proposed }) foreach (var v in d.Values) _functions.UnionWith(v);
         _readings = Readings(o["readings"]);
@@ -105,7 +117,7 @@ public sealed class CivilNameAdvisor
     }
     private static List<Reading> Readings(JsonNode? n) => n is JsonArray a
         ? a.OfType<JsonObject>().Select(x => new Reading(new Regex(x["match"]?.ToString() ?? "$^", RegexOptions.IgnoreCase), x["code"]?.ToString(), x["status"]?.ToString(),
-            x["confirm"]?.ToString(), x["freeNumber"]?.ToString() == "true")).ToList() : [];
+            x["confirm"]?.ToString(), x["freeNumber"]?.ToString() == "true", x["say"]?.ToString())).ToList() : [];
 
     /// <summary>The kinds the convention has a name for. Feature lines, sites, parcels and sample line groups have none, so they are not checked.</summary>
     public bool Covers(SnapshotElement e) => _typesByKind.ContainsKey(e.Kind);
@@ -154,15 +166,22 @@ public sealed class CivilNameAdvisor
     /// <summary>The service or function a text means: an exact code first, then the readings of the profile.</summary>
     private (string? Code, string? Confirm) Service(Parts p, string name)
     {
+        var s = ServiceRead(p, name);
+        return (s.Code, s.Confirm);
+    }
+
+    /// <summary>As <see cref="Service"/>, with the text in the name that says it ("MV") and why that code is the one for it.</summary>
+    private (string? Code, string? Confirm, string? Text, string? Say) ServiceRead(Parts p, string name)
+    {
         if (p.Built)
         {
             // "R-JCB_TRN_M_PR_R": the profile's own code with its alignment's name added; the function is the last part.
             var text = p.Func is null ? null : Regex.Match(p.Func, @"_(?:EX|PR)_([A-Za-z-]+)$") is { Success: true } added ? added.Groups[1].Value : p.Func;
-            if (Known(_functions, text) is { } exact) return (exact, null);
-            if (Of(_readings, p.Func) is { } r) return (r.Code, r.Confirm);
-            return (null, null);
+            if (Known(_functions, text) is { } exact) return (exact, null, text, null);
+            if (Of(_readings, p.Func) is { } r) return (r.Code, r.Confirm, r.Match.Match(p.Func!).Value, r.Say);
+            return (null, null, null, null);
         }
-        return Of(_readings, name) is { } w ? (w.Code, w.Confirm) : (null, null);
+        return Of(_readings, name) is { } w ? (w.Code, w.Confirm, w.Match.Match(name).Value, w.Say) : (null, null, null, null);
     }
 
     /// <summary>The type and function a name means, also when it breaks the convention ("IR-RW_TRAN", "TL_ETI", "EL-22KV").</summary>
@@ -301,8 +320,15 @@ public sealed class CivilNameAdvisor
         var parent = string.IsNullOrEmpty(parentName) ? null : items.FirstOrDefault(i => i.E.Kind == "Alignment" && i.E.Id == (e.Get("AlignmentId") ?? i.E.Id) && i.Name == parentName);
         var ending = e.Kind is "Profile" or "ProfileView" ? Of(_endings, Ending(it)) : null;
         var words = Of(e.Kind == "Surface" ? _surfaceWords : _words, p.Built ? null : it.Name);
-        var status = p.Status ?? ending?.Status ?? words?.Status ?? (Regex.IsMatch(it.Name, @"EXISTING|(?<![A-Z])EX(?![A-Z])", RegexOptions.IgnoreCase) ? "EX" : "PR");
+        bool saysExisting = Regex.IsMatch(it.Name, @"EXISTING|(?<![A-Z])EX(?![A-Z])", RegexOptions.IgnoreCase);
+        bool saysProposed = Regex.IsMatch(it.Name, @"PROPOSED|(?<![A-Z])PR(?![A-Z])", RegexOptions.IgnoreCase);
+        var status = p.Status ?? ending?.Status ?? words?.Status ?? (saysExisting ? "EX" : "PR");
         if (ending?.Status is { } es) status = es;
+        // Where the status comes from; null: nothing says it, and proposed is only assumed.
+        string? statusFrom = ending?.Status is not null ? $"the ending '{Tail(it)}'" : p.Status is not null || (!p.Built && (saysExisting || saysProposed)) ? "the name" : words?.Status is not null ? "the words in the name" : null;
+        var read = ServiceRead(p, it.Name);
+        string? funcWhy = null, funcNote = null;
+        var notes = new List<string>();
 
         var (own, ownNote) = Service(p, it.Name);
         if (IsNetwork(e) && own is null && ByLayer(it, model) is { } bl) (own, ownNote) = (bl, $"the service {bl} is read from the layers of its parts.");
@@ -372,14 +398,16 @@ public sealed class CivilNameAdvisor
         {
             if (func is not null || Legal(disc, type, f) is not { } code) return;
             func = code;
+            funcWhy = why;
             from.Add($"{code}: {why}");
-            if (toConfirm is not null) confirm.Add(toConfirm);
+            // What a reading of ours says about the code is part of the reason, not a question to the team.
+            if (toConfirm is not null) { funcNote = toConfirm; notes.Add(toConfirm); }
         }
         Take(ending?.Code, $"the ending '{Tail(it)}'", ending?.Confirm);
         if (func is null && ending is null && fromSurface && !p.Built)
         {
             Take("EGL", "the profile is taken from a surface", "the profile is cut from a surface, so it is read as existing ground (EGL).");
-            if (func is not null) status = "EX";
+            if (func is not null) { status = "EX"; statusFrom = "the profile is cut from a surface"; }
         }
         Take(own, ownFrom, ownNote);
         if (own is not null && Legal(disc, type, own) is null) confirm.Add($"the name says {own}, which does not go with {disc}.");
@@ -404,12 +432,9 @@ public sealed class CivilNameAdvisor
             Ask($"nothing says which function this {Said(e.Kind)} has.", AllCodes(type, disc));
             return;
         }
-        if (func is not null && ending is { Code: null, Confirm: { } note } && !confirm.Contains(note)) confirm.Add(note);
-        if (In(_listed, disc, type, func) is null)
-        {
-            if (In(_accepted, disc, type, func) is null) confirm.Insert(0, _proposedNote);
-            else from.Add($"{disc} with {func}: {_acceptedNote}");
-        }
+        if (func is not null && ending is { Code: null, Confirm: { } note } && !notes.Contains(note)) notes.Add(note);
+        bool listed = In(_listed, disc, type, func) is not null, accepted = In(_accepted, disc, type, func) is not null;
+        if (!listed && accepted) from.Add($"{disc} with {func}: {_acceptedNote}");
 
         from.Add(loc is not null ? $"{place}: {locFrom}" : place == p.Loc ? $"{place}: written in the name" : $"{place}: a guess");
         var (name, number, numberFrom) = Numbered(disc, func!);
@@ -417,7 +442,132 @@ public sealed class CivilNameAdvisor
         it.Final = a.Suggested = name;
         it.FinalParts = Read(name);
         a.From = string.Join("; ", from);
+        if (statusFrom is null) confirm.Insert(0, $"is this {Said(e.Kind)} proposed or existing? The name above takes it as proposed (PR).");
         if (confirm.Count > 0) a.Confirm = string.Join(" ", confirm.Distinct().Select(Sentence));
+        a.Reasons.AddRange(Reasons(disc, func!, number, numberFrom));
+
+        // One short line per part of the name that changes: what to use, instead of what, and why.
+        List<string> Reasons(string d, string f, string no, string noFrom)
+        {
+            var r = new List<string>();
+            var tokens = Regex.Split(it.Name.Trim(), @"[_\-\s]+").Where(t => t.Length > 0).ToList();
+            bool Has(string code) => code.Length > 0 && tokens.Any(t => t.Equals(code, StringComparison.OrdinalIgnoreCase));
+            string dName = _disciplineNames.TryGetValue(d, out var dn) ? dn : "";
+            string tName = _typeNames.TryGetValue(type, out var tyn) ? tyn : Said(e.Kind);
+            string sName = status == "EX" ? "existing" : "proposed";
+            // Where the discipline comes from, said only when the name itself does not say it.
+            string dFrom = clues[0].Why == "written in the name" ? "" : $" ({Short(clues[0].Why)})";
+            string fWhy = funcWhy is null or "written in the name" ? "" : funcWhy == "roads" ? ", the general code for roads" : $" ({Short(funcWhy)})";
+            bool fromEnding = funcWhy?.StartsWith("the ending", StringComparison.Ordinal) == true;
+            // Only small letters instead of capitals: one line says it.
+            bool onlyCase = p.Built && !p.Exact && it.Name != it.Name.ToUpperInvariant() && Read(it.Name.ToUpperInvariant()).Exact;
+            if (onlyCase) r.Add("Write the name in capital letters.");
+            if (a.Problems.Any(x => x.StartsWith("The same name", StringComparison.Ordinal))) r.Add($"Another {Said(e.Kind)} in this model already has this name.");
+
+            // A name that is not made of codes at all: say how it is built, part by part.
+            bool coded = p.Built || (tokens.Count >= 3 && (Has(_org) || tokens.Any(t => _locations.Contains(t.ToUpperInvariant()))));
+            if (!coded)
+            {
+                r.Add(it.Name.Length == 0 ? "The name is empty." : "It is a default or free name, not built from the codes of the convention.");
+                r.Add($"Use {d}{(dName.Length > 0 ? " for " + dName : "")}{dFrom}.");
+                r.Add($"Use {type} for {An(tName)}.");
+                r.Add(statusFrom is null ? "Add the status: PR for proposed, EX for existing." : $"Use {status} for {sName} ({statusFrom}).");
+                r.Add(FunctionLine(null));
+                r.Add($"Use the location {place} ({(loc is not null ? locFrom : "a guess")}) and the number {no} ({noFrom}).");
+                AddNotes();
+                return r;
+            }
+
+            // The separators: the function code may hold a hyphen of its own (EL-DIST, S-C).
+            string bare = Regex.Replace(it.Name, "S-C|" + string.Join("|", _functions.Where(c => c.Contains('-')).OrderByDescending(c => c.Length).Select(Regex.Escape)), "x", RegexOptions.IgnoreCase);
+            if (!p.Exact && bare.Contains('-')) r.Add("Separate the parts with underscores, not hyphens.");
+            else if (!p.Exact && Regex.IsMatch(bare.Trim(), @"\s")) r.Add("Separate the parts with underscores, not spaces.");
+
+            if (_org.Length > 0 && !(p.Built ? p.Org == _org : Has(_org))) r.Add(p.Built ? $"Use {_org} as the company code, not {p.Org}." : $"Start with the company code {_org}.");
+
+            // Discipline: in a name that is not built the right way, the three letters after the company code.
+            string? wrongDisc = p.Built ? (p.Disc != d ? p.Disc : null)
+                : Has(d) ? null : tokens.Skip(Has(_org) ? tokens.FindIndex(t => t.Equals(_org, StringComparison.OrdinalIgnoreCase)) + 1 : 0).Take(1).FirstOrDefault(t => Regex.IsMatch(t, "^[A-Za-z]{3}$"));
+            if (wrongDisc is not null) r.Add($"Use {d}{(dName.Length > 0 ? " for " + dName : "")}, not {wrongDisc.ToUpperInvariant()}{dFrom}.");
+            else if (!p.Built && !Has(d)) r.Add($"Add the discipline {d}{(dName.Length > 0 ? " for " + dName : "")}{dFrom}.");
+
+            // Type.
+            if (p.Built)
+            {
+                if (p.Type != type) r.Add(_typeNames.TryGetValue(p.Type!, out var other) && !types.Contains(p.Type!) ? $"Use {type} for {An(tName)}, not {p.Type} ({p.Type} is for {An(other)})." : $"Use {type} for {An(tName)}, not {p.Type}.");
+            }
+            else if (!Has(type))
+            {
+                var word = _typeWords.TryGetValue(e.Kind, out var tw) ? tokens.FirstOrDefault(t => tw.IsMatch(t)) : null;
+                r.Add(word is not null ? $"Use {type} for {An(tName)}, not {word.ToUpperInvariant()}." : $"Add the type {type} for {An(tName)}.");
+            }
+
+            // Status.
+            if (p.Status is null && !Has("EX") && !Has("PR"))
+                r.Add(statusFrom is null ? "Add the status: PR for proposed, EX for existing." : $"Add the status {status} for {sName} ({statusFrom}).");
+            else if (p.Status is not null && p.Status != status) r.Add($"Use {status} for {sName}, not {p.Status} ({statusFrom ?? "the ending"}).");
+
+            // Function.
+            if (!(onlyCase && f.Equals(p.Func, StringComparison.OrdinalIgnoreCase)) && FunctionLine(p.Built ? p.Func : null) is { Length: > 0 } fl) r.Add(fl);
+
+            // Location.
+            if (p.Built)
+            {
+                if (p.Loc != place) r.Add(!_locations.Contains(p.Loc!) ? $"Use the location {place}, not {p.Loc}: {p.Loc} is not a location code ({locFrom})." : $"Use the location {place}, not {p.Loc} ({locFrom}).");
+            }
+            else
+            {
+                int at = tokens.FindIndex(t => t.Equals(place, StringComparison.OrdinalIgnoreCase));
+                if (at < 0) r.Add($"Add the location {place} ({(loc is not null ? locFrom : "a guess")}).");
+                else if (at != tokens.Count - 2 || !Regex.IsMatch(tokens[tokens.Count - 1], @"^\d{3}$")) r.Add($"Put the location {place} just before the number.");
+            }
+
+            // Number, and what stands after it.
+            if (p.Number is null) r.Add($"Add a three-digit number at the end: {no} ({noFrom}).");
+            else if (p.Number != no) r.Add($"Use the number {no}, not {p.Number} ({noFrom}).");
+            if (p.End is not null && !fromEnding) r.Add($"Leave out the text after the number: '{p.End}'.");
+            AddNotes();
+            if (r.Count == 0) r.AddRange(a.Problems);
+            return r;
+
+            // The function: "Use EL-DIST for MV, the code agreed for electrical distribution."
+            string FunctionLine(string? written)
+            {
+                bool fromName = funcWhy is "written in the name" or "the layers of its parts" && read.Code == f;
+                if (funcWhy == "written in the name" && read.Code == f && read.Text is { Length: > 0 } text)
+                {
+                    if (text.Equals(f, StringComparison.Ordinal)) return "";
+                    if (read.Say is { Length: > 0 } say) return $"Use {f} for {text.ToUpperInvariant()}, {say.TrimEnd('.')}.";
+                    if (funcNote is not null) { notes.Remove(funcNote); return $"Use {f} for {text.ToUpperInvariant()}. {Sentence(funcNote)}"; }
+                    return $"Write {text} as {f}, the way the convention spells it.";
+                }
+                _ = fromName;
+                if (fromEnding)
+                {
+                    string said = funcNote is not null ? " " + Sentence(funcNote) : "";
+                    if (funcNote is not null) notes.Remove(funcNote);
+                    return $"Use the function {f} in place of '{Tail(it)}' after the number.{said}";
+                }
+                if (written is not null && Known(_functions, written) is null) return $"Use {f} as the function, not {written}{fWhy}.";
+                if (written is not null && !written.Equals(f, StringComparison.OrdinalIgnoreCase)) return $"Use {f} as the function, not {written}: {written} does not go with {d}{fWhy}.";
+                if (written is not null) return written == f ? "" : $"Write {written} as {f}, the way the convention spells it.";
+                return $"Add the function {f}{fWhy}.";
+            }
+
+            // What the convention does not state is said as a fact, never as if the convention said it.
+            void AddNotes()
+            {
+                foreach (var n in notes.Distinct().Where(n => !n.EndsWith("is read from the words in the name.", StringComparison.Ordinal) && !(funcWhy == "roads" && n == funcNote))) r.Add(Sentence(n));
+                if (!listed && !accepted) r.Add(_proposedNote);
+            }
+        }
+
+        // "the file name (EUT is 'Utilities' in the MIDP)" inside brackets of its own: no brackets in brackets.
+        static string Short(string why)
+        {
+            why = why.Replace(" (", ", ").TrimEnd(')');
+            return why.StartsWith("the ", StringComparison.Ordinal) || why.StartsWith("its ", StringComparison.Ordinal) ? "from " + why : why;
+        }
 
         // Number: its own, else its alignment's, else a short number in the name, else the next free one.
         (string Name, string Number, string From) Numbered(string d, string f)
@@ -453,14 +603,16 @@ public sealed class CivilNameAdvisor
             if (list.Count is > 0 and <= 8)
             {
                 a.Options.AddRange(list.Select(c => Numbered(c.Disc, c.Func).Name));
-                confirm.Add(a.Options.Count == 1 ? $"the name that fits the words is {a.Options[0]}." : $"the team picks one: {string.Join(", ", a.Options)}.");
+                confirm.Add(a.Options.Count == 1 ? $"the name that fits the words is {a.Options[0]}." : $"which of these names is it: {string.Join(", ", a.Options)}?");
             }
             else if (list.Count > 8)
             {
                 a.Options.Add(Numbered(list[0].Disc, list[0].Func).Name);
-                confirm.Add($"the team picks the code: {string.Join(", ", list.Select(c => c.Func).Distinct())}. With {list[0].Func} the name is {a.Options[0]}.");
+                confirm.Add($"which function code is it: {string.Join(", ", list.Select(c => c.Func).Distinct())}? With {list[0].Func} the name is {a.Options[0]}.");
             }
-            else confirm.Add("the team decides the discipline and the name.");
+            else confirm.Add("which discipline is it? Then the name can be built.");
+            a.Reasons.Add(it.Name.Length == 0 ? "The name is empty." : p.Built ? "The name is not built the way of the convention." : "It is a default or free name, not built from the codes of the convention.");
+            a.Reasons.Add("No single name is given, because one part of it cannot be known: " + why);
             a.From = string.Join("; ", from);
             a.Confirm = string.Join(" ", confirm.Distinct().Select(Sentence));
         }

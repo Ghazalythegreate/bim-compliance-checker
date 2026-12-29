@@ -4,8 +4,8 @@ namespace BimChecker.Core.Exports;
 
 public sealed class ExportOptions
 {
-    /// <summary>How far an exported shape may differ from the model before it counts as moved, in metres.</summary>
-    public double ToleranceM { get; set; } = 0.05;
+    /// <summary>How far a value in an export may differ from the model before it counts as different, in metres.</summary>
+    public double ToleranceM { get; set; } = 0.005;
     /// <summary>The IFC version the project asks for ("IFC4X3"); null = not checked.</summary>
     public string? IfcSchema { get; set; }
     /// <summary>Where the project says so, for the finding ("BIM Execution Plan, Table 4").</summary>
@@ -41,9 +41,12 @@ public sealed class ExportReport
     public List<string> Notes { get; set; } = [];
     /// <summary>Physical objects of the model that an export should hold.</summary>
     public int ModelObjects { get; set; }
-    /// <summary>Per export: how many of them were found in it, and how many of those were compared by position.</summary>
+    /// <summary>Per export: how many of them were found in it, and on how many of those position and size were checked.</summary>
     public Dictionary<string, int> Found { get; set; } = [];
     public Dictionary<string, int> Placed { get; set; } = [];
+    /// <summary>Per export, in words: what was checked on which objects, and which objects are there but were not checked.</summary>
+    public Dictionary<string, string> Checked { get; set; } = [];
+    public Dictionary<string, string> NotChecked { get; set; } = [];
     public List<string> Compared { get; set; } = [];
 
     /// <summary>
@@ -57,7 +60,7 @@ public sealed class ExportReport
         {
             // One entry per object, with the exports that show it; the IFC's wording first, because it has the position.
             var objects = Findings.Where(f => f.Kind == kind).GroupBy(f => f.Handle ?? f.What, StringComparer.OrdinalIgnoreCase)
-                .Select(g => (Exports: g.Select(f => f.Export).Distinct().OrderBy(x => x == ExportFile.Nwc ? 0 : 1).ToList(), Parts: g.OrderBy(f => f.At is null ? 1 : 0).ToList())).ToList();
+                .Select(g => (Exports: g.Select(f => f.Export).Distinct().OrderBy(x => x == ExportFile.Nwc ? 0 : 1).ToList(), Parts: g.OrderBy(f => -f.What.Length).ToList())).ToList();
             foreach (var where in objects.GroupBy(o => string.Join("+", o.Exports)).OrderByDescending(g => g.First().Exports.Count))
             {
                 var list = where.ToList();
@@ -69,13 +72,27 @@ public sealed class ExportReport
                 {
                     ExportFinding.Missing => $"Missing from {files}: {objs} of the model {(n == 1 ? "is" : "are")} not in {(list[0].Exports.Count > 1 ? "these exports" : "this export")}: {examples}.{HiddenNote(list.Select(o => o.Parts[0]).ToList())}",
                     ExportFinding.Extra => $"Extra in {files}: {objs} {(n == 1 ? "is" : "are")} in {(list[0].Exports.Count > 1 ? "these exports" : "this export")} but not in the model: {examples}.",
-                    ExportFinding.Moved => $"Different in {files}: {objs} {(n == 1 ? "is" : "are")} not in the same place, or not the same size, as in the model: {examples}.",
+                    ExportFinding.Moved => $"Different in {files}: {objs} {(n == 1 ? "is" : "are")} not the same as in the model: {examples}.",
                     _ => $"Surface in {files}: {(n == 1 ? "1 surface" : n + " surfaces")}: {examples}. A network model is submitted without surfaces: remove {(n == 1 ? "it" : "them")} and export again.",
                 });
             }
         }
         foreach (var kind in new[] { ExportFinding.Shifted, ExportFinding.NoFile, ExportFinding.Version, ExportFinding.Older, ExportFinding.Unread })
             lines.AddRange(Findings.Where(f => f.Kind == kind).Select(f => f.Text));
+        return lines;
+    }
+
+    /// <summary>Per export, what was checked and what was not: "NWC: checked on 20 pipes (...). Not checked: 3 blocks."</summary>
+    public List<string> Coverage()
+    {
+        var lines = new List<string>();
+        foreach (var kind in Compared)
+        {
+            Checked.TryGetValue(kind, out var did);
+            NotChecked.TryGetValue(kind, out var not);
+            if (string.IsNullOrEmpty(did) && string.IsNullOrEmpty(not)) continue;
+            lines.Add($"{kind}: " + (string.IsNullOrEmpty(did) ? "position and size were not checked on any object." : "checked on " + did + ".") + (string.IsNullOrEmpty(not) ? "" : " There, but not checked: " + not + "."));
+        }
         return lines;
     }
 
@@ -87,43 +104,45 @@ public sealed class ExportReport
 }
 
 /// <summary>
-/// Compares a model's objects with its NWC and IFC exports: nothing missing, nothing extra, nothing that should not be
-/// exported, and (IFC) everything in the same place and of the same size. Objects are matched by their Civil 3D handle;
-/// an IFC without handles is matched by position and size. No AI, no Autodesk API.
+/// Compares a model's objects with its NWC and IFC exports. Every 3D object must be there and nothing extra, matched by
+/// its Civil 3D handle. For pipes and structures the real values are compared: both ends with their levels, the sizes,
+/// the position, rim and sump, as the model has them, as the NWC carries them and as they are measured on the IFC body.
+/// Whatever could not be compared is said as "not checked", never shown as fine. No AI, no Autodesk API.
 /// </summary>
 public static class ExportMatch
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
+    /// <param name="objects">Every object of the model's model space.</param>
     /// <param name="modelSaved">When the model was last saved, on the same clock as the IFC's own date (local time).</param>
-    /// <param name="ifc">The IFC as read, or null when there is none.</param>
-    /// <param name="nwc">The NWC as read, or null when there is none.</param>
+    /// <param name="ifc">The IFC, or null when the folder holds none.</param>
+    /// <param name="nwc">The NWC, or null when the folder holds none.</param>
     public static ExportReport Compare(IReadOnlyList<ModelObject> objects, DateTime? modelSaved, ExportFile? ifc, ExportFile? nwc, ExportOptions? options = null)
     {
         options ??= new ExportOptions();
         var report = new ExportReport();
         var byHandle = new Dictionary<string, ModelObject>(StringComparer.OrdinalIgnoreCase);
         foreach (var o in objects) byHandle[o.Handle] = o;
-        bool road = objects.Any(ModelObjects.IsCorridor);
-        // A network model: network parts and no corridor. Only there a surface in an export is a finding.
-        bool network = !road && objects.Any(ModelObjects.IsNetworkPart);
+        bool road = IsRoadModel(objects);
         bool parts = objects.Any(ModelObjects.IsNetworkPart);
+        // A network model: network parts and no corridor. Only there a surface in an export is a finding.
+        bool network = !objects.Any(ModelObjects.IsCorridor) && parts;
         // 3D against 3D only. A corridor is left out: its exports are solids made from it, which are not compared yet.
         var expected = objects.Where(o => ModelObjects.KindOf(o) == ModelObjectKind.Physical && !ModelObjects.IsCorridor(o)).ToList();
         report.ModelObjects = expected.Count;
         // The NWC names the kind of each object ("pipe", "structure"); the IFC of the same object often does not.
-        var words = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var words = new Dictionary<string, ExportObject>(StringComparer.OrdinalIgnoreCase);
         if (nwc is { Error: null })
-            foreach (var e in nwc.Objects) if (e.Handle is not null && e.Type is { Length: > 0 } t && !t.StartsWith("IFC", StringComparison.OrdinalIgnoreCase)) words[e.Handle] = ModelObjects.Word(t);
+            foreach (var e in nwc.Objects) if (e.Handle is not null) words[e.Handle] = e;
 
         if (ifc is null && nwc is null) { report.Notes.Add("No NWC or IFC with this file name was found in the folder, so the exports were not compared."); return report; }
-        if (road && !parts)
+        if (road)
         {
             report.Notes.Add("This is a road model (it holds a corridor). The exports of road models are not compared yet, so nothing is said about its NWC and IFC.");
             return report;
         }
-        if (road) report.Notes.Add("This model also holds a corridor. The corridor and the solids exported from it are not compared yet; only the other 3D objects were.");
-        foreach (var (file, kind) in new[] { (ifc, ExportFile.Ifc), (nwc, ExportFile.Nwc) })
+        if (objects.Any(ModelObjects.IsCorridor)) report.Notes.Add("This model also holds a corridor. The corridor and the solids exported from it are not compared yet; only the other 3D objects were.");
+        foreach (var (file, kind) in new[] { (nwc, ExportFile.Nwc), (ifc, ExportFile.Ifc) })
         {
             if (file is null)
             {
@@ -135,14 +154,23 @@ public static class ExportMatch
                 report.Notes.Add($"{kind} ({Path.GetFileName(file.Path)}): not compared. {file.Error}");
                 continue;
             }
-            report.Compared.Add(kind);
             foreach (var n in file.Notes) report.Notes.Add($"{kind}: {n}");
             FileLevel(report, file, kind, modelSaved, options);
-            if (file.HasHandles) ByHandle(report, file, kind, expected, byHandle, network, options, words);
-            else ByPosition(report, file, kind, expected, network, options);
+            if (!file.HasHandles)
+            {
+                int shapes = file.Objects.Count(e => !e.Flat);
+                report.Notes.Add($"{kind}: not compared. The file does not carry the Civil 3D object ids, so its objects cannot be matched with the model one to one. It holds {shapes} 3D {(shapes == 1 ? "shape" : "shapes")}; the model has {expected.Count} 3D {(expected.Count == 1 ? "object" : "objects")}." + (kind == ExportFile.Nwc ? " Export the NWC with the option \"Convert entity handles\" on." : ""));
+                continue;
+            }
+            report.Compared.Add(kind);
+            ByHandle(report, file, kind, expected, byHandle, network, options, words);
         }
+        Related(report, ifc, nwc);
         return report;
     }
+
+    /// <summary>A model that holds a corridor and no network part: its exports are not compared yet, and need not be read.</summary>
+    public static bool IsRoadModel(IReadOnlyList<ModelObject> objects) => objects.Any(ModelObjects.IsCorridor) && !objects.Any(ModelObjects.IsNetworkPart);
 
     private static void FileLevel(ExportReport report, ExportFile file, string kind, DateTime? modelSaved, ExportOptions options)
     {
@@ -156,7 +184,7 @@ public static class ExportMatch
             report.Findings.Add(new ExportFinding
             {
                 Export = kind, Kind = ExportFinding.Older, What = "older than the model",
-                Text = $"The {kind} was exported on {made:d MMM yyyy HH:mm}, before the model was last saved ({saved:d MMM yyyy HH:mm}). The differences may be changes made in the model after the export. Export again from the final model.",
+                Text = $"The {kind} was exported on {made:d MMM yyyy HH:mm}. The model was saved after that, on {saved:d MMM yyyy HH:mm}. A save alone changes nothing, so this is only a hint: if the model was changed in between, export again.",
             });
     }
 
@@ -181,13 +209,16 @@ public static class ExportMatch
 
     // ---------------- by handle ----------------
 
-    private static void ByHandle(ExportReport report, ExportFile file, string kind, List<ModelObject> expected, Dictionary<string, ModelObject> byHandle, bool network, ExportOptions options, Dictionary<string, string> words)
+    private static void ByHandle(ExportReport report, ExportFile file, string kind, List<ModelObject> expected, Dictionary<string, ModelObject> byHandle, bool network, ExportOptions options, Dictionary<string, ExportObject> words)
     {
         var inExport = new Dictionary<string, ExportObject>(StringComparer.OrdinalIgnoreCase);
         foreach (var e in file.Objects) if (e.Handle is not null) inExport[e.Handle] = e;
 
         int found = 0, placed = 0;
-        var moved = new List<(ModelObject M, ExportObject E, double[] Shift, double By)>();
+        // What was checked, per kind of object: "pipe" -> (how many, the points checked).
+        var did = new Dictionary<string, (int Count, SortedSet<string> What)>(StringComparer.Ordinal);
+        var not = new Dictionary<string, int>(StringComparer.Ordinal);
+        var different = new List<(ModelObject M, ExportObject E, List<string> Texts, double[]? Shift, double[]? At)>();
         foreach (var m in expected)
         {
             if (!inExport.TryGetValue(m.Handle, out var e))
@@ -196,30 +227,43 @@ public static class ExportMatch
                 continue;
             }
             found++;
-            if (!e.ExactBox || e.Min is null || e.Max is null || m.Min is null || m.Max is null) continue;
+            string word = ModelObjects.Word(m.Class);
+            var texts = new List<string>();
+            var what = new SortedSet<string>(StringComparer.Ordinal);
+            double[]? shift = null, at = null;
+            Values(m, e, kind, options.ToleranceM, texts, what, ref shift, ref at);
+            if (what.Count == 0) { not[word] = not.TryGetValue(word, out int c) ? c + 1 : 1; continue; }
             placed++;
-            double by = Deviation(m, e, options.ToleranceM, out var shift);
-            if (by > 0) moved.Add((m, e, shift, by));
+            if (!did.TryGetValue(word, out var d)) d = (0, new SortedSet<string>(Order));
+            foreach (var w in what) d.What.Add(w);
+            did[word] = (d.Count + 1, d.What);
+            if (texts.Count > 0) different.Add((m, e, texts, shift, at));
         }
         report.Found[kind] = found;
         report.Placed[kind] = placed;
+        report.Checked[kind] = string.Join("; ", did.OrderByDescending(x => x.Value.Count).Select(x => $"{x.Value.Count} {Plural(x.Key, x.Value.Count)} ({string.Join(", ", x.Value.What)})"));
+        report.NotChecked[kind] = string.Join(", ", not.OrderByDescending(x => x.Value).Select(x => $"{x.Value} {Plural(x.Key, x.Value)}"));
 
         // Everything off by the same amount is one finding (wrong origin or units), not one per object.
-        if (moved.Count >= 3 && moved.Count >= placed * 0.8 && SameShift(moved.Select(x => x.Shift).ToList(), options.ToleranceM, out var common))
+        var shifts = different.Where(x => x.Shift is not null).Select(x => x.Shift!).ToList();
+        if (shifts.Count >= 3 && shifts.Count >= placed * 0.8 && SameShift(shifts, options.ToleranceM, out var common))
             report.Findings.Add(new ExportFinding
             {
                 Export = kind, Kind = ExportFinding.Shifted, What = "whole export shifted",
-                Text = $"The whole {kind} sits {Vector(common)} away from the model ({moved.Count} of {placed} objects compared). Check the coordinates and units of the export.",
+                Text = $"The whole {kind} sits {Vector(common)} away from the model ({shifts.Count} of {placed} objects checked). Check the coordinates and units of the export.",
             });
         else
-            foreach (var (m, e, _, by) in moved)
+            foreach (var (m, e, texts, _, at) in different)
+            {
+                string all = string.Join("; ", texts);
                 report.Findings.Add(new ExportFinding
                 {
-                    Export = kind, Kind = ExportFinding.Moved, Handle = m.Handle, Layer = m.Layer, At = Centre(m.Min!, m.Max!),
-                    What = $"{ModelObjects.Describe(m)}, different by {Metres(by)}",
-                    Text = $"{Cap(ModelObjects.Describe(m))} is not in the same place, or not the same size, in the {kind} as in the model. The difference is {Metres(by)}.",
-                    ModelBox = BoxText(m.Min!, m.Max!), ExportBox = BoxText(e.Min!, e.Max!),
+                    Export = kind, Kind = ExportFinding.Moved, Handle = m.Handle, Layer = m.Layer, At = at ?? (m.Min is not null && m.Max is not null ? Centre(m.Min, m.Max) : null),
+                    What = $"{ModelObjects.Describe(m)}: {all}",
+                    Text = $"{Cap(ModelObjects.Describe(m))} is not the same in the {kind} as in the model: {all}.",
+                    ModelBox = ValuesText(m.Values), ExportBox = ValuesText(e.Values),
                 });
+            }
 
         foreach (var e in file.Objects)
         {
@@ -227,11 +271,132 @@ public static class ExportMatch
             if (!byHandle.TryGetValue(e.Handle, out var m))
             {
                 // 3D against 3D only: nothing is said about a 2D object in an export.
-                if (!e.Flat) report.Findings.Add(ExtraOf(kind, e, null, words));
+                if (!e.Flat) report.Findings.Add(ExtraOf(kind, e, words));
                 continue;
             }
             Unwanted(report, kind, e, m, network);
         }
+    }
+
+    private static readonly IComparer<string> Order = Comparer<string>.Create((a, b) =>
+    {
+        string[] order = ["both ends", "position", "levels", "rim level", "sump level", "outer size", "inner size", "part size", "name", "layer"];
+        int ia = Array.IndexOf(order, a), ib = Array.IndexOf(order, b);
+        return ia != ib ? ia.CompareTo(ib) : string.CompareOrdinal(a, b);
+    });
+
+    private static string Plural(string word, int n) => n == 1 ? word : word.EndsWith("s", StringComparison.Ordinal) ? word + "es" : word + "s";
+
+    /// <summary>
+    /// Compares the values the model and the export both have for one object. Each compared point is noted in
+    /// <paramref name="what"/>, each difference as a part of a sentence in <paramref name="texts"/>.
+    /// </summary>
+    public static void Values(ModelObject m, ExportObject e, string kind, double tol, List<string> texts, SortedSet<string> what, ref double[]? shift, ref double[]? at)
+    {
+        var mv = m.Values;
+        var ev = e.Values;
+        if (mv is null || ev is null) return;
+        if (mv.IsPipe)
+        {
+            if (ev.IsPipe)
+            {
+                double[] ms = mv.Start!, me = mv.End!, es = ev.Start!, ee = ev.End!;
+                // The body of an IFC pipe does not say which end is the start: the nearer pairing is taken.
+                if (kind == ExportFile.Ifc && Plan(ms, ee) + Plan(me, es) < Plan(ms, es) + Plan(me, ee)) (es, ee) = (ee, es);
+                what.Add("both ends");
+                bool levels = ms.Length > 2 && me.Length > 2 && es.Length > 2 && ee.Length > 2;
+                if (levels) what.Add("levels");
+                double ds = Plan(ms, es), de = Plan(me, ee);
+                if (ds > tol || de > tol)
+                {
+                    double lm = levels ? Dist3(ms, me) : Plan(ms, me), le = levels ? Dist3(es, ee) : Plan(es, ee);
+                    if (Math.Abs(lm - le) > tol) texts.Add($"it is {Len(lm)} long in the model and {Len(le)} in the {kind}");
+                    if (ds > tol) texts.Add($"its start is {Dist(ds)} away in plan (model E {F3(ms[0])}, N {F3(ms[1])}; {kind} E {F3(es[0])}, N {F3(es[1])})");
+                    if (de > tol) texts.Add($"its end is {Dist(de)} away in plan (model E {F3(me[0])}, N {F3(me[1])}; {kind} E {F3(ee[0])}, N {F3(ee[1])})");
+                    at = ds >= de ? [es[0], es[1]] : [ee[0], ee[1]];
+                }
+                if (levels)
+                {
+                    if (Math.Abs(ms[2] - es[2]) > tol) texts.Add($"its start level is {F3(ms[2])} in the model and {F3(es[2])} in the {kind}");
+                    if (Math.Abs(me[2] - ee[2]) > tol) texts.Add($"its end level is {F3(me[2])} in the model and {F3(ee[2])} in the {kind}");
+                }
+                shift = [((es[0] - ms[0]) + (ee[0] - me[0])) / 2, ((es[1] - ms[1]) + (ee[1] - me[1])) / 2, levels ? ((es[2] - ms[2]) + (ee[2] - me[2])) / 2 : 0];
+            }
+            Size(mv.Outer, ev.Outer, "outer size", kind, tol, texts, what);
+            Size(mv.Inner, ev.Inner, "inner size", kind, tol, texts, what);
+        }
+        else if (mv.IsStructure)
+        {
+            if (ev.IsStructure)
+            {
+                what.Add("position");
+                double d = Plan(mv.At!, ev.At!);
+                if (d > tol)
+                {
+                    texts.Add($"it is {Dist(d)} away in plan (model E {F3(mv.At![0])}, N {F3(mv.At[1])}; {kind} E {F3(ev.At![0])}, N {F3(ev.At[1])})");
+                    at = [ev.At[0], ev.At[1]];
+                }
+                shift = [ev.At![0] - mv.At![0], ev.At[1] - mv.At[1], 0];
+            }
+            Level(mv.Rim, ev.Rim, "rim level", kind, tol, texts, what);
+            Level(mv.Sump, ev.Sump, "sump level", kind, tol, texts, what);
+        }
+        else return;
+        if (what.Count == 0) return;
+        // The words of the object, where the export carries them (the NWC does).
+        Word(mv.PartSize, ev.PartSize, "part size", kind, texts, what);
+        if (kind == ExportFile.Nwc)
+        {
+            Word(m.Name, e.Name, "name", kind, texts, what);
+            Word(m.Layer, e.Layer, "layer", kind, texts, what);
+        }
+    }
+
+    private static void Size(double? model, double? export, string name, string kind, double tol, List<string> texts, SortedSet<string> what)
+    {
+        if (model is not { } a || export is not { } b || a <= 0) return;
+        what.Add(name);
+        if (Math.Abs(a - b) > tol) texts.Add($"its {name} is {Mm(a)} mm in the model and {Mm(b)} mm in the {kind}");
+    }
+
+    private static void Level(double? model, double? export, string name, string kind, double tol, List<string> texts, SortedSet<string> what)
+    {
+        if (model is not { } a || export is not { } b) return;
+        what.Add(name);
+        if (Math.Abs(a - b) > tol) texts.Add($"its {name} is {F3(a)} in the model and {F3(b)} in the {kind}");
+    }
+
+    private static void Word(string? model, string? export, string name, string kind, List<string> texts, SortedSet<string> what)
+    {
+        if (string.IsNullOrWhiteSpace(model) || string.IsNullOrWhiteSpace(export)) return;
+        what.Add(name);
+        if (!string.Equals(model!.Trim(), export!.Trim(), StringComparison.OrdinalIgnoreCase)) texts.Add($"its {name} is \"{model.Trim()}\" in the model and \"{export.Trim()}\" in the {kind}");
+    }
+
+    /// <summary>
+    /// A pipe that changed and an object that is only in the export often belong together: the pipe still ends at a
+    /// structure that was deleted from the model. The pipe's finding then says so.
+    /// </summary>
+    private static void Related(ExportReport report, ExportFile? ifc, ExportFile? nwc)
+    {
+        foreach (var f in report.Findings.Where(f => f.Kind == ExportFinding.Moved && f.At is not null))
+        {
+            var file = f.Export == ExportFile.Nwc ? nwc : ifc;
+            var extra = report.Findings.Where(x => x.Kind == ExportFinding.Extra && x.Export == f.Export && x.Handle is not null)
+                .Select(x => file?.Objects.FirstOrDefault(o => string.Equals(o.Handle, x.Handle, StringComparison.OrdinalIgnoreCase)))
+                .FirstOrDefault(o => o?.Values?.At is { } p && Plan(p, f.At!) < 0.5);
+            if (extra is null) continue;
+            string add = $" In the {f.Export} it still ends at {Short(extra, nwc)}, which is no longer in the model";
+            f.Text = f.Text.TrimEnd('.') + "." + add + ".";
+            f.What += "." + add;
+        }
+    }
+
+    private static string Short(ExportObject e, ExportFile? nwc)
+    {
+        var named = nwc?.Objects.FirstOrDefault(o => string.Equals(o.Handle, e.Handle, StringComparison.OrdinalIgnoreCase)) ?? e;
+        string word = named.Type is { } t && !t.StartsWith("IFC", StringComparison.OrdinalIgnoreCase) ? ModelObjects.Word(t) : "the object";
+        return word + (string.IsNullOrWhiteSpace(named.Name) ? "" : " " + named.Name) + " (id " + e.Handle + ")";
     }
 
     private static void Unwanted(ExportReport report, string kind, ExportObject e, ModelObject m, bool network)
@@ -246,106 +411,82 @@ public static class ExportMatch
 
     private static ExportFinding MissingOf(string kind, ModelObject m) => new()
     {
-        Export = kind, Kind = ExportFinding.Missing, Handle = m.Handle, Layer = m.Layer, At = m.Min is not null && m.Max is not null ? Centre(m.Min, m.Max) : null,
-        What = ModelObjects.Describe(m), ModelBox = m.Min is not null && m.Max is not null ? BoxText(m.Min, m.Max) : null,
+        Export = kind, Kind = ExportFinding.Missing, Handle = m.Handle, Layer = m.Layer, At = PlaceOf(m.Values) ?? (m.Min is not null && m.Max is not null ? Centre(m.Min, m.Max) : null),
+        What = ModelObjects.Describe(m), ModelBox = ValuesText(m.Values),
         Text = $"{Cap(ModelObjects.Describe(m))} is in the model but missing from the {kind}." + (m.Hidden ? $" It is not shown in the model ({m.HiddenWhy ?? "hidden"}), and the export takes only what is shown." : ""),
     };
 
     private static string Cap(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
 
-    private static ExportFinding ExtraOf(string kind, ExportObject e, string? matchedHow, Dictionary<string, string>? words = null)
+    private static ExportFinding ExtraOf(string kind, ExportObject e, Dictionary<string, ExportObject>? words = null)
     {
         var what = Describe(e, e.Handle is not null && words is not null && words.TryGetValue(e.Handle, out var w) ? w : null);
         return new ExportFinding
         {
-            Export = kind, Kind = ExportFinding.Extra, Handle = e.Handle, Layer = e.Layer, At = e.Min is not null && e.Max is not null ? Centre(e.Min, e.Max) : null,
-            What = what, ExportBox = e.Min is not null && e.Max is not null ? BoxText(e.Min, e.Max) : null,
-            Text = $"{Cap(what)} is in the {kind} but not in the model{matchedHow}.",
+            Export = kind, Kind = ExportFinding.Extra, Handle = e.Handle, Layer = e.Layer, At = PlaceOf(e.Values, kind == ExportFile.Nwc || (words?.ContainsKey(e.Handle ?? "") ?? false)) ?? (e.Min is not null && e.Max is not null ? Centre(e.Min, e.Max) : null),
+            What = what, ExportBox = ValuesText(e.Values) ?? (e.Min is not null && e.Max is not null ? BoxText(e.Min, e.Max) : null),
+            Text = $"{Cap(what)} is in the {kind} but not in the model.",
         };
     }
 
-    /// <summary>"pipe (id 53015BF)", "object on layer C-STRM-PIPE, 4.4 x 8.6 x 1.4 m at E 246259.93, N 2715049.99 (id 53015BF)".</summary>
-    public static string Describe(ExportObject e, string? knownAs = null)
+    /// <summary>
+    /// "pipe CO-88 on layer C-STRM-PIPE, 8.68 m long, outer size 1350 mm, from E 246257.73, N 2715045.70 (id 53015BF)".
+    /// What the object is called comes from the export itself, or from the NWC's entry of the same object.
+    /// </summary>
+    public static string Describe(ExportObject e, ExportObject? known = null)
     {
-        string word = e.Type is { } t && !t.StartsWith("IFC", StringComparison.OrdinalIgnoreCase) ? ModelObjects.Word(t) : knownAs ?? (e.Flat ? "2D object" : "3D shape");
-        var s = word + (string.IsNullOrWhiteSpace(e.Name) ? "" : " " + e.Name) + (string.IsNullOrWhiteSpace(e.Layer) ? "" : " on layer " + e.Layer);
-        if (e.Min is not null && e.Max is not null)
+        string? cls = e.Type is { } t && !t.StartsWith("IFC", StringComparison.OrdinalIgnoreCase) ? t : known?.Type;
+        string word = cls is not null ? ModelObjects.Word(cls) : e.Flat ? "2D object" : "3D shape";
+        string? name = !string.IsNullOrWhiteSpace(e.Name) ? e.Name : known?.Name;
+        string? layer = !string.IsNullOrWhiteSpace(e.Layer) ? e.Layer : known?.Layer;
+        var s = word + (string.IsNullOrWhiteSpace(name) ? "" : " " + name) + (string.IsNullOrWhiteSpace(layer) ? "" : " on layer " + layer);
+        var v = e.Values;
+        bool pipe = word.Contains("pipe"), structure = word == "structure";
+        if (pipe && v is { IsPipe: true })
+        {
+            bool levels = v.Start!.Length > 2 && v.End!.Length > 2;
+            s += $", {Len(levels ? Dist3(v.Start, v.End!) : Plan(v.Start, v.End!))} long" + (v.Outer is { } o ? $", outer size {Mm(o)} mm" : "")
+                + string.Format(Inv, ", from E {0:0.00}, N {1:0.00} to E {2:0.00}, N {3:0.00}", v.Start[0], v.Start[1], v.End![0], v.End[1]);
+        }
+        else if ((structure || cls is null) && v is { IsStructure: true } && (structure || e.Min is null))
+            s += string.Format(Inv, ", at E {0:0.00}, N {1:0.00}", v.At![0], v.At[1]);
+        else if (e.Min is not null && e.Max is not null)
         {
             var c = Centre(e.Min, e.Max);
-            s += string.Format(Inv, ", size {0} x {1} x {2} m, at E {3:0.00}, N {4:0.00}", Size(e.Max[0] - e.Min[0]), Size(e.Max[1] - e.Min[1]), Size(e.Max[2] - e.Min[2]), c[0], c[1]);
+            s += string.Format(Inv, ", inside a box of {0} x {1} x {2} m around E {3:0.00}, N {4:0.00}", Size(e.Max[0] - e.Min[0]), Size(e.Max[1] - e.Min[1]), Size(e.Max[2] - e.Min[2]), c[0], c[1]);
         }
         return s + (e.Handle is not null ? " (id " + e.Handle + ")" : "");
     }
 
-    // ---------------- by position ----------------
+    // ---------------- numbers and words ----------------
 
-    private static void ByPosition(ExportReport report, ExportFile file, string kind, List<ModelObject> expected, bool network, ExportOptions options)
+    private static double[]? PlaceOf(PartValues? v, bool pipeOk = true) =>
+        v is null ? null : v.IsPipe && pipeOk ? [(v.Start![0] + v.End![0]) / 2, (v.Start[1] + v.End[1]) / 2] : v.IsStructure ? [v.At![0], v.At[1]] : null;
+
+    /// <summary>The values in one line, for the Excel: "start E 1.000, N 2.000, level 3.000; end ...; outer 1350 mm".</summary>
+    public static string? ValuesText(PartValues? v)
     {
-        var boxed = file.Objects.Where(e => e.ExactBox && e.Min is not null && e.Max is not null).ToList();
-        if (boxed.Count == 0)
-        {
-            report.Compared.Remove(kind);
-            report.Notes.Add($"{kind}: not compared. The file carries no Civil 3D object ids and no shapes that can be placed, so its objects cannot be matched with the model.");
-            return;
-        }
-        report.Notes.Add($"{kind}: this file does not carry the Civil 3D object ids, so its objects were matched with the model by position and size. A moved object then shows as one missing and one extra.");
-        var free = new List<ExportObject>(boxed);
-        int found = 0;
-        foreach (var m in expected)
-        {
-            if (m.Min is null || m.Max is null) continue;
-            ExportObject? best = null;
-            double bestD = double.MaxValue;
-            var mc = Centre(m.Min, m.Max);
-            foreach (var e in free)
-            {
-                if (Deviation(m, e, options.ToleranceM, out _) > 0) continue;
-                var ec = Centre(e.Min!, e.Max!);
-                double d = Math.Abs(ec[0] - mc[0]) + Math.Abs(ec[1] - mc[1]);
-                if (d < bestD) { bestD = d; best = e; }
-            }
-            if (best is null) { report.Findings.Add(MissingOf(kind, m)); continue; }
-            free.Remove(best);
-            found++;
-        }
-        int unplaced = expected.Count(m => m.Min is null || m.Max is null);
-        if (unplaced > 0) report.Notes.Add($"{kind}: {unplaced} model objects have no position that could be read, so they were not looked for.");
-        report.Found[kind] = found;
-        report.Placed[kind] = found;
-        // With model objects that have no position, an unmatched export object may be one of them: nothing is concluded.
-        if (unplaced > 0)
-        {
-            if (free.Count > unplaced) report.Notes.Add($"{kind}: {free.Count} objects of the export were not matched, against {unplaced} model objects without a position: about {free.Count - unplaced} may be extra.");
-            return;
-        }
-        foreach (var e in free)
-        {
-            if (!e.Flat) report.Findings.Add(ExtraOf(kind, e, " at that place"));
-        }
+        if (v is null) return null;
+        var parts = new List<string>();
+        static string P(double[] p) => string.Format(Inv, "E {0:0.000}, N {1:0.000}", p[0], p[1]) + (p.Length > 2 ? string.Format(Inv, ", level {0:0.000}", p[2]) : "");
+        if (v.IsPipe) { parts.Add("start " + P(v.Start!)); parts.Add("end " + P(v.End!)); }
+        else if (v.IsStructure) parts.Add("at " + P(v.At!));
+        if (v.Outer is { } o) parts.Add(string.Format(Inv, "outer {0:0} mm", o * 1000));
+        if (v.Inner is { } i) parts.Add(string.Format(Inv, "inner {0:0} mm", i * 1000));
+        if (v.Rim is { } r) parts.Add(string.Format(Inv, "rim {0:0.000}", r));
+        if (v.Sump is { } s) parts.Add(string.Format(Inv, "sump {0:0.000}", s));
+        if (!string.IsNullOrWhiteSpace(v.PartSize)) parts.Add(v.PartSize!);
+        return parts.Count == 0 ? null : string.Join("; ", parts);
     }
 
-    // ---------------- boxes ----------------
-
-    /// <summary>
-    /// How far the exported box is from where the model says the object is, beyond the tolerance; 0 = the same.
-    /// The model's core (centre line, insertion point, own box) must lie inside the exported box, and the exported box
-    /// may reach beyond the core by the object's slack (half its size) at most.
-    /// </summary>
-    public static double Deviation(ModelObject m, ExportObject e, double tol, out double[] shift)
-    {
-        int n = Math.Min(Math.Min(m.Min!.Length, m.Max!.Length), 3);
-        shift = new double[3];
-        double worst = 0;
-        for (int k = 0; k < n; k++)
-        {
-            double lo = e.Min![k] - m.Min[k], hi = e.Max![k] - m.Max[k];
-            shift[k] = (lo + hi) / 2;
-            // lo must be within [-slack, 0], hi within [0, slack]
-            double d = Math.Max(Math.Max(lo, -lo - m.Slack), Math.Max(-hi, hi - m.Slack)) - tol;
-            if (d > worst) worst = d;
-        }
-        return worst > 0 ? worst + tol : 0;
-    }
+    private static string F3(double v) => v.ToString("0.000", Inv);
+    private static string Mm(double metres) => (metres * 1000).ToString("0", Inv);
+    private static double Plan(double[] a, double[] b) => Math.Sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]));
+    private static double Dist3(double[] a, double[] b) => Math.Sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
+    /// <summary>A length: "42.61 m".</summary>
+    private static string Len(double v) => v.ToString("0.00", Inv) + " m";
+    /// <summary>A difference: "20 mm" below a metre, "8.67 m" above.</summary>
+    private static string Dist(double v) => v < 1 ? (v * 1000).ToString("0", Inv) + " mm" : v.ToString("0.00", Inv) + " m";
 
     private static bool SameShift(List<double[]> shifts, double tol, out double[] common)
     {
@@ -365,7 +506,7 @@ public static class ExportMatch
 
     private static double[] Centre(double[] min, double[] max) => [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2];
     private static string Size(double v) => Math.Abs(v).ToString(Math.Abs(v) < 10 ? "0.##" : "0.#", Inv);
-    private static string Metres(double v) => v >= 1000 ? (v / 1000).ToString("0.#", Inv) + " km" : v >= 1 ? v.ToString("0.0", Inv) + " m" : (v * 100).ToString("0", Inv) + " cm";
+    private static string Metres(double v) => v >= 1000 ? (v / 1000).ToString("0.#", Inv) + " km" : v >= 1 ? v.ToString("0.00", Inv) + " m" : (v * 1000).ToString("0", Inv) + " mm";
     private static string Vector(double[] v) => string.Format(Inv, "{0} east, {1} north, {2} up", Signed(v[0]), Signed(v[1]), Signed(v[2]));
     private static string Signed(double v) => (v >= 0 ? "" : "-") + Metres(Math.Abs(v));
 
