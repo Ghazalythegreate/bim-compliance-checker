@@ -118,12 +118,17 @@ public class HsrRealRunTests
 
         var r = Run(m, Id)[Id];
         Assert.Equal(ResultStatus.Fail, r.Status);
-        Assert.Equal(6, r.CheckedCount);
-        Assert.Equal(new[] { surface.Id, manhole.Id, alignment.Id, unknown.Id }, r.Findings.Select(f => f.ElementId));
+        // The surface is not asked for codes: this model holds a network, and a network model is submitted without surfaces (10.6).
+        Assert.Equal(5, r.CheckedCount);
+        Assert.Equal(new[] { manhole.Id, alignment.Id, unknown.Id }, r.Findings.Select(f => f.ElementId));
+        Assert.DoesNotContain(r.Findings, x => x.ElementId == surface.Id);
         var f = r.Findings.ToDictionary(x => x.ElementId!);
 
-        Assert.Equal("Ss_15_10 Groundworks and earthworks systems; Pr_80_51_85_66 Precise levels", f[surface.Id].Suggested);
-        Assert.Contains(f[surface.Id].Explanation!, l => l.Contains("LOIN Matrix") && l.Contains("140"));
+        // Without a network in the model the surface stays and gets its codes from the LOIN Matrix.
+        m.Elements.Remove(manhole);
+        var alone = Run(m, Id)[Id].Findings.Single(x => x.ElementId == surface.Id);
+        Assert.Equal("Ss_15_10 Groundworks and earthworks systems; Pr_80_51_85_66 Precise levels", alone.Suggested);
+        Assert.Contains(alone.Explanation!, l => l.Contains("LOIN Matrix") && l.Contains("140"));
         Assert.Equal("Ss_50_70_80 Storm water gravity drainage systems; Pr_65_52_01_20 Concrete manhole base units", f[manhole.Id].Suggested);
         Assert.Contains(f[manhole.Id].Explanation!, l => l.Contains("network name"));
 

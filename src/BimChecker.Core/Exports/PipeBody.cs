@@ -70,12 +70,49 @@ public static class PipeBody
         }
         if (rmax < 0.005) return null;
         var v = new PartValues { Start = a, End = b };
-        // Round: every point sits on the outer circle or on one inner circle.
+        // The points on the outside of one end say the shape: many on one circle is a round pipe, four corners is a box
+        // section. The corners of a box all lie at the same distance from the centre (half its diagonal), so the distance
+        // alone would give the diagonal as a "diameter". Any other shape: the size is not measured.
         radii.Sort();
         int rings = 1;
         for (int i = 1; i < radii.Count; i++) if (radii[i] - radii[i - 1] > 0.002) rings++;
-        if (rings <= 2) v.Outer = 2 * rmax;
+        var outside = new List<double[]>();
+        foreach (var p in endA)
+        {
+            var q = Sub(p, a);
+            double along = Dot(q, ax);
+            if (Math.Abs(Math.Sqrt(Math.Max(0, Dot(q, q) - along * along)) - rmax) > 0.002) continue;
+            if (!outside.Any(u => Math.Abs(u[0] - p[0]) < 1e-6 && Math.Abs(u[1] - p[1]) < 1e-6 && Math.Abs(u[2] - p[2]) < 1e-6)) outside.Add(p);
+        }
+        if (rings <= 2 && outside.Count >= 8) v.Outer = 2 * rmax;
+        else if (rings <= 2 && outside.Count == 4 && Box(outside, a, ax, rmax) is { } box) (v.Outer, v.OuterHeight) = box;
         return v;
+    }
+
+    /// <summary>Width (level, across the pipe) and height of a box section from its four outer corners; null when it is turned or not a rectangle.</summary>
+    private static (double Width, double Height)? Box(List<double[]> corners, double[] centre, double[] axis, double r)
+    {
+        // Across: level and square to the pipe. A pipe that stands upright has no "across".
+        var across = new[] { axis[1], -axis[0], 0.0 };
+        double n = Math.Sqrt(Dot(across, across));
+        if (n < 0.05) return null;
+        across = [across[0] / n, across[1] / n, 0];
+        var up = new[] { across[1] * axis[2] - across[2] * axis[1], across[2] * axis[0] - across[0] * axis[2], across[0] * axis[1] - across[1] * axis[0] };
+        double w = 0, h = 0;
+        foreach (var p in corners)
+        {
+            var q = Sub(p, centre);
+            w = Math.Max(w, Math.Abs(Dot(q, across)));
+            h = Math.Max(h, Math.Abs(Dot(q, up)));
+        }
+        // A rectangle that lies level: every corner is at (±w, ±h), so w² + h² is the half diagonal squared.
+        foreach (var p in corners)
+        {
+            var q = Sub(p, centre);
+            if (Math.Abs(Math.Abs(Dot(q, across)) - w) > 0.002 || Math.Abs(Math.Abs(Dot(q, up)) - h) > 0.002) return null;
+        }
+        if (w < 0.005 || h < 0.005 || Math.Abs(Math.Sqrt(w * w + h * h) - r) > 0.002) return null;
+        return (2 * w, 2 * h);
     }
 
     /// <summary>The centre of one end: the middle of its points, which must agree with the middle of their box (an even ring).</summary>

@@ -13,6 +13,8 @@ public sealed class PartValues
     /// <summary>Outer and inner diameter or width.</summary>
     public double? Outer { get; set; }
     public double? Inner { get; set; }
+    /// <summary>A box section (rectangular pipe or duct): its outer height; then <see cref="Outer"/> is its outer width. Null on a round part.</summary>
+    public double? OuterHeight { get; set; }
     /// <summary>A structure's position, [x, y].</summary>
     public double[]? At { get; set; }
     public double? Rim { get; set; }

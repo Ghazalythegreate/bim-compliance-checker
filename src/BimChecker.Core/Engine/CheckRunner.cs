@@ -88,6 +88,15 @@ public sealed class CheckRunner
         return report;
     }
 
+    /// <summary>
+    /// A network model is submitted without surfaces (the project's own rule, in the profile). A road model may carry a
+    /// drainage network and needs its surfaces: only a model without a corridor is a network model.
+    /// </summary>
+    private bool SurfacesAreRemoved(ModelSnapshot model) =>
+        _profile.Get("$profile.submission.networkModelsWithoutSurfaces")?.ToString().ToLowerInvariant() == "true"
+        && model.Elements.Any(x => x.Kind is "PipeNetwork" or "PressureNetwork" or "Pipe" or "Structure" or "PressurePipe" or "PressureFitting" or "PressureAppurtenance")
+        && !model.Elements.Any(x => x.Kind == "Corridor");
+
     public RuleResult RunRule(Rule rule, ModelSnapshot model)
     {
         var r = new RuleResult
@@ -199,6 +208,18 @@ public sealed class CheckRunner
             return;
         }
 
+        // Civil 3D writes "." for "No Datum, No Projection": no coordinate system is set, which is a finding, not "not read".
+        if (prop == "CoordinateSystem" && actual.Trim() == ".") actual = "";
+        if (prop == "CoordinateSystem" && actual.Trim() is "" or "." && candidates.Count == 1 && candidates[0].Trim().Length > 0)
+        {
+            Fail(r, new Finding
+            {
+                Problem = "No coordinate system is set in this model: Drawing Settings > Units and Zone shows \"No Datum, No Projection\".",
+                Found = "No Datum, No Projection", Suggested = $"Set the zone to {candidates[0].Trim()} in Drawing Settings > Units and Zone.", ShouldBe = candidates[0].Trim(),
+                FixType = r.Rule.Fix?.Type, FixProperty = c.Property,
+            }, 1, $"No coordinate system is set in this model. It should be {candidates[0].Trim()}.");
+            return;
+        }
         if (prop == "CoordinateSystem" && actual != "" && candidates.Count == 1 && CoordinateSystemParts.Parse(candidates[0]) is { Datum: not null } or { Zone: not null })
         {
             CompareCoordinateSystem(r, c, model, actual, candidates[0], expected.Trim());
@@ -251,11 +272,7 @@ public sealed class CheckRunner
         var reviewRegex = c.ReviewPattern is { Length: > 0 } rp ? new Regex(rp, RegexOptions.None, TimeSpan.FromSeconds(2)) : null;
         // A network model is submitted without surfaces (the project's own rule, in the profile): a surface in it is
         // to be removed, so no name is suggested for it.
-        bool noSurfaces = names is not null && _profile.Get("$profile.submission.networkModelsWithoutSurfaces")?.ToString().ToLowerInvariant() == "true"
-            && model.Elements.Any(x => x.Kind is "PipeNetwork" or "PressureNetwork" or "Pipe" or "Structure" or "PressurePipe" or "PressureFitting" or "PressureAppurtenance")
-            // A road model may carry a drainage network and needs its surfaces: only a model without a corridor is a network model.
-            && !model.Elements.Any(x => x.Kind == "Corridor");
-        string noSurfacesSource = noSurfaces && _profile.Sources["submission.networkModelsWithoutSurfaces"] is JsonObject ns && ns["document"]?.ToString() is { Length: > 0 } nd ? " (" + nd + ")" : "";
+        bool noSurfaces = names is not null && SurfacesAreRemoved(model);
         foreach (var e in targets)
         {
             var value = e.Get(prop) ?? "";
@@ -266,7 +283,7 @@ public sealed class CheckRunner
                 var sf = NewFinding(e, rule);
                 sf.Found = value;
                 sf.FixType = null;
-                sf.Problem = $"This is a network model, and a network model is submitted without surfaces{noSurfacesSource}. Surface '{value}' is still in it.";
+                sf.Problem = "Remove this surface before submission. A network model is submitted without surfaces: they are only referenced while the model is produced.";
                 sf.Action = "Remove this surface from the model before submission. It is not renamed.";
                 sf.Explanation = [$"{e.Label} ({e.Category ?? e.Kind})", "Why it is wrong: " + sf.Problem, "What to do: surfaces are referenced by data shortcut during production and removed for the submission. Remove this one, then export the NWC and IFC again."];
                 r.Findings.Add(sf);
@@ -402,6 +419,8 @@ public sealed class CheckRunner
             foreach (var kv in namer.Check(model, ModelDiscipline.Of(model, _profile, _options)))
                 if (kv.Value.Suggested is { Length: > 0 } better && !string.IsNullOrEmpty(kv.Key.Name)) advisor.NewNames[kv.Key.Name!] = better;
         var ifc = props.Any(p => p.StartsWith("Ifc_", StringComparison.OrdinalIgnoreCase)) && _profile.HasValue("$profile.loin.ifcByKind") ? new UniclassAdvisor(_profile, "$profile.uniclass.civil3d") : null;
+        // A surface in a network model is removed before submission (said by the name check): no values are asked for it.
+        if (SurfacesAreRemoved(model)) targets = targets.Where(e => e.Kind != "Surface").ToList();
         var filled = advisor is null ? [] : targets.Where(e => props.All(p => !Unfilled(e.Get(p)))).ToList();
         int fails = 0, reviews = 0, spelled = 0;
         foreach (var e in targets)
@@ -582,6 +601,12 @@ public sealed class CheckRunner
         var message = $"Coordinate system is {read}. Compared with {bep}: {parts}.{vertical}";
         var wrong = rows.Where(x => !x.Ok).ToList();
         if (wrong.Count == 0) { Set(r, ResultStatus.Pass, message); return; }
+        // Nothing of the code could be read: that proves no mistake, so it is "not checked", with the code to look at.
+        if (rows.Count > 0 && rows.All(x => x.Actual == "(not read)"))
+        {
+            Set(r, ResultStatus.NotChecked, $"The coordinate system code of this model is '{code}'. The checker could not read its datum, projection and zone, so it was not compared with {bep} ({expectedText}). Check it by eye in Drawing Settings > Units and Zone.");
+            return;
+        }
         var f = new Finding
         {
             Problem = "Coordinate system " + string.Join("; ", wrong.Select(x => $"{x.Part} is {x.Actual}, BEP says {x.Expected}")) + ".",

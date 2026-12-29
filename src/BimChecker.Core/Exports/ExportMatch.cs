@@ -302,7 +302,11 @@ public static class ExportMatch
             {
                 double[] ms = mv.Start!, me = mv.End!, es = ev.Start!, ee = ev.End!;
                 // The body of an IFC pipe does not say which end is the start: the nearer pairing is taken.
-                if (kind == ExportFile.Ifc && Plan(ms, ee) + Plan(me, es) < Plan(ms, es) + Plan(me, ee)) (es, ee) = (ee, es);
+                if (kind == ExportFile.Ifc && Plan(ms, ee) + Plan(me, es) < Plan(ms, es) + Plan(me, ee))
+                {
+                    (es, ee) = (ee, es);
+                    (ev.Start, ev.End) = (es, ee); // so the Excel shows its ends in the same order as the model's
+                }
                 what.Add("both ends");
                 bool levels = ms.Length > 2 && me.Length > 2 && es.Length > 2 && ee.Length > 2;
                 if (levels) what.Add("levels");
@@ -322,7 +326,11 @@ public static class ExportMatch
                 }
                 shift = [((es[0] - ms[0]) + (ee[0] - me[0])) / 2, ((es[1] - ms[1]) + (ee[1] - me[1])) / 2, levels ? ((es[2] - ms[2]) + (ee[2] - me[2])) / 2 : 0];
             }
-            Size(mv.Outer, ev.Outer, "outer size", kind, tol, texts, what);
+            // A box section has a width and a height; the two are only compared with each other when both sides give both.
+            bool box = mv.OuterHeight is not null || ev.OuterHeight is not null;
+            bool boxBoth = mv.OuterHeight is not null && ev.OuterHeight is not null;
+            if (!box || boxBoth) Size(mv.Outer, ev.Outer, box ? "outer width" : "outer size", kind, tol, texts, what);
+            if (boxBoth) Size(mv.OuterHeight, ev.OuterHeight, "outer height", kind, tol, texts, what);
             Size(mv.Inner, ev.Inner, "inner size", kind, tol, texts, what);
         }
         else if (mv.IsStructure)
@@ -445,7 +453,7 @@ public static class ExportMatch
         if (pipe && v is { IsPipe: true })
         {
             bool levels = v.Start!.Length > 2 && v.End!.Length > 2;
-            s += $", {Len(levels ? Dist3(v.Start, v.End!) : Plan(v.Start, v.End!))} long" + (v.Outer is { } o ? $", outer size {Mm(o)} mm" : "")
+            s += $", {Len(levels ? Dist3(v.Start, v.End!) : Plan(v.Start, v.End!))} long" + (v.Outer is { } o ? $", outer size {Mm(o)}{(v.OuterHeight is { } oh ? " x " + Mm(oh) : "")} mm" : "")
                 + string.Format(Inv, ", from E {0:0.00}, N {1:0.00} to E {2:0.00}, N {3:0.00}", v.Start[0], v.Start[1], v.End![0], v.End[1]);
         }
         else if ((structure || cls is null) && v is { IsStructure: true } && (structure || e.Min is null))
@@ -471,7 +479,7 @@ public static class ExportMatch
         static string P(double[] p) => string.Format(Inv, "E {0:0.000}, N {1:0.000}", p[0], p[1]) + (p.Length > 2 ? string.Format(Inv, ", level {0:0.000}", p[2]) : "");
         if (v.IsPipe) { parts.Add("start " + P(v.Start!)); parts.Add("end " + P(v.End!)); }
         else if (v.IsStructure) parts.Add("at " + P(v.At!));
-        if (v.Outer is { } o) parts.Add(string.Format(Inv, "outer {0:0} mm", o * 1000));
+        if (v.Outer is { } o) parts.Add(v.OuterHeight is { } oh ? string.Format(Inv, "outer {0:0} x {1:0} mm", o * 1000, oh * 1000) : string.Format(Inv, "outer {0:0} mm", o * 1000));
         if (v.Inner is { } i) parts.Add(string.Format(Inv, "inner {0:0} mm", i * 1000));
         if (v.Rim is { } r) parts.Add(string.Format(Inv, "rim {0:0.000}", r));
         if (v.Sump is { } s) parts.Add(string.Format(Inv, "sump {0:0.000}", s));

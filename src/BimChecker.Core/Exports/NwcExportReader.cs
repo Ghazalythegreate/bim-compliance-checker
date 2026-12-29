@@ -105,6 +105,8 @@ public static class NwcExportReader
         {
             v.Outer = Length(Text(p, "General:Outer Diameter or Width"));
             v.Inner = Length(Text(p, "General:Inner Diameter or Width"));
+            // A box section also carries its height; on a round pipe the property is not there or equals the diameter.
+            if (Length(Text(p, "General:Outer Height")) is { } height && v.Outer is { } width && Math.Abs(height - width) > 0.0005) v.OuterHeight = height;
             return v;
         }
         double? x = Number(p, "Geometry:Structure Easting"), y = Number(p, "Geometry:Structure Northing");

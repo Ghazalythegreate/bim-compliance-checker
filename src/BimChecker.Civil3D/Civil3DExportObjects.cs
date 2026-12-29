@@ -89,6 +89,9 @@ namespace BimChecker.Civil3D
                         o.Max = new[] { Math.Max(a.X, b.X) * k, Math.Max(a.Y, b.Y) * k, Math.Max(a.Z, b.Z) * k };
                         o.Line = new[] { a.X * k, a.Y * k, b.X * k, b.Y * k };
                         double outer = Safe(() => p.OuterDiameterOrWidth), inner = Safe(() => p.InnerDiameterOrWidth);
+                        // A box section (rectangular pipe, culvert, duct bank): width and height, not a diameter.
+                        bool boxSection = Text(() => p.CrossSectionalShape.ToString())?.IndexOf("Rect", StringComparison.OrdinalIgnoreCase) >= 0;
+                        double outerHeight = boxSection ? Safe(() => p.OuterHeight) : 0;
                         o.Slack = (outer > 0 ? outer / 2 : 0.5) * k;
                         o.Values = new PartValues
                         {
@@ -96,6 +99,7 @@ namespace BimChecker.Civil3D
                             End = new[] { b.X * k, b.Y * k, b.Z * k },
                             Outer = outer > 0 ? outer * k : (double?)null,
                             Inner = inner > 0 ? inner * k : (double?)null,
+                            OuterHeight = outerHeight > 0 ? outerHeight * k : (double?)null,
                             PartSize = Text(() => p.PartSizeName),
                         };
                         return;

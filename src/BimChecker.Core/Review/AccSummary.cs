@@ -358,7 +358,11 @@ public sealed class AccSummary
             if (r.Rule.Id.EndsWith("1.7.5-NAME", StringComparison.OrdinalIgnoreCase))
                 foreach (var f in Listed(r))
                 {
-                    names.Add(names.Rows.Count + 1, Upper(Said(f.Category)), f.ElementName, f.Suggested ?? "", f.Problem, f.Confirm ?? (f.ForReview ? "Accept the name as it is, or change it?" : ""), f.ElementId, "");
+                    // "Why" as it is agreed: the sentence, then one line per wrong part.
+                    var whyLines = (f.Explanation ?? []).SkipWhile(l => !l.StartsWith("Why: ", StringComparison.Ordinal)).TakeWhile((l, i) => i == 0 || l.StartsWith("- ", StringComparison.Ordinal)).ToList();
+                    string why = whyLines.Count > 1 ? whyLines[0].Substring(5) + "\n" + string.Join("\n", whyLines.Skip(1)) : f.Problem;
+                    bool remove = f.Suggested is null && f.Action?.StartsWith("Remove", StringComparison.Ordinal) == true;
+                    names.Add(names.Rows.Count + 1, Upper(Said(f.Category)), f.ElementName, remove ? "Remove before submission (no new name)" : f.Suggested ?? "", why, f.Confirm ?? (f.ForReview ? "Accept the name as it is, or change it?" : ""), f.ElementId, "");
                     if (f.Confirm is not null || f.ForReview) names.Mark(5);
                 }
             else if (r.Rule.Id.IndexOf("1.7.2", StringComparison.Ordinal) >= 0)

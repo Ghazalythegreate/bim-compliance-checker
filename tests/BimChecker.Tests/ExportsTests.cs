@@ -594,4 +594,58 @@ public class ExportsTests
         Assert.Equal(ModelObjectKind.Flat, ModelObjects.KindOf(new ModelObject { Handle = "1", Class = "INSERT", Min = [0, 0, 0], Max = [1, 1, 0] }));
         Assert.Equal(ModelObjectKind.Physical, ModelObjects.KindOf(new ModelObject { Handle = "1", Class = "INSERT", Min = [0, 0, 0], Max = [1, 1, 10] }));
     }
+
+    /// <summary>A box section between two points: the four outer and four inner corners at each end, level across the pipe.</summary>
+    internal static List<double[]> BoxEnds(double[] a, double[] b, double width, double height, double wall = 0.1)
+    {
+        double[] d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+        double len = Math.Sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+        d = [d[0] / len, d[1] / len, d[2] / len];
+        double n = Math.Sqrt(d[0] * d[0] + d[1] * d[1]);
+        double[] across = [d[1] / n, -d[0] / n, 0];
+        double[] up = [across[1] * d[2] - across[2] * d[1], across[2] * d[0] - across[0] * d[2], across[0] * d[1] - across[1] * d[0]];
+        var points = new List<double[]>();
+        foreach (var c in new[] { a, b })
+            foreach (var (w, h) in new[] { (width / 2, height / 2), (width / 2 - wall, height / 2 - wall) })
+                foreach (var (sw, sh) in new[] { (1, 1), (1, -1), (-1, -1), (-1, 1) })
+                    points.Add([c[0] + sw * w * across[0] + sh * h * up[0], c[1] + sw * w * across[1] + sh * h * up[1], c[2] + sw * w * across[2] + sh * h * up[2]]);
+        return points;
+    }
+
+    /// <summary>Found on 44051 (10.5): a square duct of 1000 mm was reported as 1414 mm, its diagonal.</summary>
+    [Fact]
+    public void A_box_section_is_measured_by_width_and_height_not_across_its_diagonal()
+    {
+        var square = PipeBody.Measure(BoxEnds([259996.553, 2710318.965, 9.574], [259981.877, 2710301.501, 9.575], 1.0, 1.0))!;
+        Assert.Equal(1.0, square.Outer!.Value, 3);
+        Assert.Equal(1.0, square.OuterHeight!.Value, 3);
+        Assert.Equal(9.574, Math.Max(square.Start![2], square.End![2]) - 0.001, 2);
+
+        var flat = PipeBody.Measure(BoxEnds([0, 0, 0], [30, 5, 0.2], 1.2, 0.6))!;
+        Assert.Equal(1.2, flat.Outer!.Value, 3);
+        Assert.Equal(0.6, flat.OuterHeight!.Value, 3);
+    }
+
+    [Fact]
+    public void The_model_of_a_box_duct_and_its_IFC_body_agree_and_a_real_change_is_still_found()
+    {
+        double[] a = [100, 200, 9.5], b = [120, 230, 9.6];
+        var model = new ModelObject { Handle = "C63E65", Class = "AECC_PIPE", Name = "RCD-HV-001", Layer = "C-POWR", Min = [100, 200, 9.5], Max = [120, 230, 9.6],
+            Values = new PartValues { Start = a, End = b, Outer = 1.0, Inner = 0.8, OuterHeight = 1.0 } };
+        ExportFile Ifc(double w, double h) => new() { Kind = ExportFile.Ifc, HasHandles = true, HasBoxes = true, Objects = [new ExportObject { Handle = "C63E65", Type = "IFCFLOWSEGMENT", Min = [99, 199, 9], Max = [121, 231, 10.2], ExactBox = true, Values = PipeBody.Measure(BoxEnds(b, a, w, h)) }] };
+
+        var same = ExportMatch.Compare([model], null, Ifc(1.0, 1.0), null);
+        Assert.DoesNotContain(same.Findings, f => f.Kind == ExportFinding.Moved);
+        Assert.Contains("outer width", string.Join(" ", same.Coverage()));
+        Assert.Contains("outer height", string.Join(" ", same.Coverage()));
+
+        var changed = Assert.Single(ExportMatch.Compare([model], null, Ifc(1.0, 1.2), null).Findings, f => f.Kind == ExportFinding.Moved);
+        Assert.Contains("its outer height is 1000 mm in the model and 1200 mm in the IFC", changed.Text);
+
+        // The model gives no height (older data): the size is then not compared, and never across the diagonal.
+        model.Values.OuterHeight = null;
+        var unknown = ExportMatch.Compare([model], null, Ifc(1.0, 1.0), null);
+        Assert.DoesNotContain(unknown.Findings, f => f.Kind == ExportFinding.Moved);
+        Assert.DoesNotContain("outer", string.Join(" ", unknown.Coverage()));
+    }
 }

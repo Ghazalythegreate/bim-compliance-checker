@@ -55,7 +55,8 @@ public class CivilNameTests
             var f = r.Findings.First(f => f.ElementName == surface);
             Assert.Null(f.Suggested);
             Assert.Null(f.Confirm);
-            Assert.Contains("a network model is submitted without surfaces (instruction of the BIM Manager, 28 December 2026)", f.Problem);
+            Assert.StartsWith("Remove this surface before submission. A network model is submitted without surfaces", f.Problem);
+            Assert.DoesNotContain("BIM Manager", f.Problem);
             Assert.Equal("Remove this surface from the model before submission. It is not renamed.", f.Action);
         }
         Assert.Contains("2 of them are surfaces to remove before submission", r.Message);
@@ -71,7 +72,7 @@ public class CivilNameTests
         var pgl = r.Findings.First(f => f.ElementName!.EndsWith("PGL"));
         Assert.Null(pgl.Confirm);
         Assert.Contains("- Use the function FGL in place of 'PGL' after the number. The ending PGL is read as finished ground level (FGL).", pgl.Explanation!);
-        Assert.Contains("- JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 has no row for this combination, so the code it gives the same service elsewhere is used.", pgl.Explanation!);
+        Assert.Contains("- JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 does not list this code for this kind of object. It lists the same code for other kinds of object, so the same code is used here.", pgl.Explanation!);
         Assert.All(r.Findings, f => Assert.DoesNotContain("our proposal", string.Join(" ", f.Explanation ?? []) + f.Problem + f.Confirm + f.Action, StringComparison.OrdinalIgnoreCase));
         Assert.All(r.Findings, f => Assert.DoesNotContain("to be checked", string.Join(" ", f.Explanation ?? []) + f.Problem + f.Confirm + f.Action, StringComparison.OrdinalIgnoreCase));
         // The full names pass when the team uses them.
@@ -268,5 +269,18 @@ public class CivilNameTests
     {
         foreach (var f in Directory.GetFiles(Folder, "*.json"))
             Assert.DoesNotMatch(@"(?<![A-Za-z0-9_])R2(?![A-Za-z0-9])", File.ReadAllText(f));
+    }
+
+    /// <summary>Found on 44051 (10.5): a ground profile still named after its surface got a road name, JCB_TRN_V_EX_R_1B1_002.</summary>
+    [Fact]
+    public void A_surface_profile_named_after_its_surface_follows_its_alignment()
+    {
+        var m = Model("P2426-1B1-EUT-DD-44051",
+            ("PressureNetwork", "JCB_UTI_N_PR_EL-TRAN_1B1_001", null), ("Alignment", "JCB-ELE-1B1-HV-ALMT-002", null),
+            ("Profile", "JCB_TRN_SU_EX_EGL_1B1_031 Surface (2)", "JCB-ELE-1B1-HV-ALMT-002"));
+        var f = Check(m).Findings.Single(x => x.ElementName == "JCB_TRN_SU_EX_EGL_1B1_031 Surface (2)");
+        Assert.Equal("JCB_UTI_V_EX_EGL_1B1_002", f.Suggested);
+        Assert.DoesNotContain("TRN", f.Problem.Replace("JCB_TRN_SU_EX_EGL_1B1_031", ""));
+        Assert.DoesNotContain("do not agree", f.Problem + f.Confirm);
     }
 }

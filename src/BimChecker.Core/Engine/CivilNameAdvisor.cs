@@ -57,7 +57,16 @@ public sealed class CivilNameAdvisor
         /// <summary>The name after the fix: the suggestion, or the name itself when it stays.</summary>
         public string? Final;
         public Parts? FinalParts;
+        /// <summary>
+        /// A profile cut from a surface that still has the name Civil 3D gives it: the surface's name and "Surface (n)".
+        /// The codes in it are the surface's, not the profile's, so nothing is taken from them.
+        /// </summary>
+        public bool Borrowed;
     }
+
+    private static bool BorrowedName(SnapshotElement e) => e.Kind == "Profile"
+        && Regex.IsMatch(e.Name ?? "", @"\S.*\bSurface \(\d+\)\s*$", RegexOptions.IgnoreCase)
+        && (string.Equals(e.Get("ProfileType"), "EG", StringComparison.OrdinalIgnoreCase) || Regex.IsMatch(e.Name ?? "", @"[_ -]SU[_ -]", RegexOptions.IgnoreCase));
 
     private static readonly Regex Shape = new(
         @"^(?<org>[A-Z]{2,4})[_-](?<disc>[A-Z]{3})[_-](?<type>S-C|[A-Z]{1,3})[_-](?<status>EX|PR)(?:[_-](?<func>.+?))?[_-](?<loc>\d[A-Z]\d?)(?:(?![A-Za-z0-9])[_ -]?(?<rest>.*))?$", RegexOptions.IgnoreCase);
@@ -248,7 +257,7 @@ public sealed class CivilNameAdvisor
     {
         about ??= new ModelDiscipline();
         var loc = LocationOf(model);
-        var items = model.Elements.Where(Covers).Select(e => new Item { E = e, Name = e.Name ?? "", P = Read(e.Name ?? ""), A = new NameAdvice() }).ToList();
+        var items = model.Elements.Where(Covers).Select(e => new Item { E = e, Name = e.Name ?? "", P = BorrowedName(e) ? new Parts() : Read(e.Name ?? ""), A = new NameAdvice(), Borrowed = BorrowedName(e) }).ToList();
         foreach (var it in items) Judge(it, loc);
 
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -335,11 +344,11 @@ public sealed class CivilNameAdvisor
         var ownFrom = own is not null && Service(p, it.Name).Code is null ? "the layers of its parts" : "written in the name";
         var pd = parent?.FinalParts?.Disc;
         var pf = parent?.FinalParts?.Func;
-        bool fromSurface = e.Kind == "Profile" && string.Equals(e.Get("ProfileType"), "EG", StringComparison.OrdinalIgnoreCase);
+        bool fromSurface = it.Borrowed || (e.Kind == "Profile" && string.Equals(e.Get("ProfileType"), "EG", StringComparison.OrdinalIgnoreCase));
 
         // 1. The discipline: the first clear clue wins (agreed 2026-12-24).
         var clues = new List<(string Disc, string Why, bool Sure)>();
-        var written = Known(DisciplineCodes, p.Disc) ?? (p.Built ? null : DisciplineCodes.FirstOrDefault(d => Regex.IsMatch(it.Name, $"(?<![A-Z]){d}(?![A-Z])")));
+        var written = Known(DisciplineCodes, p.Disc) ?? (p.Built || it.Borrowed ? null : DisciplineCodes.FirstOrDefault(d => Regex.IsMatch(it.Name, $"(?<![A-Z]){d}(?![A-Z])")));
         if (written is not null) clues.Add((written, "written in the name", true));
         if (e.Kind is "Profile" or "ProfileView" && pd is not null) clues.Add((pd, $"its alignment {parent!.Name}", true));
         foreach (var (d, why) in about.Clues) clues.Add((d, why, false));
@@ -406,7 +415,7 @@ public sealed class CivilNameAdvisor
         Take(ending?.Code, $"the ending '{Tail(it)}'", ending?.Confirm);
         if (func is null && ending is null && fromSurface && !p.Built)
         {
-            Take("EGL", "the profile is taken from a surface", "the profile is cut from a surface, so it is read as existing ground (EGL).");
+            Take("EGL", "it is cut from a surface, so it is existing ground");
             if (func is not null) { status = "EX"; statusFrom = "the profile is cut from a surface"; }
         }
         Take(own, ownFrom, ownNote);
@@ -465,10 +474,12 @@ public sealed class CivilNameAdvisor
             if (a.Problems.Any(x => x.StartsWith("The same name", StringComparison.Ordinal))) r.Add($"Another {Said(e.Kind)} in this model already has this name.");
 
             // A name that is not made of codes at all: say how it is built, part by part.
-            bool coded = p.Built || (tokens.Count >= 3 && (Has(_org) || tokens.Any(t => _locations.Contains(t.ToUpperInvariant()))));
+            bool coded = !it.Borrowed && (p.Built || tokens.Count >= 3 && (Has(_org) || tokens.Any(t => _locations.Contains(t.ToUpperInvariant()))));
             if (!coded)
             {
-                r.Add(it.Name.Length == 0 ? "The name is empty." : "It is a default or free name, not built from the codes of the convention.");
+                r.Add(it.Name.Length == 0 ? "The name is empty."
+                    : it.Borrowed ? "It still has the name Civil 3D gives a profile cut from a surface: the name of the surface and 'Surface (n)'."
+                    : "It is a default or free name, not built from the codes of the convention.");
                 r.Add($"Use {d}{(dName.Length > 0 ? " for " + dName : "")}{dFrom}.");
                 r.Add($"Use {type} for {An(tName)}.");
                 r.Add(statusFrom is null ? "Add the status: PR for proposed, EX for existing." : $"Use {status} for {sName} ({statusFrom}).");

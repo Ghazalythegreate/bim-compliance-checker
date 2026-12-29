@@ -114,4 +114,36 @@ public class StageMismatchTests
         Assert.StartsWith("Design stage: Splash screen says DCP3, MIDP says DCP1.", lines[1]);
         Assert.StartsWith("WARNING, design stage: Splash screen says DCP3, MIDP says DCP1.", s.Sheets()[0].Notes[0]);
     }
+
+    /// <summary>Found on 44051 (10.5): its code is "." (No Datum, No Projection), and the result said "(not read)".</summary>
+    [Theory]
+    [InlineData(".")]
+    [InlineData("")]
+    public void No_coordinate_system_set_is_a_finding_in_plain_words(string code)
+    {
+        var m = Model();
+        m.Document["CoordinateSystem"] = code;
+        m.Document["ModelKind"] = "3D";
+        var rules = RuleSetLoader.Load(Rules("hsr-model.rules.json"));
+        var rule = rules.Rules.First(x => x.Check?.Property == "CoordinateSystem" && x.Check.Expected != "");
+        var r = new CheckRunner(rules, Profile).RunRule(rule, m);
+        Assert.Equal(ResultStatus.Fail, r.Status);
+        var f = Assert.Single(r.Findings);
+        Assert.StartsWith("No coordinate system is set in this model", f.Problem);
+        Assert.DoesNotContain("not read", f.Problem + f.Suggested + r.Message);
+        Assert.StartsWith("Set the zone to ", f.Suggested);
+    }
+
+    [Fact]
+    public void A_coordinate_system_code_that_cannot_be_read_is_not_checked_not_a_finding()
+    {
+        var m = Model();
+        m.Document["CoordinateSystem"] = "MY-LOCAL-GRID";
+        m.Document["ModelKind"] = "3D";
+        var rules = RuleSetLoader.Load(Rules("hsr-model.rules.json"));
+        var r = new CheckRunner(rules, Profile).RunRule(rules.Rules.First(x => x.Check?.Property == "CoordinateSystem" && x.Check.Expected != ""), m);
+        Assert.Equal(ResultStatus.NotChecked, r.Status);
+        Assert.Contains("'MY-LOCAL-GRID'", r.Message);
+        Assert.Empty(r.Findings);
+    }
 }

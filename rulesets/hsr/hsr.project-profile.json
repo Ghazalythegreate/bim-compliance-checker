@@ -2565,7 +2565,7 @@
         }
       },
       "proposed": {
-        "note": "JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 has no row for this combination, so the code it gives the same service elsewhere is used.",
+        "note": "JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 does not list this code for this kind of object. It lists the same code for other kinds of object, so the same code is used here.",
         "DRA": {
           "V": [
             "EGL",
