@@ -83,6 +83,15 @@ public sealed class CheckRunner
             {
                 var stage = ModelStage.Info(model, _profile, _options);
                 (report.Stage, report.StageWarning, report.StageNote) = (stage.Text, stage.Warning, stage.RowsNote);
+                // The rows about the stage then say the same as the warning: either side may be wrong, not only the splash screen.
+                if (stage.Warning is not null)
+                    foreach (var f in report.Results.Where(x => x.Status == ResultStatus.Fail && x.Rule.Title.IndexOf("stage", StringComparison.OrdinalIgnoreCase) >= 0).SelectMany(x => x.Findings))
+                    {
+                        if (f.Action is not { Length: > 0 } act || !act.StartsWith("Change ", StringComparison.Ordinal)) continue;
+                        int cut = act.IndexOf(". If the splash screen is right", StringComparison.Ordinal);
+                        string change = (cut > 0 ? act.Substring(0, cut) : act).TrimEnd('.');
+                        f.Action = $"The splash screen and the MIDP do not give the same stage, and either one may be wrong. If the MIDP is right: {char.ToLowerInvariant(change[0]) + change.Substring(1)}. If the splash screen is right: correct the Current Design Stage in the MIDP.";
+                    }
             }
             catch (Exception) { /* the stage is extra information; the checks stand without it */ }
         return report;

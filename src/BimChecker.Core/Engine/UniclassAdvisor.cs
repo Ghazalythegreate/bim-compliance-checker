@@ -117,7 +117,7 @@ public sealed class UniclassAdvisor
             if (p.Equals("Ifc_Entity", StringComparison.OrdinalIgnoreCase)) parts.Add($"{p} = {row["entity"]}");
             else if (p.Equals("Ifc_Enumeration", StringComparison.OrdinalIgnoreCase)) parts.Add($"{p} = {row["enumeration"]}");
             else parts.Add($"{p} = the code of this service in the project clash matrix");
-        return (string.Join("; ", parts), "The IFC values are our proposal; the clash matrix is not in the checker, so its code is not filled in here.");
+        return (string.Join("; ", parts), "The IFC entity and type are the ones IFC 4.3 has for this kind of object. The clash matrix is not in the checker, so the clash test code is not filled in here.");
     }
 
     /// <summary>One filled value that is not accepted: only the wrong field, what it is now and what it should be.</summary>

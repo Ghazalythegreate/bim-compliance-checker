@@ -327,7 +327,7 @@ public sealed class AccSummary
         }
         void Keep(XlsxSheet x) { if (x.Rows.Count > 0) sheets.Add(x); }
         IEnumerable<RuleResult> Of(string tool) => _reports.TryGetValue(tool, out var r) ? r.Results.Where(Wrong) : [];
-        const string confirmNote = "Yellow: our reading or proposal, not written in the project documents. The team confirms or corrects it.";
+        const string confirmNote = "Yellow: a point for the team to confirm.";
 
         var top = Sheet("Summary", "", ("Check", 40), ("Checked", 10), ("Found", 10), ("One example", 80), ("Details", 24));
         if (StageWarning is not null) top.Notes.Add("WARNING, design stage: " + StageWarning);
