@@ -281,11 +281,11 @@ public class FolderReviewTests
         var e = run.Entries.Single(e => e.Name == M1);
         var lines = e.Lines.Where(l => l.Part == FolderReview.ExportsPart).Select(l => l.Text).ToList();
         Assert.Equal(5, lines.Count);
-        Assert.Contains(lines, l => l == "Different in the NWC: 1 object is not the same as in the model: structure MH-01 on layer C-STRM-STRC (id A2): its rim level is 3.000 in the model and 3.250 in the NWC.");
+        Assert.Contains(lines, l => l.StartsWith("Structure MH-01 on layer C-STRM-STRC (id A2) is not the same in the NWC as in the model: its rim level is 3.000 in the model and 3.250 in the NWC. The rim level cannot be compared in the IFC"));
         Assert.Contains(lines, l => l.StartsWith("The IFC is version 2x3. The project asks for IFC 4.3 (P2426-AUH-GAM-PL-00004, revision AB, 7.2.3"));
         Assert.Contains(lines, l => l.StartsWith("The IFC was exported on 19 Dec 2026 15:59. The model was saved after that, on 22 Dec 2026 09:45. A save alone changes nothing, so this is only a hint"));
-        Assert.Contains(lines, l => l == "Missing from the IFC: 1 object of the model is not in this export: pipe CO-02 on layer C-STRM-PIPE (id A3).");
-        Assert.Contains(lines, l => l == "Extra in the IFC: 1 object is in this export but not in the model: 3D shape, inside a box of 2 x 2 x 2 m around E 41.00, N 41.00 (id B9).");
+        Assert.Contains(lines, l => l.StartsWith("Pipe CO-02 on layer C-STRM-PIPE (id A3) is in the model but not in the IFC. The NWC holds it."));
+        Assert.Contains(lines, l => l.StartsWith("3D shape, inside a box of 2 x 2 x 2 m around E 41.00, N 41.00 (id B9) is in the IFC but not in the model. The NWC does not hold it."));
         Assert.All(e.Lines.Where(l => l.Part == FolderReview.ExportsPart), l => Assert.False(l.Ticked));
         Assert.Contains(e.Notes, n => n == "Exports: NWC: checked on 2 pipes (both ends, levels, outer size, inner size, part size, name, layer); 1 structure (position, rim level, sump level, part size, name, layer).");
         Assert.Contains(e.Notes, n => n == "Exports: IFC: checked on 1 pipe (both ends, levels, outer size); 1 structure (position).");
@@ -304,7 +304,7 @@ public class FolderReviewTests
 
         // A ticked export line goes into the comment under its own part.
         e.Lines.First(l => l.Part == FolderReview.ExportsPart && l.Text.Contains("CO-02")).Ticked = true;
-        Assert.Equal($"{M1}, BIM review:\r\nExports: Missing from the IFC: 1 object of the model is not in this export: pipe CO-02 on layer C-STRM-PIPE (id A3).", e.Comment());
+        Assert.StartsWith($"{M1}, BIM review:\r\nExports: Pipe CO-02 on layer C-STRM-PIPE (id A3) is in the model but not in the IFC.", e.Comment());
 
         // The other model has no exports in the folder: no line, one note, no picture.
         var other = run.Entries.Single(e => e.Name == M2);

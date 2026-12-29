@@ -39,6 +39,8 @@ public sealed class ReviewEntry
     public string? Excel { get; set; }
     /// <summary>The page with the plan of the export findings, in the run's folder; null when no export was compared.</summary>
     public string? Picture { get; set; }
+    /// <summary>Drawings: the result of the drawing against model check, with the page and point of each difference on the sheet.</summary>
+    public List<DrawingMatch.DrawingMatchReport>? Matches { get; set; }
     /// <summary>The comment as it was last copied, to show which files are done (and when it changed since).</summary>
     public string? Copied { get; set; }
 
@@ -284,6 +286,7 @@ public sealed class FolderReview
                 if (exports is { } ex) ExportSummary(summary, ex.Report);
                 var entry = Of(summary, file.Path, exports is null ? null : ExportSheet(summary.Model, exports.Value.Report));
                 entry.Notes.AddRange(model.ReadNotes);
+                KeepModelData(name, model, checks.Profile, log);
                 if (exports is { } x) AddExports(entry, model, x.Report, x.Ifc);
                 Entries.Add(entry);
             });
@@ -291,7 +294,11 @@ public sealed class FolderReview
         }
         // Drawings are compared with each other (DWG with PDF): half of them would give false findings.
         if (Stopped) foreach (var f in order.Where(f => f.Drawing && f.State == ReviewFile.Done)) f.State = ReviewFile.Waiting;
-        else if (read.Count > 0) CheckDrawings(checks, read, drawingChecksOff, log);
+        else if (read.Count > 0)
+        {
+            CheckDrawings(checks, read, drawingChecksOff, log);
+            MatchDrawings(checks, read, text => progress(order.Count, order.Count, "Drawings", text), log);
+        }
         // A drawing that could not be opened shows in red with the reason and what to do, and counts as not checked.
         if (!Stopped)
             foreach (var kv in unopened.Where(kv => kv.Key.State == ReviewFile.Done)) { kv.Key.State = ReviewFile.Failed; kv.Key.Error = kv.Value; }
@@ -485,7 +492,7 @@ public sealed class FolderReview
         Entries.RemoveAll(e => e.Drawing);
         DrawingsChecked = true;
         Skipped = report.Skipped;
-        const string excel = "Drawings - findings.xlsx";
+        const string excel = DrawingsExcel;
         foreach (var d in report.Drawings)
         {
             var e = new ReviewEntry { Name = d.Number, Drawing = true, Notes = [.. d.Notes], Excel = excel };
@@ -495,7 +502,93 @@ public sealed class FolderReview
             if (e.Lines.Count == 0) e.Lines.Add(new ReviewLine { Part = "Drawing", Finding = false, Text = d.Notes.Count > 0 ? "Not everything could be checked." : "Title block and layers checked, no comments." });
             Entries.Add(e);
         }
-        if (report.Drawings.Count > 0) XlsxWriter.Write(Path.Combine(Folder, excel), [DrawingSheet(report)]);
+        _drawingSheet = report.Drawings.Count > 0 ? DrawingSheet(report) : null;
+        if (_drawingSheet is not null) XlsxWriter.Write(Path.Combine(Folder, DrawingsExcel), [_drawingSheet]);
+    }
+
+    // ---------------- drawings against their models ----------------
+
+    private const string DrawingsExcel = "Drawings - findings.xlsx", ModelDataEnd = " - model data.json";
+    private XlsxSheet? _drawingSheet;
+
+    /// <summary>Keeps the geometry of a checked model in the run folder, so its drawings can be compared with it (also in a later run).</summary>
+    private void KeepModelData(string name, ModelSnapshot model, ProjectProfile profile, Action<string>? log)
+    {
+        try
+        {
+            if (model.Reference is not { } data || DrawingMatch.DrawingMatchSettings.From(profile) is null) return;
+            data.FileName = name;
+            data.SavedAt = model.SavedAt;
+            File.WriteAllText(Path.Combine(Folder, ReferencePackage.SafeFileName(name) + ModelDataEnd), data.ToJson(), new UTF8Encoding(false));
+        }
+        catch (Exception ex) { log?.Invoke($"Folder check, model data of {name}: {ex.Message}"); }
+    }
+
+    /// <summary>
+    /// Compares each drawing PDF with the 3D model it is drawn from (layout plans): a marked copy of the PDF, rows in
+    /// the Excel and lines for ACC. A sheet is paired with a model by the attached file named in the PDF's layers.
+    /// </summary>
+    private void MatchDrawings(ModelCheckSet checks, List<DrawingFile> read, Action<string> tell, Action<string>? log)
+    {
+        var settings = DrawingMatch.DrawingMatchSettings.From(checks.Profile);
+        if (settings is null || !settings.Usable) return;
+        const string part = DrawingMatch.DrawingMatchOutput.Part;
+        var models = Directory.GetFiles(Folder, "*" + ModelDataEnd).ToDictionary(f => Path.GetFileName(f).Substring(0, Path.GetFileName(f).Length - ModelDataEnd.Length), f => f, StringComparer.OrdinalIgnoreCase);
+        var loaded = new Dictionary<string, ReferenceModel>(StringComparer.OrdinalIgnoreCase);
+        var all = new List<DrawingMatch.DrawingMatchReport>();
+        foreach (var d in read)
+        {
+            if (!d.IsPdf || d.Error is not null || d.ReadGeometry is null) continue;
+            var entry = Entries.FirstOrDefault(e => e.Drawing && e.Paths.Any(p => Same(p, d.Path)));
+            if (entry is null) continue;
+            if (models.Count == 0) { entry.Notes.Add($"{part}: not compared, because no 3D model was checked in this run. Tick the model together with its drawings."); continue; }
+            try
+            {
+                tell($"Comparing {d.Name} with its model...");
+                var sheet = d.ReadGeometry();
+                if (sheet.Error is not null) { entry.Notes.Add($"{part}: could not compare. {sheet.Error}"); continue; }
+                if (!sheet.HasLayers) { entry.Notes.Add($"{part}: could not compare. The PDF was plotted without layer information, so the model's linework cannot be told from the background. Plot it with \"Include layer information\" switched on."); continue; }
+                var mine = models.Keys.Where(m => DrawingMatch.DrawingModelMatch.SourceFile(sheet, m, settings) is not null).OrderBy(m => m).ToList();
+                if (mine.Count == 0) { entry.Notes.Add($"{part}: not compared. None of the models checked in this run is drawn on this sheet."); continue; }
+                var reports = new List<DrawingMatch.DrawingMatchReport>();
+                var marks = new List<DrawingMatch.SheetMark>();
+                (double X, double Y, double Width, List<string> Lines)? legend = null;
+                foreach (var m in mine)
+                {
+                    if (!loaded.TryGetValue(m, out var data)) loaded[m] = data = ReferenceModel.FromJson(File.ReadAllText(models[m]));
+                    var r = DrawingMatch.DrawingModelMatch.Compare(sheet, data, settings, new DrawingMatch.DrawingMatchOptions { Sheet = entry.Name, Model = m, ModelDate = data.SavedAt ?? data.ReadAt, ModelDateWord = data.SavedAt is null ? "read" : "saved" });
+                    // One sheet drawn from two models: the numbers run on, so each cloud has its own number.
+                    foreach (var x in r.Differences) x.Number += reports.Sum(o => o.Differences.Count);
+                    reports.Add(r);
+                    if (!r.WasCompared) { entry.Notes.Add($"{part}: {r.Status} (model {m}). {r.Reason}"); continue; }
+                    foreach (var (text, finding) in DrawingMatch.DrawingMatchOutput.Lines(r)) entry.Lines.Add(new ReviewLine { Part = part, Text = text, Finding = finding });
+                    foreach (var n in r.Left) entry.Notes.Add($"{part}: {n}");
+                    if (r.DateNote is not null) entry.Notes.Add($"{part}: {r.DateNote}");
+                    var own = DrawingMatch.DrawingMatchOutput.Marks(r, sheet, out var lg);
+                    marks.AddRange(own);
+                    legend ??= lg;
+                }
+                entry.Matches = reports;
+                all.AddRange(reports);
+                // The findings of the title block check that said "no comments" no longer stand alone.
+                if (entry.Lines.Any(l => l.Part == part && l.Finding)) entry.Lines.RemoveAll(l => l.Part == "Drawing" && !l.Finding && l.Text == "Title block and layers checked, no comments.");
+                if (marks.Count > 0)
+                {
+                    var name = ReferencePackage.SafeFileName(entry.Name) + " - marked.pdf";
+                    var problem = DrawingMatch.MarkedPdf.Write(d.Path, Path.Combine(Folder, name), sheet.Page, marks, legend);
+                    if (problem is null) entry.Picture = name;
+                    else entry.Notes.Add($"{part}: {problem}");
+                }
+            }
+            catch (Exception ex)
+            {
+                log?.Invoke($"Folder check, drawing against model, {d.Name}: {ex}");
+                entry.Notes.Add($"{part}: could not compare. {ex.Message}");
+            }
+        }
+        if (all.Count == 0) return;
+        try { XlsxWriter.Write(Path.Combine(Folder, DrawingsExcel), _drawingSheet is null ? [DrawingMatch.DrawingMatchOutput.Sheet(all)] : [_drawingSheet, DrawingMatch.DrawingMatchOutput.Sheet(all)]); }
+        catch (Exception ex) { log?.Invoke("Folder check, drawing against model, Excel: " + ex.Message); }
     }
 
     private static XlsxSheet DrawingSheet(DrawingCheckReport report)

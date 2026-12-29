@@ -98,6 +98,9 @@ namespace BimChecker.Civil3D
             var parts = Civil3DReference.CollectParts(Db, ctx.Tr, ctx.Model);
             foreach (var note in parts.Notes) ctx.Model.ReadNotes.Add(note);
             BimChecker.Core.Reference.FalseGeometry.Run(parts, ctx.Model, ctx.Tolerances, ctx.UnitsPerMm);
+            // The drawing against model check of the folder window needs the parts and the channel alignments with their profiles.
+            Civil3DReference.AddAlignments(parts, Db, ctx.Tr);
+            ctx.Model.Reference = parts;
         }
 
         public ModelSnapshot ReadModel(ICollection<string> parameterNames, IDictionary<string, double> tolerances, Action<string> progress)

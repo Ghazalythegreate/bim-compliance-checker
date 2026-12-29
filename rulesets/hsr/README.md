@@ -151,3 +151,20 @@ No Uniclass and no 3D checks. Agreed with Ghazaly 2026-12-22:
 - Design stage: splash screen against MIDP; when they differ a warning comes first and the higher stage is checked. Several
   MIDP rows for one number: the highest stage is used and said.
 - NWC / IFC: values per pipe and structure against the model, the rest "there, but not checked".
+
+## Test version 10.6 (go from Ghazaly 2026-12-29)
+
+- **Drawing against model, layout plans** (`drawingMatch` in `hsr.project-profile.json`; code in `src/BimChecker.Core/DrawingMatch`,
+  PDF reading in `src/BimChecker.Pdf/PdfSheetReader.cs`). Inputs: the drawing PDF plotted with layer information, and the model.
+  The sheet is paired with the model by the attached file in the PDF's layer names (DD in the model name = DM on the sheet),
+  placed from the printed grid crosses (at least 3, misfit at most 0.10 m, scale as printed, else "could not place"), and compared
+  both ways (position 0.5 m; a model pipe counts as drawn within 1.6 m of a pipe line, a channel within 1.0 m; levels 0.005 m;
+  printed pipe length against the length in plan). Text is compared only when printed, following the leader from the label.
+  Output: a marked copy of the PDF (numbered clouds as PDF comments, solid = sure, dashed = team to confirm), the Excel sheet
+  "Drawing against model" with the same numbers, and lines to tick for ACC. Each difference keeps its page and point in
+  `review.json` (`matches`), for sending marks to ACC later.
+- Layer names and legend colours are from sheets P2426-1A1-EBH-DG-55119 and 55120 (storm water). Other disciplines need their
+  own entries before their sheets can be compared.
+- NWC / IFC: plain sentences with related findings joined; property set fields compared; rectangular pipes by width and height.
+- HV and 132 kV = EL-TRAN, MV = EL-DIST, no clue = EL. Splash values exactly as the MIDP ("&" against "and" is a finding).
+- Coordinate system "." or empty = finding "No coordinate system is set in this model".

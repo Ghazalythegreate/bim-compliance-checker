@@ -52,6 +52,8 @@ public sealed class ModelSnapshot
 
     /// <summary>Things the add-in could not read, with the reason (shown in the report).</summary>
     public List<string> ReadNotes { get; set; } = [];
+    /// <summary>The geometry of the model's parts and alignments, when the reader collected it (for the drawing against model check). Not saved with the snapshot.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public Reference.ReferenceModel? Reference { get; set; }
 
     public static readonly JsonSerializerOptions JsonOptions = new()
     {

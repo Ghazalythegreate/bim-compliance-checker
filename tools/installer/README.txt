@@ -133,6 +133,83 @@ Check exports: the NWC and IFC against the model (from test version 10.1)
     - A model with no NWC and no IFC in the folder gets no "Exports" lines.
     - Revit models are not compared yet.
 
+What changed in test version 10.6
+  1. NEW: drawing against model, for layout plans.
+     In "Check a folder", tick the 3D model together with the PDFs of its
+     layout plans. For each PDF the tool:
+       - reads the layer names inside the PDF and finds the model the sheet
+         is drawn from (model DD-55001 is drawn through sheet model DM-55001);
+       - places the sheet on the model from the coordinate grid printed on
+         it (each grid cross with its E and N values);
+       - compares both ways: every manhole, outfall, pipe and channel drawn
+         must be in the model at the same place (0.5 m), and everything the
+         model has inside the sheet's view must be drawn;
+       - compares printed text only when the sheet prints it: structure
+         names, cover and invert levels, pipe diameter and length (length
+         in plan), tank size, channel invert levels (5 mm).
+     Only the PDF and the model are used. No DWG is needed.
+     How the differences are shared:
+       - "<drawing> - marked.pdf" in the run folder (button "Open marked
+         PDF"): a copy of the sheet with a numbered cloud at each
+         difference and a note with the drawing value and the model value.
+         Solid pink = the drawing and the model differ. Dashed orange = a
+         point for the team to confirm. The sheet itself is not redrawn:
+         the clouds are PDF comments, so they can be moved or deleted.
+       - "Drawings - findings.xlsx", sheet "Drawing against model": the
+         same numbers, what to do, what was the same, what was not compared,
+         and where each difference is on the page and on the ground.
+       - the lines in the list, part "Drawing against model": tick them and
+         copy the comment for ACC as for every other check.
+     What it needs, and what it says when it cannot compare:
+       - The PDF must be plotted with "Include layer information". Without
+         it: "could not compare".
+       - Fewer than 3 grid crosses, a grid that does not fit its printed
+         values within 0.10 m, or a scale that is not the printed one:
+         "could not place". The place is never guessed. Sections and
+         profiles sheets have no grid and are not compared.
+       - The model must be checked in the same run (or an earlier run in
+         the same run folder): "no 3D model was checked in this run".
+     Not compared, and said under the list: channel cover levels, STOP IL
+     values, roads and background, anything drawn from another file.
+     The layers and legend colours are in the project profile
+     (hsr.project-profile.json, "drawingMatch"), taken from the storm
+     water sheets 55119 and 55120. Other disciplines need their own lines
+     there before their sheets can be compared.
+  2. NWC and IFC against the model:
+     - Findings are written as plain sentences (what, why, what to do), and
+       findings that belong together are one row: a pipe that is longer in
+       the model is one row with the deleted pipe and manhole at its end.
+       A value that is the same in the NWC and the IFC is said once.
+     - NEW: the data fields of the property sets (Uniclass, IFC entity,
+       clash test code, COBie) that are filled in the model are compared
+       with the NWC and the IFC. A field that is missing or different is a
+       finding; a field missing on every object is one finding.
+     - Box culverts and other rectangular pipes are compared by width and
+       height (10.5 compared the diagonal and gave a false finding).
+     - The Summary sheet of the Excel has a line for the exports.
+  3. False results from the first 10.5 run, corrected:
+     - A profile taken from a surface gets the name of its alignment with
+       EGL, as an existing ground line.
+     - Uniclass is not asked on a surface that the same report says to
+       remove before submission.
+     - Coordinate system: a model with no coordinate system (code "." or
+       empty) gets the finding "No coordinate system is set in this model"
+       with the zone to set. "Could not be read" is used only when a code
+       is there and cannot be read, and then it is "not checked".
+     - Splash screen: when the stage differs from the MIDP, the rows say
+       that either one may be wrong, and what to change in each case.
+     - Graphical: an open pipe end at a structure is said once.
+  4. Names: HV and 132 kV are EL-TRAN, MV is EL-DIST, plain "electrical"
+     with no clue is EL. The Why cell has one line per wrong part. The
+     question "proposed or existing?" is asked once per model. A surface in
+     a network model reads "Remove before submission (no new name)".
+  5. Splash screen values must be exactly as in the MIDP: "&" against
+     "and" is a finding. Only capitals and extra spaces are ignored.
+  6. First screen of "Check a folder": buttons "Tick all", "Untick all",
+     "Models only" and "Drawings only". Several rows can be selected and
+     ticked or unticked with the space bar.
+  Not run in real Civil 3D or Revit by us: see the message this came with.
+
 What changed in test version 10.5
   1. NWC and IFC against the model: real values, not boxes.
      For every pipe and structure the tool now compares the values of the

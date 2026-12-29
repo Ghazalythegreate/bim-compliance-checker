@@ -481,6 +481,7 @@ namespace BimChecker.AddinUi
                 _all.Enabled = _none.Enabled = e is not null;
                 _excel.Enabled = e?.Excel is not null;
                 _picture.Enabled = e?.Picture is not null;
+                _picture.Text = e?.Drawing == true ? "Open marked PDF" : "Open exports plan";
             }
             finally { _filling = false; }
             ShowComment();

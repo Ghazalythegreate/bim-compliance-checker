@@ -79,6 +79,10 @@ namespace BimChecker.Civil3D
             return m;
         }
 
+        /// <summary>Adds the alignments with their profiles to parts that were collected by <see cref="CollectParts"/>.</summary>
+        public static void AddAlignments(ReferenceModel m, Database db, Transaction tr) =>
+            Step(m, "alignments and profiles", () => ReadAlignments(m, CivilDocument.GetCivilDocument(db), tr), _ => { });
+
         private static void Step(ReferenceModel m, string what, Action read, Action<string> progress)
         {
             progress("Collecting " + what + "...");
