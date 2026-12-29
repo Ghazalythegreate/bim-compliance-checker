@@ -825,6 +825,8 @@ namespace BimChecker.Civil3D
                             var value = ps.GetAt(data.Id)?.ToString() ?? "";
                             if (!e.Props.ContainsKey(name)) e.Props[name] = value;
                             e.Props[setName + "." + name] = value;
+                            // Marked as a property set field, for comparing the exports with the model.
+                            e.Props[Core.Exports.ExportData.Mark + setName + "|" + name] = value;
                             read++;
                         }
                         catch (System.Exception) { }

@@ -45,6 +45,11 @@ public sealed class ExportObject
     public bool SurfaceOnly { get; set; }
     /// <summary>Where it is and how big, when the export says so (NWC) or it could be measured (IFC pipe).</summary>
     public PartValues? Values { get; set; }
+    /// <summary>
+    /// The data fields the export carries for this object, by "property set:field" as the export names them
+    /// ("Uniclass:Pr_Code" -> "Pr_65_52_63"). Null when the reader does not read them.
+    /// </summary>
+    public Dictionary<string, string>? Data { get; set; }
     /// <summary>Id in the export file itself (IFC GlobalId), for the Excel.</summary>
     public string? FileId { get; set; }
 }

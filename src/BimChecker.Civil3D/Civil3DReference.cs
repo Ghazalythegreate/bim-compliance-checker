@@ -483,7 +483,7 @@ namespace BimChecker.Civil3D
             foreach (var p in m.Parts)
             {
                 if (!byId.TryGetValue(p.Id, out var e)) continue;
-                var props = e.Props.Where(kv => kv.Key.IndexOf('.') > 0 && !string.IsNullOrEmpty(kv.Value))
+                var props = e.Props.Where(kv => kv.Key.IndexOf('.') > 0 && kv.Key[0] != '_' && !string.IsNullOrEmpty(kv.Value))
                     .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase);
                 if (props.Count > 0) p.Props = props;
             }

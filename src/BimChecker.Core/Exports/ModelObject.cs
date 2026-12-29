@@ -23,6 +23,11 @@ public sealed class ModelObject
     public double Slack { get; set; }
     /// <summary>The part's own values in Civil 3D: a pipe's ends, levels and sizes, a structure's position, rim and sump.</summary>
     public PartValues? Values { get; set; }
+    /// <summary>
+    /// The fields of the object's property sets as the model has them, "set|field" -> value
+    /// ("Classification Parameters|Uniclass_2015_Pr_Code" -> "Pr_65_52"). Null when they were not read.
+    /// </summary>
+    public Dictionary<string, string>? Data { get; set; }
     /// <summary>For a pipe: its centre line in plan, [x1, y1, x2, y2], for the picture.</summary>
     public double[]? Line { get; set; }
 }

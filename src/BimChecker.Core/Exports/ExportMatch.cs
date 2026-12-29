@@ -16,7 +16,7 @@ public sealed class ExportOptions
 public sealed class ExportFinding
 {
     public const string Missing = "missing", Extra = "extra", Surface = "surface", Moved = "moved",
-        Shifted = "shifted", Older = "older", Version = "version", NoFile = "no-file", Unread = "unread";
+        Shifted = "shifted", Older = "older", Version = "version", NoFile = "no-file", Unread = "unread", Data = "data";
 
     /// <summary>"IFC" or "NWC".</summary>
     public string Export { get; set; } = "";
@@ -211,6 +211,8 @@ public static class ExportMatch
         var not = new Dictionary<string, int>(StringComparer.Ordinal);
         var different = new List<(ModelObject M, ExportObject E, List<ExportDiff> Texts, double[]? Shift, double[]? At, List<double[]> Points)>();
         var on = report.ComparedOn[kind] = new Dictionary<string, SortedSet<string>>(StringComparer.OrdinalIgnoreCase);
+        var dataDiffs = new List<(ModelObject M, List<ExportDiff> Diffs)>();
+        int dataCompared = 0;
         foreach (var m in expected)
         {
             if (!inExport.TryGetValue(m.Handle, out var e))
@@ -225,6 +227,10 @@ public static class ExportMatch
             var points = new List<double[]>();
             double[]? shift = null, at = null;
             Values(m, e, kind, options.ToleranceM, texts, what, ref shift, ref at, points);
+            // The data fields (property sets): filled in the model, so they must be in the export with the same value.
+            var data = new List<ExportDiff>();
+            if (ExportData.Compare(m, e, kind, data) > 0) { what.Add("data fields"); dataCompared++; }
+            if (data.Count > 0) dataDiffs.Add((m, data));
             on[m.Handle] = what;
             if (what.Count == 0) { not[word] = not.TryGetValue(word, out int c) ? c + 1 : 1; continue; }
             placed++;
@@ -260,6 +266,8 @@ public static class ExportMatch
                 });
             }
 
+        DataFindings(report, kind, dataDiffs, dataCompared, expected, file);
+
         foreach (var e in file.Objects)
         {
             if (e.Handle is null) continue;
@@ -273,9 +281,45 @@ public static class ExportMatch
         }
     }
 
+    /// <summary>
+    /// Data fields that differ. A field that every object misses in the export is one finding for the file (the property
+    /// set was not exported); the rest is one finding per object.
+    /// </summary>
+    private static void DataFindings(ExportReport report, string kind, List<(ModelObject M, List<ExportDiff> Diffs)> diffs, int compared, List<ModelObject> expected, ExportFile file)
+    {
+        if (expected.Any(m => m.Data is { Count: > 0 }) && file.Objects.All(o => o.Data is null))
+            report.Notes.Add($"{kind}: the data fields (property sets) were not compared, because they could not be read from this {kind}.");
+        if (compared == 0) return;
+        const string missing = " in the model and missing in the ";
+        // Field -> on how many objects it is missing from the export.
+        var gone = diffs.SelectMany(d => d.Diffs.Where(x => x.Text.Contains(missing)).Select(x => x.Text.Substring("its field ".Length).Split([" is \""], 2, StringSplitOptions.None)[0]))
+            .GroupBy(f => f, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() == compared && compared > 1).Select(g => g.Key).ToList();
+        if (gone.Count > 0)
+        {
+            string list = gone.Count <= 8 ? string.Join(", ", gone) : string.Join(", ", gone.Take(8)) + $" and {gone.Count - 8} more";
+            report.Findings.Add(new ExportFinding
+            {
+                Export = kind, Kind = ExportFinding.Data, What = $"{gone.Count} data {(gone.Count == 1 ? "field" : "fields")} not exported",
+                Text = $"The {kind} does not carry {(gone.Count == 1 ? "a data field" : gone.Count + " data fields")} that the model fills in on all {compared} objects: {list}. " +
+                       $"The property sets were not included when the {kind} was made. Others search and classify the objects by these fields, so include the property sets and export the {kind} again.",
+            });
+        }
+        foreach (var (m, all) in diffs)
+        {
+            var own = all.Where(x => !gone.Any(g => x.Text.StartsWith("its field " + g + " is \"", StringComparison.OrdinalIgnoreCase) && x.Text.Contains(missing))).ToList();
+            if (own.Count == 0) continue;
+            report.Findings.Add(new ExportFinding
+            {
+                Export = kind, Kind = ExportFinding.Data, Handle = m.Handle, Layer = m.Layer, At = PlaceOf(m.Values) ?? (m.Min is not null && m.Max is not null ? Centre(m.Min, m.Max) : null),
+                What = ModelObjects.Describe(m), Short = ModelObjects.Short(m), Diffs = own,
+                Text = $"{Cap(ModelObjects.Describe(m))} does not carry the same data in the {kind} as in the model: {string.Join("; ", own.Select(x => x.Text))}.",
+            });
+        }
+    }
+
     private static readonly IComparer<string> Order = Comparer<string>.Create((a, b) =>
     {
-        string[] order = ["both ends", "position", "levels", "rim level", "sump level", "outer size", "inner size", "part size", "name", "layer"];
+        string[] order = ["both ends", "position", "levels", "rim level", "sump level", "outer size", "inner size", "part size", "name", "layer", "data fields"];
         int ia = Array.IndexOf(order, a), ib = Array.IndexOf(order, b);
         return ia != ib ? ia.CompareTo(ib) : string.CompareOrdinal(a, b);
     });

@@ -281,6 +281,7 @@ public sealed class FolderReview
                 var summary = checks.Run(model, name, justificationsFolder, log, tell);
                 Entries.RemoveAll(e => !e.Drawing && Same(e.Paths[0], file.Path));
                 var exports = CompareExports ? Exports(model, file.Path, checks.Profile, tell, log) : null;
+                if (exports is { } ex) ExportSummary(summary, ex.Report);
                 var entry = Of(summary, file.Path, exports is null ? null : ExportSheet(summary.Model, exports.Value.Report));
                 entry.Notes.AddRange(model.ReadNotes);
                 if (exports is { } x) AddExports(entry, model, x.Report, x.Ifc);
@@ -375,6 +376,7 @@ public sealed class FolderReview
             if (profile.Get("$profile.exports.toleranceM") is System.Text.Json.Nodes.JsonValue v && v.TryGetValue<double>(out var tol) && tol > 0) options.ToleranceM = tol;
             if (profile.Sources["exports.ifcVersion"] is System.Text.Json.Nodes.JsonObject src && src["document"]?.ToString() is { Length: > 0 } doc)
                 options.IfcSchemaSource = doc + (src["revision"]?.ToString() is { Length: > 0 } rev ? ", revision " + rev : "") + (src["location"]?.ToString() is { Length: > 0 } at ? ", " + at : "");
+            ExportData.Fill(model);
             var report = ExportMatch.Compare(model.Objects, model.SavedAt, ifc, nwc, options);
             report.Notes.InsertRange(0, notes);
             return (report, ifc);
@@ -410,6 +412,22 @@ public sealed class FolderReview
             if (entry.Picture is not null) File.WriteAllText(Path.Combine(Folder, entry.Picture), ExportPicture.Html(entry.Name, model.Objects ?? [], report, ifc), new UTF8Encoding(false));
         }
         catch (Exception) { entry.Picture = null; }
+    }
+
+    /// <summary>The line of the exports check on the Summary sheet: how many objects, how many rows of findings, the first one.</summary>
+    private static void ExportSummary(AccSummary summary, ExportReport report)
+    {
+        const string check = "Exports: NWC and IFC against the model";
+        if (report.Compared.Count == 0)
+        {
+            // No export in the folder at all: nothing to say on the summary either.
+            if (report.Notes.Count > 0) summary.MoreSummary.Add((check, "", "Not checked", report.Notes[0], ""));
+            return;
+        }
+        var rows = report.Rows().Where(r => r.Kind != ExportFinding.Older).ToList();
+        string files = "the " + string.Join(" and the ", report.Compared);
+        summary.MoreSummary.Add((check, report.ModelObjects.ToString(System.Globalization.CultureInfo.InvariantCulture), rows.Count.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            rows.Count == 0 ? $"{char.ToUpperInvariant(files[0]) + files.Substring(1)} {(report.Compared.Count == 1 ? "holds" : "hold")} the same objects as the model, nothing extra and nothing missing." : rows[0].Text, "Exports"));
     }
 
     private static XlsxSheet ExportSheet(string model, ExportReport report)

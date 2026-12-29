@@ -15,6 +15,8 @@ public static class NwcExportReader
     /// <summary>Larger files are not read: reading holds the whole file in memory inside Civil 3D.</summary>
     public const long MaxBytes = 400L * 1024 * 1024;
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+    /// <summary>Marks a property that belongs to a property set, in the reader's own list.</summary>
+    private const char SetMark = '\u0001';
 
     // "Entity handle" property: no name (-1), one value, type 0x73, flag, then the handle as 8 bytes (4 zero bytes before it when aligned).
     private static readonly byte[] Mark = { 0xff, 0xff, 0xff, 0xff, 0x01, 0x00, 0x00, 0x00, 0x73, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01 };
@@ -38,6 +40,7 @@ public static class NwcExportReader
     {
         var file = new ExportFile { Kind = ExportFile.Nwc };
         var names = new Dictionary<uint, string>();
+        var sets = new HashSet<string>(StringComparer.Ordinal);
         var seen = new HashSet<string>();
         var raw = new List<(string Handle, Dictionary<string, object> Props)>();
         int blocks = 0;
@@ -47,7 +50,7 @@ public static class NwcExportReader
             if (data[i] == 0x78 && Inflate.Zlib(data, i, out int end) is { } block)
             {
                 blocks++;
-                Block(block, names, raw);
+                Block(block, names, raw, sets);
                 i = end;
             }
             else i++;
@@ -68,6 +71,10 @@ public static class NwcExportReader
             if (!seen.Add(handle)) continue;
             var o = new ExportObject { Handle = handle, Type = type, Name = Text(p, "Information:Name"), Layer = Text(p, "General:Layer name") ?? Text(p, "Layer") };
             o.Values = Values(p, unit);
+            // The fields of the property sets ("Classification Parameters|Uniclass_2015_Pr_Code").
+            o.Data = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var kv in p)
+                if (kv.Key.Length > 1 && kv.Key[0] == SetMark) o.Data[kv.Key.Substring(1)] = kv.Value is double d ? d.ToString("0.######", Inv) : (kv.Value as string ?? "").Trim();
             file.Objects.Add(o);
         }
         if (file.Objects.Count == 0)
@@ -165,10 +172,13 @@ public static class NwcExportReader
     /// The properties of one block. A property is written as [number][0x34][name][inner name][type][value] the first
     /// time and as [1][number][type][value] after that; type 4 is text, type 1 a number (on an 8 byte boundary).
     /// </summary>
-    private static void Block(byte[] d, Dictionary<uint, string> names, List<(string, Dictionary<string, object>)> objects)
+    private static void Block(byte[] d, Dictionary<uint, string> names, List<(string, Dictionary<string, object>)> objects, HashSet<string> sets)
     {
         var current = new Dictionary<string, object>(StringComparer.Ordinal);
         int n = d.Length, i = 0;
+        // The group the next properties belong to ("Classification Parameters"), and whether a group's header comes next.
+        string? category = null;
+        bool header = false;
         while (i + 12 <= n)
         {
             if (d[i] == 0xff && Starts(d, i, Mark))
@@ -181,11 +191,36 @@ public static class NwcExportReader
                 {
                     objects.Add((handle.ToString("X"), current));
                     current = new Dictionary<string, object>(StringComparer.Ordinal);
+                    category = null;
                 }
                 i = at + 8;
                 continue;
             }
             uint a = BitConverter.ToUInt32(d, i), b = BitConverter.ToUInt32(d, i + 4), c = BitConverter.ToUInt32(d, i + 8);
+            // A group of properties starts with [number]['V'][-1], then its name and class the first time
+            // ([number][0x34][name][class][count]) or [1][number][0][count] after that. A property set's class is AecDbPropertySet.
+            if (b == 0x56 && c == 0xffffffff) { header = true; category = null; i += 12; continue; }
+            if (header)
+            {
+                header = false;
+                if (b == 0x34 && c > 0 && c <= 120 && i + 12 + c <= n && Printable(d, i + 12, (int)c, false))
+                {
+                    int k = i + 12 + (((int)c + 3) & ~3);
+                    if (k + 4 <= n)
+                    {
+                        uint c2 = BitConverter.ToUInt32(d, k);
+                        if (c2 > 0 && c2 <= 120 && k + 4 + c2 <= n && Printable(d, k + 4, (int)c2, true))
+                        {
+                            category = Encoding.ASCII.GetString(d, i + 12, (int)c);
+                            names[a] = category;
+                            if (Encoding.ASCII.GetString(d, k + 4, (int)c2).TrimEnd('\0') == "AecDbPropertySet") sets.Add(category);
+                            i = k + 4 + (((int)c2 + 3) & ~3) + 4;
+                            continue;
+                        }
+                    }
+                }
+                else if (a == 1 && c == 0 && names.TryGetValue(b, out var again)) { category = again; i += 16; continue; }
+            }
             string? name = null;
             int j = -1;
             if (b == 0x34 && c > 0 && c <= 120 && i + 12 + c <= n && Printable(d, i + 12, (int)c, false))
@@ -224,6 +259,7 @@ public static class NwcExportReader
             }
             if (value is null) { i++; continue; }
             if (!current.ContainsKey(name)) current[name] = value;
+            if (category is not null && sets.Contains(category)) current[SetMark + category + "|" + name] = value;
             i = j;
         }
     }

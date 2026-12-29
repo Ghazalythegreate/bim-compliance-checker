@@ -90,6 +90,22 @@ public static class IfcExportReader
                 foreach (var r in Refs(a[2])) layerOf[r] = name;
             }
 
+        // Property sets: which sets belong to which object.
+        var setsOf = new Dictionary<int, List<int>>();
+        foreach (var e in all.Values)
+            if (e.Type == "IFCRELDEFINESBYPROPERTIES")
+            {
+                var a = Split(e.Args);
+                if (a.Count < 6) continue;
+                int set = Ref(a[5]);
+                if (set < 0) continue;
+                foreach (var r in Refs(a[4]))
+                {
+                    if (!setsOf.TryGetValue(r, out var list)) setsOf[r] = list = [];
+                    list.Add(set);
+                }
+            }
+
         var placements = new Dictionary<int, double[]>();
         foreach (var kv in all)
         {
@@ -101,6 +117,7 @@ public static class IfcExportReader
             if (shape < 0 || !all.TryGetValue(shape, out var ps) || ps.Type != "IFCPRODUCTDEFINITIONSHAPE") continue;
 
             var o = new ExportObject { FileId = Unquote(a[0]), Type = e.Type, Name = Named(Unquote(a[2]), e.Type) };
+            o.Data = Data(all, setsOf.TryGetValue(kv.Key, out var own) ? own : null);
             var m = Placement(all, Ref(a[5]), placements, 0);
             var kinds = new HashSet<string>(StringComparer.Ordinal);
             var items = new List<int>();
@@ -157,6 +174,62 @@ public static class IfcExportReader
         }
         file.HasBoxes = file.Objects.Any(o => o.ExactBox);
         return file;
+    }
+
+    /// <summary>The fields of an object's property sets, "set|field" -> value as text. Sets Civil 3D adds for display are left out.</summary>
+    private static Dictionary<string, string> Data(Dictionary<int, Entity> all, List<int>? sets)
+    {
+        var data = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var id in sets ?? [])
+        {
+            if (!all.TryGetValue(id, out var set) || set.Type != "IFCPROPERTYSET") continue;
+            var a = Split(set.Args);
+            if (a.Count < 5) continue;
+            var name = Text(Unquote(a[2]) ?? "");
+            if (name.StartsWith("ADT_Pset", StringComparison.OrdinalIgnoreCase)) continue;
+            foreach (var pid in Refs(a[4]))
+            {
+                if (!all.TryGetValue(pid, out var p) || p.Type != "IFCPROPERTYSINGLEVALUE") continue;
+                var pa = Split(p.Args);
+                if (pa.Count < 3 || Unquote(pa[0]) is not { } field) continue;
+                data[name + "|" + Text(field)] = Value(pa[2]);
+            }
+        }
+        return data;
+    }
+
+    /// <summary>"IFCLABEL('Pr_65_52')" -> "Pr_65_52"; "IFCREAL(1.5)" -> "1.5"; "IFCBOOLEAN(.T.)" -> "True"; "$" -> "".</summary>
+    private static string Value(string s)
+    {
+        s = s.Trim();
+        if (s == "$" || s.Length == 0) return "";
+        int open = s.IndexOf('(');
+        if (open > 0 && s.EndsWith(")", StringComparison.Ordinal)) s = s.Substring(open + 1, s.Length - open - 2).Trim();
+        if (Unquote(s) is { } text) return Text(text).Trim();
+        return s switch { ".T." => "True", ".F." => "False", ".U." => "", _ => s };
+    }
+
+    /// <summary>The text of an IFC string: \X2\00E9\X0\ and \X\E9 are the letters they stand for.</summary>
+    private static string Text(string s)
+    {
+        if (s.IndexOf('\\') < 0) return s;
+        var sb = new StringBuilder();
+        for (int i = 0; i < s.Length; i++)
+        {
+            if (s[i] != '\\') { sb.Append(s[i]); continue; }
+            if (string.CompareOrdinal(s, i, "\\X2\\", 0, 4) == 0)
+            {
+                int end = s.IndexOf("\\X0\\", i + 4, StringComparison.Ordinal);
+                if (end < 0) { sb.Append(s[i]); continue; }
+                for (int k = i + 4; k + 4 <= end; k += 4)
+                    if (int.TryParse(s.Substring(k, 4), NumberStyles.HexNumber, Inv, out int code)) sb.Append((char)code);
+                i = end + 3;
+            }
+            else if (string.CompareOrdinal(s, i, "\\X\\", 0, 3) == 0 && i + 5 <= s.Length && int.TryParse(s.Substring(i + 3, 2), NumberStyles.HexNumber, Inv, out int one)) { sb.Append((char)one); i += 4; }
+            else if (i + 1 < s.Length && s[i + 1] == '\\') { sb.Append('\\'); i++; }
+            else sb.Append(s[i]);
+        }
+        return sb.ToString();
     }
 
     /// <summary>Civil 3D names objects "BUILDINGELEMENTPROXY(12)" when it has no name: that is not a name.</summary>

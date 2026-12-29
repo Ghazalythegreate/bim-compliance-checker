@@ -48,6 +48,8 @@ public sealed class AccSummary
     public string? StageNote { get; private set; }
     public DateTime CheckedAt { get; private set; }
     public List<Part> Parts { get; } = [];
+    /// <summary>Rows for the Summary sheet from a check that is not one of the four parts (the NWC and IFC exports).</summary>
+    public List<(string Check, string Checked, string Found, string Example, string Sheet)> MoreSummary { get; } = [];
     private readonly Dictionary<string, CheckReport> _reports = new(StringComparer.OrdinalIgnoreCase);
 
     /// <param name="reports">The last report of each check, by tool. A check that has not run is left out or null.</param>
@@ -338,6 +340,7 @@ public sealed class AccSummary
             foreach (var l in p.Lines) top.Add(l.Check, Number(l.Checked), Number(l.Found), l.Example, $"Sheet '{l.Sheet}'");
         }
         foreach (var p in Parts) foreach (var (check, why) in p.NotChecked) top.Add(p.Name + ": " + check, "", "Not checked", why, "");
+        foreach (var m in MoreSummary) top.Add(m.Check, Number(m.Checked), Number(m.Found), m.Example, m.Sheet.Length > 0 ? $"Sheet '{m.Sheet}'" : "");
         sheets.Add(top);
 
         var splash = Sheet("Splash screen", "", ("No", 6), ("Check", 34), ("Field", 28), ("Value now", 34), ("Should be", 40), ("What to do", 50), ("Team to confirm", 30), ("Team reply", 24));

@@ -229,6 +229,35 @@ public class ExportsRealTests(ITestOutputHelper output)
         Assert.Equal(ExportFinding.Shifted, f.Kind);
         Assert.Contains("500 km east", f.Text);
     }
+
+    [Fact]
+    public void Hsr_55001_data_fields_are_read_from_both_exports_and_are_the_same()
+    {
+        if (Folder("hsr55001") is not { } folder) return;
+        var ifc = IfcExportReader.Read(Directory.GetFiles(folder, "*.ifc")[0]).Objects.Where(o => o.Handle is not null).ToDictionary(o => o.Handle!);
+        var nwc = NwcExportReader.Read(Directory.GetFiles(folder, "*.nwc")[0]);
+        int objects = 0, fields = 0;
+        foreach (var n in nwc.Objects)
+        {
+            Assert.NotNull(n.Data);
+            // 9 classification fields and 31 COBie fields on every pipe and structure, as the team's property sets define them.
+            Assert.Equal(40, n.Data!.Count);
+            Assert.StartsWith("Pr_", n.Data["Classification Parameters|Uniclass_2015_Pr_Code"]);
+            Assert.StartsWith("Ss_", n.Data["Classification Parameters|Uniclass_2015_Ss_Code"]);
+            Assert.True(n.Data.ContainsKey("Classification Parameters|Clash_Test_Code"));
+            Assert.True(n.Data.ContainsKey("COBie Parameters|COBie.Type.Manufacturer"));
+            var i = ifc[n.Handle!];
+            // The NWC's values taken as the model's: the IFC of the same object must carry the same 40 fields.
+            var model = new ModelObject { Handle = n.Handle!, Class = n.Type!, Data = n.Data };
+            var diffs = new List<ExportDiff>();
+            fields += ExportData.Compare(model, i, "IFC", diffs);
+            Assert.Empty(diffs);
+            objects++;
+        }
+        output.WriteLine($"{objects} objects, {fields} fields compared between the NWC and the IFC");
+        Assert.Equal(48, objects);
+        Assert.Equal(48 * 40, fields);
+    }
 }
 
 /// <summary>Changes the points of one object in the text of an IFC file, to plant a mistake for a test.</summary>

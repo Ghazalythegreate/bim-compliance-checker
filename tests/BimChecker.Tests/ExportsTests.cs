@@ -703,4 +703,88 @@ public class ExportsTests
         var line = Assert.Single(r.Lines(), l => l.StartsWith("5 objects of the model are not in the IFC: pipe CO-2 (id A2); pipe CO-3 (id A3); pipe CO-4 (id A4); and 2 more."));
         Assert.EndsWith("The Excel sheet 'Exports' lists each one.", line);
     }
+
+    private static Dictionary<string, string> D(params string[] pairs)
+    {
+        var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i + 1 < pairs.Length; i += 2) d[pairs[i]] = pairs[i + 1];
+        return d;
+    }
+
+    [Fact]
+    public void A_data_field_filled_in_the_model_must_be_in_the_export_with_the_same_value()
+    {
+        var m = M("A1", "AECC_PIPE", name: "CO-1");
+        m.Data = D("Classification Parameters|Uniclass_2015_Pr_Code", "Pr_65_52", "Classification Parameters|Uniclass_2015_Ss_Code", "Ss_50_70_80", "Classification Parameters|Clash_Test_Code", "",
+            "COBie Parameters|COBie.Type.Name", "Pipe", "COBie Parameters|Length", "1.50", "COBie Parameters|Installed", "True");
+        var nwc = N("A1");
+        nwc.Data = D("Classification Parameters|Uniclass_2015_Pr_Code", "Pr_65_53", "Classification Parameters|Uniclass_2015_Ss_Code", "", "COBie Parameters|Length", "1.5", "COBie Parameters|Installed", "Yes");
+        var ifc = E("A1");
+        // The IFC names the set differently; the field is still found by its own name.
+        ifc.Data = D("Pset_Class|Uniclass_2015_Pr_Code", "Pr_65_52", "Pset_Class|Uniclass_2015_Ss_Code", "Ss_50_70_80", "X|COBie.Type.Name", "Pipe", "X|Length", "1.5", "X|Installed", "True");
+        var r = ExportMatch.Compare([m], null, File("IFC", ifc), File("NWC", nwc));
+        var f = Assert.Single(r.Findings);
+        Assert.Equal((ExportFinding.Data, "NWC"), (f.Kind, f.Export));
+        // An empty field in the model is not asked for; 1.50 and 1.5, True and Yes are the same.
+        Assert.Equal(["its field Uniclass_2015_Pr_Code is \"Pr_65_52\" in the model and \"Pr_65_53\" in the NWC",
+            "its field Uniclass_2015_Ss_Code is \"Ss_50_70_80\" in the model and empty in the NWC",
+            "its field COBie.Type.Name is \"Pipe\" in the model and missing in the NWC"], f.Diffs.Select(d => d.Text));
+        var row = Assert.Single(r.Rows());
+        Assert.Equal("Data not the same as the model", row.Result);
+        Assert.StartsWith("Pipe CO-1 (id A1) does not carry the same data in the NWC as in the model: its field Uniclass_2015_Pr_Code is \"Pr_65_52\" in the model and \"Pr_65_53\" in the NWC;", row.Text);
+        Assert.Contains("In the IFC the data fields are as in the model.", row.Text);
+        Assert.EndsWith("Others search and classify the object by these fields. If the model is right, export the NWC again from it.", row.Text);
+        Assert.Contains("data fields", string.Join(" ", r.Coverage()));
+    }
+
+    [Fact]
+    public void A_property_set_that_was_not_exported_is_one_finding_not_one_per_object()
+    {
+        var model = Enumerable.Range(1, 5).Select(i => M("A" + i, "AECC_PIPE", i * 50)).ToArray();
+        foreach (var m in model) m.Data = D("Classification Parameters|Uniclass_2015_Pr_Code", "Pr_65_52", "COBie Parameters|COBie.Type.Name", "Pipe");
+        var ifc = model.Select((m, i) => { var e = E(m.Handle, (i + 1) * 50); e.Data = D("COBie Parameters|COBie.Type.Name", i == 0 ? "Duct" : "Pipe"); return e; }).ToArray();
+        var r = ExportMatch.Compare(model, null, File("IFC", ifc), null);
+        var data = r.Findings.Where(f => f.Kind == ExportFinding.Data).ToList();
+        Assert.Equal(2, data.Count);
+        Assert.Equal("The IFC does not carry a data field that the model fills in on all 5 objects: Uniclass_2015_Pr_Code. The property sets were not included when the IFC was made. " +
+            "Others search and classify the objects by these fields, so include the property sets and export the IFC again.", data[0].Text);
+        Assert.Equal("A1", data[1].Handle);
+        Assert.Equal("its field COBie.Type.Name is \"Pipe\" in the model and \"Duct\" in the IFC", Assert.Single(data[1].Diffs).Text);
+    }
+
+    [Fact]
+    public void Data_fields_that_were_not_read_are_not_compared_and_nothing_is_concluded()
+    {
+        var m = M("A1", "AECC_PIPE");
+        var e = E("A1");
+        e.Data = D("S|F", "x");
+        // The model's fields were not read (null): nothing is compared.
+        Assert.Empty(ExportMatch.Compare([m], null, File("IFC", e), null).Findings.Where(f => f.Kind == ExportFinding.Data));
+        // The export's fields could not be read: a note, not a finding.
+        m.Data = D("S|F", "x");
+        e.Data = null;
+        var r = ExportMatch.Compare([m], null, File("IFC", e), null);
+        Assert.DoesNotContain(r.Findings, f => f.Kind == ExportFinding.Data);
+        Assert.Contains("IFC: the data fields (property sets) were not compared, because they could not be read from this IFC.", r.Notes);
+    }
+
+    [Fact]
+    public void The_model_objects_get_their_property_set_fields_from_what_the_add_in_read()
+    {
+        var snap = new BimChecker.Core.Engine.ModelSnapshot { Objects = [M("52FF698", "AECC_PIPE"), M("AB", "AECC_PIPE")] };
+        var el = new BimChecker.Core.Engine.SnapshotElement { Id = "52ff698" };
+        el.Props["Uniclass_2015_Pr_Code"] = "Pr_65_52";
+        el.Props["Classification Parameters.Uniclass_2015_Pr_Code"] = "Pr_65_52";
+        el.Props[ExportData.Mark + "Classification Parameters|Uniclass_2015_Pr_Code"] = "Pr_65_52";
+        el.Props[ExportData.Mark + "COBie Parameters|COBie.Type.Name"] = "";
+        snap.Elements.Add(el);
+        // Not read: nothing is filled.
+        ExportData.Fill(snap);
+        Assert.Null(snap.Objects[0].Data);
+        snap.Document["CustomPropertiesRead"] = "true";
+        ExportData.Fill(snap);
+        Assert.Equal(new Dictionary<string, string> { ["Classification Parameters|Uniclass_2015_Pr_Code"] = "Pr_65_52", ["COBie Parameters|COBie.Type.Name"] = "" }, snap.Objects[0].Data);
+        // An object the add-in read no element for keeps null: not compared.
+        Assert.Null(snap.Objects[1].Data);
+    }
 }

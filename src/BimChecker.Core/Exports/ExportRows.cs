@@ -38,7 +38,7 @@ public sealed partial class ExportReport
     {
         var rows = new List<ExportRow>();
         bool older = Findings.Any(f => f.Kind == ExportFinding.Older);
-        var objects = Findings.Where(f => f.Kind is ExportFinding.Moved or ExportFinding.Extra or ExportFinding.Missing or ExportFinding.Surface)
+        var objects = Findings.Where(f => f.Kind is ExportFinding.Moved or ExportFinding.Extra or ExportFinding.Missing or ExportFinding.Surface || (f.Kind == ExportFinding.Data && f.Handle is not null))
             .GroupBy(f => f.Kind + "|" + (f.Handle ?? f.What), StringComparer.OrdinalIgnoreCase)
             .Select(g =>
             {
@@ -110,6 +110,15 @@ public sealed partial class ExportReport
                 $"{(older ? "The model was saved after the export was made, so it was most likely deleted from the model after the export." : "It was most likely deleted from the model after the export was made.")} Export {files} again from the current model."));
         }
 
+        // 4b. Data fields that are not the same.
+        foreach (var o in objects.Where(o => !o.Used && o.Kind == ExportFinding.Data))
+        {
+            o.Used = true;
+            string files = The(o.Exports);
+            rows.Add(Row(o, "Data not the same as the model", $"{Cap(o.What)} does not carry the same data in {files} as in the model: {Diffs(o)}.{Elsewhere(o)} " +
+                $"Others search and classify the object by these fields. If the model is right, export {files} again from it."));
+        }
+
         // 5. A surface in the export of a network model.
         foreach (var o in objects.Where(o => !o.Used && o.Kind == ExportFinding.Surface))
         {
@@ -118,12 +127,12 @@ public sealed partial class ExportReport
         }
 
         // 6. What is about a whole file.
-        foreach (var kind in new[] { ExportFinding.Shifted, ExportFinding.NoFile, ExportFinding.Version, ExportFinding.Older, ExportFinding.Unread })
-            foreach (var f in Findings.Where(f => f.Kind == kind))
+        foreach (var kind in new[] { ExportFinding.Shifted, ExportFinding.Data, ExportFinding.NoFile, ExportFinding.Version, ExportFinding.Older, ExportFinding.Unread })
+            foreach (var f in Findings.Where(f => f.Kind == kind && (kind != ExportFinding.Data || f.Handle is null)))
                 rows.Add(new ExportRow
                 {
                     Kind = kind, SeenIn = f.Export, Text = f.Text, Short = f.What,
-                    Result = kind switch { ExportFinding.Shifted => "Not the same as the model", ExportFinding.Older => "Older than the model (a hint)", ExportFinding.Version => "IFC version", ExportFinding.NoFile => "No file", _ => kind },
+                    Result = kind switch { ExportFinding.Shifted => "Not the same as the model", ExportFinding.Older => "Older than the model (a hint)", ExportFinding.Version => "IFC version", ExportFinding.NoFile => "No file", ExportFinding.Data => "Data not exported", _ => kind },
                 });
         return rows;
     }
@@ -136,7 +145,7 @@ public sealed partial class ExportReport
     {
         var lines = new List<string>();
         var rows = Rows();
-        var many = rows.Where(r => !r.Joined && r.Kind is ExportFinding.Missing or ExportFinding.Extra or ExportFinding.Surface && r.Kind is not null && !r.Joined)
+        var many = rows.Where(r => !r.Joined && r.Handles.Count > 0 && r.Kind is ExportFinding.Missing or ExportFinding.Extra or ExportFinding.Surface or ExportFinding.Data)
             .GroupBy(r => r.Kind + "|" + r.SeenIn).Where(g => g.Count() > 3).ToDictionary(g => g.Key, g => g.ToList());
         var said = new HashSet<string>();
         foreach (var r in rows)
@@ -151,6 +160,7 @@ public sealed partial class ExportReport
             {
                 ExportFinding.Missing => $"{n} objects of the model are not in {files}: {examples}. Either they were added to the model after the export was made, or they were left out when exporting (a layer that is off or frozen is not exported). Export again and check that they are there. The Excel sheet 'Exports' lists each one.",
                 ExportFinding.Extra => $"{n} objects are in {files} but not in the model: {examples}. They were most likely deleted from the model after the export was made. Export {files} again from the current model. The Excel sheet 'Exports' lists each one.",
+                ExportFinding.Data => $"{n} objects do not carry the same data in {files} as in the model, e.g. {list[0].Text.Split(new[] { " Others search" }, 2, StringSplitOptions.None)[0]} The others: {string.Join("; ", list.Skip(1).Take(3).Select(x => x.Short))}{(n > 4 ? $"; and {n - 4} more" : "")}. If the model is right, export {files} again from it. The Excel sheet 'Exports' lists each one.",
                 _ => $"{n} surfaces are in {files}: {examples}. A network model is submitted without surfaces: remove them from the model and export again.",
             });
         }
