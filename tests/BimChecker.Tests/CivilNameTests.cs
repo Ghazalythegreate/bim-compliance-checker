@@ -99,11 +99,14 @@ public class CivilNameTests
             "- Use UTI for utilities, not ELE (from the file name, EUT is 'Utilities' in the MIDP).",
             "- Use M for an alignment, not ALMT.",
             "- Add the status: PR for proposed, EX for existing.",
-            "- Use EL-DIST for MV, the code agreed for electrical distribution.",
+            "- Use EL-DIST for MV, the code of the convention for electrical distribution (ADDC); it has no code for MV or for a voltage.",
             "- Put the location 1B1 just before the number.",
-            "Question: Is this alignment proposed or existing? The name above takes it as proposed (PR).",
+            "Question: Are the objects of this model proposed or existing? The new names take them as proposed (PR). This is asked once, for the 3 names of this model that do not say it.",
         ], f.Explanation);
-        Assert.Equal("Is this alignment proposed or existing? The name above takes it as proposed (PR).", f.Confirm);
+        Assert.Equal("Are the objects of this model proposed or existing? The new names take them as proposed (PR). This is asked once, for the 3 names of this model that do not say it.", f.Confirm);
+        // The same question is not repeated on the profile and the profile view (10.6).
+        Assert.All(r.Findings.Where(x => x != f), x => Assert.Null(x.Confirm));
+        Assert.All(r.Findings.Where(x => x != f), x => Assert.DoesNotContain(x.Explanation!, l => l.StartsWith("Question:")));
         // Its profile and profile view follow it.
         Assert.Equal("JCB_UTI_V_PR_EL-DIST_1B1_009", r.Findings.First(x => x.ElementName!.EndsWith("Profile")).Suggested);
         Assert.Equal("JCB_UTI_PV_PR_EL-DIST_1B1_009", r.Findings.First(x => x.ElementName!.EndsWith("PV")).Suggested);
@@ -112,13 +115,30 @@ public class CivilNameTests
             ("Profile", "JCB_UTI_V_PR_EL-DIST_1B1_009", "JCB_UTI_M_PR_EL-DIST_1B1_009"), ("ProfileView", "JCB_UTI_PV_PR_EL-DIST_1B1_009", "JCB_UTI_M_PR_EL-DIST_1B1_009"))).Status);
     }
 
+    /// <summary>
+    /// Agreed (10.6): HV and 132 kV are EL-TRAN (transmission, TRANSCO), MV and 11 / 22 / 33 kV are EL-DIST (distribution,
+    /// ADDC), and plain EL when nothing in the name shows which.
+    /// </summary>
+    [Theory]
+    [InlineData("JCB-ELE-1B1-HV-ALMT-004", "JCB_UTI_M_PR_EL-TRAN_1B1_004", "- Use EL-TRAN for HV, the code of the convention for electrical transmission (TRANSCO); it has no code for HV or for a voltage.")]
+    [InlineData("JCB-ELE-1B1-132KV-ALMT-004", "JCB_UTI_M_PR_EL-TRAN_1B1_004", "- Use EL-TRAN for 132KV, the code of the convention for electrical transmission (TRANSCO); it has no code for HV or for a voltage.")]
+    [InlineData("JCB-ELE-1B1-22KV-ALMT-004", "JCB_UTI_M_PR_EL-DIST_1B1_004", "- Use EL-DIST for 22KV, the code of the convention for electrical distribution (ADDC); it has no code for MV or for a voltage.")]
+    [InlineData("JCB-ELE-1B1-ALMT-004", "JCB_UTI_M_PR_EL_1B1_004", "- Use EL for ELE, the plain electrical code: nothing in the name shows whether it is transmission (EL-TRAN) or distribution (EL-DIST).")]
+    public void Voltages_get_the_transmission_or_distribution_code_and_plain_EL_when_nothing_shows_which(string name, string suggested, string line)
+    {
+        var f = Check(Model("P2426-1B1-EUT-DD-44051", ("Alignment", name, null))).Findings.First(x => x.ElementName == name);
+        Assert.Equal(suggested, f.Suggested);
+        Assert.Contains(line, f.Explanation!);
+        Assert.DoesNotContain(f.Explanation!, l => l.Contains("proposal") || l.Contains("read as"));
+    }
+
     [Fact]
     public void A_code_the_convention_does_not_state_is_said_as_a_reading_and_a_status_in_the_name_is_not_asked()
     {
-        var r = Check(Model("P2426-1B1-EUT-DD-44051", ("Alignment", "JCB_UTI_M_PR_EL-22KV_1B1_003", null), ("Alignment", "jcb_uti_m_pr_el-dist_1b1_005", null),
+        var r = Check(Model("P2426-1B1-EUT-DD-44051", ("Alignment", "JCB_UTI_M_PR_EL-LV_1B1_003", null), ("Alignment", "jcb_uti_m_pr_el-dist_1b1_005", null),
             ("Alignment", "JCB_UTI_M_PR_EL-DIST_1A1_006", null), ("Alignment", "XYZ_UTI_M_EX_EL-DIST_1B1_007_OLD", null)));
         string Why(string name) => string.Join(" | ", r.Findings.First(x => x.ElementName == name).Explanation!.Skip(3));
-        Assert.Equal("- Use EL-DIST for 22KV. JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 has no voltage codes: 11, 22 and 33 kV are read as EL-DIST (distribution).", Why("JCB_UTI_M_PR_EL-22KV_1B1_003"));
+        Assert.Equal("- Use EL-DIST for LV. JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 has no voltage codes: low voltage is read as EL-DIST (distribution).", Why("JCB_UTI_M_PR_EL-LV_1B1_003"));
         Assert.Equal("- Write the name in capital letters.", Why("jcb_uti_m_pr_el-dist_1b1_005"));
         Assert.Equal("- Use the location 1B1, not 1A1 (the file name).", Why("JCB_UTI_M_PR_EL-DIST_1A1_006"));
         Assert.Equal("- Use JCB as the company code, not XYZ. | - Leave out the text after the number: 'OLD'.", Why("XYZ_UTI_M_EX_EL-DIST_1B1_007_OLD"));

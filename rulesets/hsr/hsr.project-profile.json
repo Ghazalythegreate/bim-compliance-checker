@@ -2671,19 +2671,19 @@
           "confirm": "JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 has no IR-DMT, so the plain irrigation code IR is proposed."
         },
         {
-          "match": "(?<![0-9])(132|220|400) ?KV",
+          "match": "(?<![0-9])(132|220|400) ?KV|(?<![A-Z])E?HV(?![A-Z])",
           "code": "EL-TRAN",
-          "confirm": "JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 has no voltage codes: 132 kV and above is read as EL-TRAN (transmission)."
+          "say": "the code of the convention for electrical transmission (TRANSCO); it has no code for HV or for a voltage"
         },
         {
-          "match": "(?<![A-Z])MV(?![A-Z])",
+          "match": "(?<![A-Z])MV(?![A-Z])|(?<![0-9])(11|22|33) ?KV",
           "code": "EL-DIST",
-          "say": "the code agreed for electrical distribution"
+          "say": "the code of the convention for electrical distribution (ADDC); it has no code for MV or for a voltage"
         },
         {
           "match": "[0-9]+ ?KV|(?<![A-Z])LV(?![A-Z])",
           "code": "EL-DIST",
-          "confirm": "JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 has no voltage codes: 11, 22 and 33 kV are read as EL-DIST (distribution)."
+          "confirm": "JCB-HSR-TMP-C3D-Object Naming Convention, Revision 2 has no voltage codes: low voltage is read as EL-DIST (distribution)."
         },
         {
           "match": "EL[-_ ]TRAN",
@@ -2742,8 +2742,9 @@
           "code": "GS"
         },
         {
-          "match": "ELECTRICAL|POWER",
-          "code": "EL"
+          "match": "ELECTRICAL|POWER|(?<![A-Z])ELEC?(?![A-Z])",
+          "code": "EL",
+          "say": "the plain electrical code: nothing in the name shows whether it is transmission (EL-TRAN) or distribution (EL-DIST)"
         }
       ],
       "words": {

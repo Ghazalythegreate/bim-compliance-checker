@@ -180,6 +180,8 @@ public sealed class CivilNameAdvisor
     }
 
     /// <summary>As <see cref="Service"/>, with the text in the name that says it ("MV") and why that code is the one for it.</summary>
+    private static readonly Regex StatusQuestion = new(@"^Is this [a-z ]+ proposed or existing\? The name above takes it as proposed \(PR\)\.\s*", RegexOptions.Compiled);
+
     private (string? Code, string? Confirm, string? Text, string? Say) ServiceRead(Parts p, string name)
     {
         if (p.Built)
@@ -279,6 +281,16 @@ public sealed class CivilNameAdvisor
         int Order(Item i) => i.E.Kind == "Alignment" ? 0 : Of(_endings, Ending(i))?.FreeNumber == true ? 3 : i.E.Kind == "Surface" && !i.P.Built ? 2 : 1;
         foreach (var it in items.Where(i => i.A.Problems.Count > 0).OrderBy(Order).ToList())
             Build(it, items, main, loc, locFrom, used, model, about);
+
+        // "Proposed or existing?" is the same question for every name of the model that does not say it: asked once, on the first.
+        var ask = items.Where(i => i.A.Confirm is { } c && StatusQuestion.IsMatch(c)).ToList();
+        for (int k = 0; ask.Count > 1 && k < ask.Count; k++)
+        {
+            string rest = StatusQuestion.Replace(ask[k].A.Confirm!, "").Trim();
+            ask[k].A.Confirm = k == 0
+                ? $"Are the objects of this model proposed or existing? The new names take them as proposed (PR). This is asked once, for the {ask.Count} names of this model that do not say it." + (rest.Length > 0 ? " " + rest : "")
+                : rest.Length > 0 ? rest : null;
+        }
         return items.ToDictionary(i => i.E, i => i.A);
     }
 
