@@ -30,7 +30,7 @@ namespace BimChecker.AddinUi
         private readonly DataGridView _list = new DataGridView
         {
             Dock = DockStyle.Fill, AllowUserToAddRows = false, AllowUserToDeleteRows = false, AllowUserToResizeRows = false, RowHeadersVisible = false,
-            BackgroundColor = SystemColors.Window, BorderStyle = BorderStyle.FixedSingle, EditMode = DataGridViewEditMode.EditOnEnter, MultiSelect = false,
+            BackgroundColor = SystemColors.Window, BorderStyle = BorderStyle.FixedSingle, EditMode = DataGridViewEditMode.EditOnEnter, MultiSelect = true,
         };
         private readonly Label _status = new Label { Dock = DockStyle.Fill, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft, ForeColor = Color.FromArgb(0x52, 0x60, 0x6D) };
         private readonly Button _start = new Button { Text = "Check files", Width = 130, Height = 32, Enabled = false };
@@ -136,8 +136,27 @@ namespace BimChecker.AddinUi
             tips.SetToolTip(_openModel, "Checks only the model that is open now, with a tab per check, so you can zoom to a problem while fixing it.");
             tips.SetToolTip(_collect, "Saves the geometry and network types of the open model, or of every model in a folder, as reference data. Read-only.");
             tips.SetToolTip(_leftOut, "Some steps are left out on some files because " + product + " closed by itself during them. This lists them and lets you try them again.");
+            // Above the list: tick or untick every file at once, or only the models or only the drawings.
+            var ticks = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 34, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Padding = new Padding(0, 0, 0, 4) };
+            Button Tick(string text, int width, Func<bool, bool> use, string tip)
+            {
+                var b = new Button { Text = text, Width = width, Height = 26, Margin = new Padding(0, 0, 6, 0) };
+                b.Click += (o, e) => TickRows(use);
+                tips.SetToolTip(b, tip);
+                ticks.Controls.Add(b);
+                return b;
+            }
+            Tick("Tick all", 80, drawing => true, "Ticks every file in the list.");
+            Tick("Untick all", 90, drawing => false, "Unticks every file in the list. Then tick the ones you want.");
+            if (_extensions.Contains(".dwg") || _extensions.Contains(".pdf"))
+            {
+                Tick("Models only", 100, drawing => !drawing, "Ticks the files checked as a model and unticks the drawings.");
+                Tick("Drawings only", 105, drawing => drawing, "Ticks the files checked as a drawing and unticks the models.");
+            }
+            ticks.Controls.Add(new Label { Text = "Several rows: select them (Shift or Ctrl + click on the file names) and press the space bar.", AutoSize = true, ForeColor = Color.FromArgb(0x52, 0x60, 0x6D), Margin = new Padding(8, 6, 0, 0) });
             var body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(14) };
             body.Controls.Add(_list);
+            body.Controls.Add(ticks);
             body.Controls.Add(top);
             body.Controls.Add(intro);
             body.Controls.Add(bottom);
@@ -151,6 +170,18 @@ namespace BimChecker.AddinUi
             _sub.CheckedChanged += (o, e) => Fill();
             _list.CurrentCellDirtyStateChanged += (o, e) => { if (_list.IsCurrentCellDirty) _list.CommitEdit(DataGridViewDataErrorContexts.Commit); };
             _list.CellValueChanged += (o, e) => Count();
+            // Space bar on several selected rows: all of them get the opposite of the first one's tick.
+            _list.KeyDown += (o, e) =>
+            {
+                if (e.KeyCode != Keys.Space) return;
+                var rows = _list.SelectedCells.Cast<DataGridViewCell>().Select(c => c.OwningRow).Distinct().ToList();
+                if (rows.Count < 2) return;
+                bool to = !(rows[0].Cells["Use"].Value is true);
+                _list.EndEdit();
+                foreach (var r in rows) r.Cells["Use"].Value = to;
+                e.Handled = e.SuppressKeyPress = true;
+                Count();
+            };
             _start.Click += (o, e) => Go();
             Shown += (o, e) => { if (Folder.Length > 0) Fill(); else _status.Text = "Browse to the folder with the files."; };
         }
@@ -216,6 +247,14 @@ namespace BimChecker.AddinUi
                 }
             }
             finally { Cursor = Cursors.Default; }
+            Count();
+        }
+
+        /// <summary>Ticks each file by what it is checked as: <paramref name="use"/> gets "is a drawing" and says ticked or not.</summary>
+        private void TickRows(Func<bool, bool> use)
+        {
+            _list.EndEdit();
+            foreach (DataGridViewRow r in _list.Rows) r.Cells["Use"].Value = use((string?)r.Cells["Type"].Value == Drawing);
             Count();
         }
 
