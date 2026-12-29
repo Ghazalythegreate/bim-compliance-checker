@@ -18,6 +18,8 @@ public sealed class ReferenceModel
     public string? FilePath { get; set; }
     public string? ReadBy { get; set; }
     public DateTime ReadAt { get; set; } = DateTime.Now;
+    /// <summary>When the model file was last saved, when known.</summary>
+    public DateTime? SavedAt { get; set; }
     /// <summary>Drawing length unit, e.g. "Meters".</summary>
     public string? Units { get; set; }
     public string? CoordinateSystem { get; set; }

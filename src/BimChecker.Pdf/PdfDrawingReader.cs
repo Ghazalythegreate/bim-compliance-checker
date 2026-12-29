@@ -10,7 +10,7 @@ public static class PdfDrawingReader
 {
     public static DrawingFile Read(string path, ProjectProfile profile)
     {
-        var file = new DrawingFile { Path = path, IsPdf = true };
+        var file = new DrawingFile { Path = path, IsPdf = true, ReadGeometry = () => PdfSheetReader.Read(path) };
         try
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);

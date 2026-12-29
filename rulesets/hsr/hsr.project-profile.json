@@ -5961,5 +5961,76 @@
       "street-lighting",
       "ict"
     ]
+  },
+  "drawingMatch": {
+    "_about": "How the layout plans are drawn, for the drawing against model check. Layer names are the ones inside the sheet model (the file with DM in its name); colours are the ones of the sheet's legend. Taken from sheets P2426-1A1-EBH-DG-55119 and 55120 (storm water).",
+    "modelNamePart": "-DD-",
+    "sheetFilePart": "-DM-",
+    "gridLayer": "Grid line",
+    "symbols": [
+      {
+        "layer": "C-STRM-PIPE",
+        "colour": "#00FF40",
+        "what": "manhole"
+      },
+      {
+        "layer": "C-STRM-PIPE",
+        "colour": "#00FFFF",
+        "what": "outfall"
+      },
+      {
+        "layer": "C-STRM-PIPE",
+        "colour": "#FF00FF",
+        "what": "outfall"
+      }
+    ],
+    "pipeLayers": [
+      "C-STRM-PIPE"
+    ],
+    "pipeLayersOnSheet": [
+      "Z_External References"
+    ],
+    "pipeColours": {
+      "#DD3700": 800,
+      "#FF80FF": 900,
+      "#DD8A6E": 1000,
+      "#B800B8": 1200
+    },
+    "channelLayers": [
+      "C-STRM-CHAN_1",
+      "C-STRM-CHAN_2",
+      "C-STRM-CHAN_3",
+      "C-STRM-CHAN_5"
+    ],
+    "outlines": [
+      {
+        "layer": "C-STRM-PIPE",
+        "colour": "#FF0000"
+      }
+    ],
+    "boxFamilies": [
+      "JAC-STR-SimpleBox"
+    ],
+    "others": [
+      {
+        "layer": "C-STRM-PS",
+        "what": "pump station"
+      }
+    ],
+    "sectionLayer": "C-STRM-CS",
+    "leaderLayer": "C-STRM-TEXT",
+    "sectionLabel": "^CS-\\d+",
+    "invertProfile": "IL|inv",
+    "notCompared": [
+      "Cover levels (CL) of the channel sections were not compared: the model has no cover level for a channel.",
+      "STOP IL values were not compared."
+    ],
+    "tolerances": {
+      "position": 0.5,
+      "pipeDrawn": 1.6,
+      "channelDrawn": 1.0,
+      "level": 0.005,
+      "fitError": 0.1
+    }
   }
 }

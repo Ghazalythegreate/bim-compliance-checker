@@ -18,6 +18,9 @@ public sealed class DrawingFile
     /// <summary>Why the file (or its title block) could not be read, or null.</summary>
     public string? Error { get; set; }
 
+    /// <summary>PDF only: reads the linework and text of the first page, for the drawing against model check. Read when asked, not kept.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public Func<DrawingMatch.SheetGeometry>? ReadGeometry { get; set; }
+
     public string Kind => IsPdf ? "PDF" : "DWG";
     public string Name => NameOf(Path);
 
