@@ -102,8 +102,7 @@ public class ExportsRealTests(ITestOutputHelper output)
         Assert.Contains("8.68 m long, outer size 1350 mm", pipe.What);
         // Five road subassembly sketches are in the IFC too. They are 2D aids, not 3D objects: nothing is said about them.
         Assert.DoesNotContain(r.Findings, f => f.Text.Contains("subassembly"));
-        Assert.Contains(r.Lines(), l => l.StartsWith("Extra in the NWC and the IFC: 2 objects are in these exports but not in the model"));
-        Assert.Contains(r.Lines(), l => l.StartsWith("Extra in the IFC: 3 objects"));
+        Assert.Contains(r.Lines(), l => l.StartsWith("3 3D shapes on layer C-STRM-RECT-CHAN are in the IFC but not in the model (ids 52FE808, 52FEA40, 52FEDED). The NWC does not hold them."));
         // One pipe was made longer after the export: 42.67 m in the model, 33.94 m in both exports, and its start is
         // higher. Two more pipes meet at a manhole 47 mm higher in the model than in the exports. Every other pipe and
         // structure is the same to the millimetre, in the DWG, the NWC and the IFC.
@@ -117,7 +116,15 @@ public class ExportsRealTests(ITestOutputHelper output)
         Assert.Contains("it still ends at structure MH-19 (id 5301FA7), which is no longer in the model", longer.Single(f => f.Export == "NWC").Text);
         Assert.All(moved.Where(f => f.Handle == "53015A1"), f => Assert.Contains("its end level is -12.180 in the model and -12.227 in the " + f.Export, f.Text));
         Assert.All(moved.Where(f => f.Handle == "53DD69F"), f => Assert.Contains("its start level is -12.180 in the model and -12.227 in the " + f.Export, f.Text));
-        Assert.Single(r.Lines(), l => l.StartsWith("Different in the NWC and the IFC: 3 objects are not the same as in the model"));
+        // 16 findings, 5 rows: the longer pipe with the deleted pipe and manhole; the two pipes at the lower manhole; the
+        // three shapes; the IFC version; the date hint.
+        var rows = r.Rows();
+        Assert.Equal(5, rows.Count);
+        Assert.Equal(["530159E", "53015BF", "5301FA7"], rows[0].Handles.OrderBy(h => h, StringComparer.Ordinal));
+        Assert.Contains("At the same place the NWC and the IFC still hold pipe CO-85 (id 53015BF) and structure MH-19 (id 5301FA7), which are not in the model any more.", rows[0].Text);
+        Assert.Equal(["53015A1", "53DD69F"], rows[1].Handles.OrderBy(h => h, StringComparer.Ordinal));
+        Assert.StartsWith("2 objects that meet at one point (E 246295.30, N 2715134.22) are not the same in the NWC and the IFC as in the model.", rows[1].Text);
+        Assert.All(rows.Take(2), x => Assert.Equal("NWC and IFC", x.SeenIn));
         Assert.Equal(1, Count(r, "IFC", ExportFinding.Version));
         Assert.Equal(1, Count(r, "IFC", ExportFinding.Older));
     }

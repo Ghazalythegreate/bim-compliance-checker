@@ -414,22 +414,12 @@ public sealed class FolderReview
 
     private static XlsxSheet ExportSheet(string model, ExportReport report)
     {
-        var x = new XlsxSheet { Name = "Exports", Title = model + ": NWC and IFC against the model", Columns = [("No", 6), ("Export", 9), ("Result", 22), ("What was found", 90), ("Object id (handle)", 16), ("Layer", 22), ("In the model", 60), ("In the export", 60), ("Team reply", 24)] };
+        var x = new XlsxSheet { Name = "Exports", Title = model + ": NWC and IFC against the model", Columns = [("No", 6), ("Seen in", 13), ("Result", 24), ("What was found, why, and what to do", 100), ("Object id (handle)", 18), ("Layer", 22), ("In the model", 60), ("In the export", 60), ("Team reply", 24)] };
         x.Notes.Add(ExportPicture.Summary(report));
         foreach (var n in report.Coverage()) x.Notes.Add(n);
         foreach (var n in report.Notes) x.Notes.Add(n);
-        foreach (var f in report.Findings)
-            x.Add(x.Rows.Count + 1, f.Export, f.Kind switch
-            {
-                ExportFinding.Missing => "Missing from the export",
-                ExportFinding.Extra => "Not in the model",
-                ExportFinding.Surface => "Surface",
-                ExportFinding.Moved or ExportFinding.Shifted => "Not the same as the model",
-                ExportFinding.Older => "Older than the model",
-                ExportFinding.Version => "IFC version",
-                ExportFinding.NoFile => "No file",
-                _ => f.Kind,
-            }, f.Text, f.Handle ?? "", f.Layer ?? "", f.ModelBox ?? "", f.ExportBox ?? "", "");
+        foreach (var r in report.Rows())
+            x.Add(x.Rows.Count + 1, r.SeenIn, r.Result, r.Text, string.Join(", ", r.Handles), r.Layer, r.InModel, r.InExport, "");
         return x;
     }
 

@@ -110,5 +110,19 @@ public static class ModelObjects
 
     /// <summary>"pipe CO-85 on layer C-STRM-PIPE (id 53015BF)".</summary>
     public static string Describe(ModelObject o) =>
-        Word(o.Class) + (string.IsNullOrWhiteSpace(o.Name) ? "" : " " + o.Name) + (string.IsNullOrWhiteSpace(o.Layer) ? "" : " on layer " + o.Layer) + " (id " + o.Handle + ")";
+        Named(Word(o.Class), o.Name) + (string.IsNullOrWhiteSpace(o.Layer) ? "" : " on layer " + o.Layer) + " (id " + o.Handle + ")";
+
+    /// <summary>The object without its layer: "pipe CO-86 (id 530159E)".</summary>
+    public static string Short(ModelObject o) => Named(Word(o.Class), o.Name) + " (id " + o.Handle + ")";
+
+    /// <summary>
+    /// "pipe CO-86"; a name that itself starts with the word ("Pipe - (3498)", Civil 3D's default) is put in quotes, so it
+    /// does not read "pipe Pipe - (3498)".
+    /// </summary>
+    public static string Named(string word, string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return word;
+        name = name!.Trim();
+        return name.StartsWith(word, StringComparison.OrdinalIgnoreCase) ? $"{word} \"{name}\"" : word + " " + name;
+    }
 }

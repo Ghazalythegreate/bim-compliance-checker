@@ -349,9 +349,9 @@ public class ExportsTests
         ? new PartValues { Start = [x, 0, 1], End = [x + 10, 0, 1], Outer = 0.6, Inner = 0.5, PartSize = "500 mm Concrete Pipe" }
         : structure ? new PartValues { At = [x, 0], Rim = 3, Sump = 0, PartSize = "MH Type 2" } : null;
 
-    private static ModelObject M(string handle, string cls, double x = 0, string? layer = null, bool hidden = false) => new()
+    private static ModelObject M(string handle, string cls, double x = 0, string? layer = null, bool hidden = false, string? name = null, bool structure = false) => new()
     {
-        Handle = handle, Class = cls, Layer = layer, Hidden = hidden, HiddenWhy = hidden ? $"layer {layer} is frozen" : null,
+        Handle = handle, Class = cls, Layer = layer, Name = name, Hidden = hidden, HiddenWhy = hidden ? $"layer {layer} is frozen" : null,
         Min = [x, 0, 0], Max = [x + 10, 0, 0], Slack = 0.5, Values = V(cls == "AECC_PIPE", cls == "AECC_STRUCTURE", x),
     };
 
@@ -390,8 +390,15 @@ public class ExportsTests
         Assert.Equal(["NWC no-file ", "IFC missing A2", "IFC missing A3", "IFC moved A1", "IFC extra B9"], kinds);
         Assert.Contains("layer C-STRM-EXST is frozen", r.Findings[2].Text);
         Assert.Equal("Pipe on layer C-STRM-PIPE (id A1) is not the same in the IFC as in the model: its start is 3.00 m away in plan (model E 0.000, N 0.000; IFC E 3.000, N 0.000); its end is 3.00 m away in plan (model E 10.000, N 0.000; IFC E 13.000, N 0.000).", r.Findings[3].Text);
-        var line = Assert.Single(r.Lines(), l => l.StartsWith("Missing from the IFC: 2 objects of the model are not in this export"));
-        Assert.Contains("1 of them are not shown", line);
+        // One row per fact, each with why and what to do (10.6).
+        var rows = r.Rows();
+        Assert.Equal(["moved", "missing", "missing", "extra", "no-file"], rows.Select(x => x.Kind));
+        var hidden = Assert.Single(rows, x => x.Handles.Contains("A3"));
+        Assert.EndsWith("the export takes only what is shown. Show it and export again.", hidden.Text);
+        var missing = Assert.Single(rows, x => x.Handles.Contains("A2"));
+        Assert.Contains("is in the model but not in the IFC. Either it was added to the model after the export was made, or it was left out when exporting. Export again and check that it is there.", missing.Text);
+        Assert.Equal("IFC", missing.SeenIn);
+        Assert.EndsWith("If the model is right, export the IFC again from it.", Assert.Single(rows, x => x.Kind == "moved").Text);
     }
 
     [Fact]
@@ -461,7 +468,7 @@ public class ExportsTests
         var r = ExportMatch.Compare(model, null, File("IFC", E("A1"), E("S1"), E("P1"), E("Q1"), flat), File("NWC", new ExportObject { Handle = "A1" }, new ExportObject { Handle = "T1" }));
         // The polyline, the subassembly, the label and a 2D object that is not in the model: nothing is said about them.
         Assert.Equal(["IFC surface S1"], r.Findings.Select(f => f.Export + " " + f.Kind + " " + f.Handle));
-        Assert.StartsWith("Surface in the IFC: 1 surface", Assert.Single(r.Lines()));
+        Assert.EndsWith("is in the IFC. A network model is submitted without surfaces: remove it from the model and export again.", Assert.Single(r.Lines()));
         Assert.Equal(1, r.ModelObjects);
     }
 
@@ -470,8 +477,10 @@ public class ExportsTests
     {
         var r = ExportMatch.Compare([M("A1", "AECC_PIPE")], null, File("IFC", E("A1"), E("B9", 500, structure: true)), File("NWC", N("A1"), N("B9", 500, true)));
         var line = Assert.Single(r.Lines());
-        Assert.StartsWith("Extra in the NWC and the IFC: 1 object is in these exports but not in the model: structure", line);
+        Assert.StartsWith("Structure", line);
         Assert.Contains("at E ", line);
+        Assert.Contains("is in the NWC and the IFC but not in the model. It was most likely deleted from the model after the export was made. Export the NWC and the IFC again from the current model.", line);
+        Assert.Equal("NWC and IFC", Assert.Single(r.Rows()).SeenIn);
     }
 
     [Fact]
@@ -647,5 +656,51 @@ public class ExportsTests
         var unknown = ExportMatch.Compare([model], null, Ifc(1.0, 1.0), null);
         Assert.DoesNotContain(unknown.Findings, f => f.Kind == ExportFinding.Moved);
         Assert.DoesNotContain("outer", string.Join(" ", unknown.Coverage()));
+    }
+
+    [Fact]
+    public void Related_findings_are_one_row_and_what_both_exports_say_is_said_once()
+    {
+        // The model's pipe was made 5 m longer after the export; the exports still end it at a manhole that was deleted.
+        var pipe = M("A1", "AECC_PIPE", name: "CO-86");
+        pipe.Values = new PartValues { Start = [0, 0, 1], End = [15, 0, 1], Outer = 0.5 };
+        ExportObject Old(string kind) => new() { Handle = "A1", Type = kind == "NWC" ? "AeccDbPipe" : "IFCFLOWSEGMENT", Name = "CO-86", Values = new PartValues { Start = [5, 0, 1], End = [15, 0, 1], Outer = 0.5 } };
+        ExportObject Mh(string kind) => new() { Handle = "B9", Type = kind == "NWC" ? "AeccDbStructure" : "IFCPROXY", Name = kind == "NWC" ? "MH-19" : null, Values = new PartValues { At = [5, 0] }, Min = [4, -1, 0], Max = [6, 1, 3] };
+        var r = ExportMatch.Compare([pipe], null, File("IFC", Old("IFC"), Mh("IFC")), File("NWC", Old("NWC"), Mh("NWC")));
+        Assert.Equal(4, r.Findings.Count);
+        var row = Assert.Single(r.Rows());
+        Assert.True(row.Joined);
+        Assert.Equal("NWC and IFC", row.SeenIn);
+        Assert.Equal(["A1", "B9"], row.Handles);
+        Assert.Equal("Pipe CO-86 (id A1) is not the same in the NWC and the IFC as in the model: it is 15.00 m long in the model and 10.00 m in the NWC and the IFC; " +
+            "its start is 5.00 m away in plan (model E 0.000, N 0.000; NWC and IFC E 5.000, N 0.000). " +
+            "At the same place the NWC and the IFC still hold structure MH-19 (id B9), which is not in the model any more. " +
+            "So this part of the network was changed in the model after the export was made. If the model is right, export the NWC and the IFC again from it.", row.Text);
+        Assert.Equal([row.Text], r.Lines());
+    }
+
+    [Fact]
+    public void A_value_only_one_export_carries_says_so_and_a_default_name_is_not_doubled()
+    {
+        var mh = M("A1", "AECC_STRUCTURE", name: "Structure - (4)", structure: true);
+        mh.Values = new PartValues { At = [0, 0], Rim = 2, Sump = -1 };
+        var nwc = new ExportObject { Handle = "A1", Type = "AeccDbStructure", Name = "Structure - (4)", Values = new PartValues { At = [0, 0], Rim = 2, Sump = -1.047 } };
+        var ifc = new ExportObject { Handle = "A1", Type = "IFCPROXY", Values = new PartValues { At = [0, 0] } };
+        var r = ExportMatch.Compare([mh], null, File("IFC", ifc), File("NWC", nwc));
+        var row = Assert.Single(r.Rows());
+        Assert.Equal("NWC", row.SeenIn);
+        Assert.Equal("Structure \"Structure - (4)\" (id A1) is not the same in the NWC as in the model: its sump level is -1.000 in the model and -1.047 in the NWC. " +
+            "The sump level cannot be compared in the IFC: an IFC holds the shape of the object, not this value. " +
+            "So the NWC does not show this as the model has it now. If the model is right, export the NWC again from it.", row.Text);
+    }
+
+    [Fact]
+    public void Many_missing_objects_are_one_line_with_a_count_and_each_one_a_row()
+    {
+        var model = Enumerable.Range(1, 6).Select(i => M("A" + i, "AECC_PIPE", i * 50, name: "CO-" + i)).ToArray();
+        var r = ExportMatch.Compare(model, null, File("IFC", E("A1", 50)), null);
+        Assert.Equal(5, r.Rows().Count(x => x.Kind == ExportFinding.Missing));
+        var line = Assert.Single(r.Lines(), l => l.StartsWith("5 objects of the model are not in the IFC: pipe CO-2 (id A2); pipe CO-3 (id A3); pipe CO-4 (id A4); and 2 more."));
+        Assert.EndsWith("The Excel sheet 'Exports' lists each one.", line);
     }
 }

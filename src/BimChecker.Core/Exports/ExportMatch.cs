@@ -31,10 +31,32 @@ public sealed class ExportFinding
     public double[]? At { get; set; }
     public string? ModelBox { get; set; }
     public string? ExportBox { get; set; }
+    /// <summary>The object in the fewest words: "pipe CO-86 (id 530159E)".</summary>
+    public string Short { get; set; } = "";
+    /// <summary>Each difference of this object on its own, with the point it is about ("levels", "outer size").</summary>
+    public List<ExportDiff> Diffs { get; set; } = [];
+    /// <summary>The places in plan this finding is about: where the model and the export differ, or where an extra object sits.</summary>
+    public List<double[]> Points { get; set; } = [];
+}
+
+/// <summary>One difference of one object: the point compared ("levels") and the sentence part that says it.</summary>
+public sealed record ExportDiff(string Label, string Text);
+
+/// <summary>One row for the reviewer: one fact, said once, with why and what to do. Related findings are joined in it.</summary>
+public sealed partial class ExportRow
+{
+    /// <summary>"NWC and IFC", "NWC" or "IFC".</summary>
+    public string SeenIn { get; set; } = "";
+    public string Result { get; set; } = "";
+    public string Text { get; set; } = "";
+    public List<string> Handles { get; set; } = [];
+    public string Layer { get; set; } = "";
+    public string InModel { get; set; } = "";
+    public string InExport { get; set; } = "";
 }
 
 /// <summary>The comparison of one model with its exports.</summary>
-public sealed class ExportReport
+public sealed partial class ExportReport
 {
     public List<ExportFinding> Findings { get; set; } = [];
     /// <summary>What could not be compared, and how the comparison was made. Not findings.</summary>
@@ -48,39 +70,8 @@ public sealed class ExportReport
     public Dictionary<string, string> Checked { get; set; } = [];
     public Dictionary<string, string> NotChecked { get; set; } = [];
     public List<string> Compared { get; set; } = [];
-
-    /// <summary>
-    /// The findings as plain lines for a summary: one per kind of difference and per place it was seen ("the NWC and the
-    /// IFC", "the IFC"), with a count and up to three examples. An object that both exports get wrong is said once.
-    /// </summary>
-    public List<string> Lines()
-    {
-        var lines = new List<string>();
-        foreach (var kind in new[] { ExportFinding.Missing, ExportFinding.Extra, ExportFinding.Moved, ExportFinding.Surface })
-        {
-            // One entry per object, with the exports that show it; the IFC's wording first, because it has the position.
-            var objects = Findings.Where(f => f.Kind == kind).GroupBy(f => f.Handle ?? f.What, StringComparer.OrdinalIgnoreCase)
-                .Select(g => (Exports: g.Select(f => f.Export).Distinct().OrderBy(x => x == ExportFile.Nwc ? 0 : 1).ToList(), Parts: g.OrderBy(f => -f.What.Length).ToList())).ToList();
-            foreach (var where in objects.GroupBy(o => string.Join("+", o.Exports)).OrderByDescending(g => g.First().Exports.Count))
-            {
-                var list = where.ToList();
-                int n = list.Count;
-                string files = "the " + string.Join(" and the ", list[0].Exports);
-                string examples = string.Join("; ", list.Take(3).Select(o => o.Parts[0].What)) + (n > 3 ? $"; and {n - 3} more" : "");
-                string objs = n == 1 ? "1 object" : n + " objects";
-                lines.Add(kind switch
-                {
-                    ExportFinding.Missing => $"Missing from {files}: {objs} of the model {(n == 1 ? "is" : "are")} not in {(list[0].Exports.Count > 1 ? "these exports" : "this export")}: {examples}.{HiddenNote(list.Select(o => o.Parts[0]).ToList())}",
-                    ExportFinding.Extra => $"Extra in {files}: {objs} {(n == 1 ? "is" : "are")} in {(list[0].Exports.Count > 1 ? "these exports" : "this export")} but not in the model: {examples}.",
-                    ExportFinding.Moved => $"Different in {files}: {objs} {(n == 1 ? "is" : "are")} not the same as in the model: {examples}.",
-                    _ => $"Surface in {files}: {(n == 1 ? "1 surface" : n + " surfaces")}: {examples}. A network model is submitted without surfaces: remove {(n == 1 ? "it" : "them")} and export again.",
-                });
-            }
-        }
-        foreach (var kind in new[] { ExportFinding.Shifted, ExportFinding.NoFile, ExportFinding.Version, ExportFinding.Older, ExportFinding.Unread })
-            lines.AddRange(Findings.Where(f => f.Kind == kind).Select(f => f.Text));
-        return lines;
-    }
+    /// <summary>Per export and object id: the points that were compared on that object ("levels", "sump level").</summary>
+    public Dictionary<string, Dictionary<string, SortedSet<string>>> ComparedOn { get; set; } = [];
 
     /// <summary>Per export, what was checked and what was not: "NWC: checked on 20 pipes (...). Not checked: 3 blocks."</summary>
     public List<string> Coverage()
@@ -218,7 +209,8 @@ public static class ExportMatch
         // What was checked, per kind of object: "pipe" -> (how many, the points checked).
         var did = new Dictionary<string, (int Count, SortedSet<string> What)>(StringComparer.Ordinal);
         var not = new Dictionary<string, int>(StringComparer.Ordinal);
-        var different = new List<(ModelObject M, ExportObject E, List<string> Texts, double[]? Shift, double[]? At)>();
+        var different = new List<(ModelObject M, ExportObject E, List<ExportDiff> Texts, double[]? Shift, double[]? At, List<double[]> Points)>();
+        var on = report.ComparedOn[kind] = new Dictionary<string, SortedSet<string>>(StringComparer.OrdinalIgnoreCase);
         foreach (var m in expected)
         {
             if (!inExport.TryGetValue(m.Handle, out var e))
@@ -228,16 +220,18 @@ public static class ExportMatch
             }
             found++;
             string word = ModelObjects.Word(m.Class);
-            var texts = new List<string>();
+            var texts = new List<ExportDiff>();
             var what = new SortedSet<string>(StringComparer.Ordinal);
+            var points = new List<double[]>();
             double[]? shift = null, at = null;
-            Values(m, e, kind, options.ToleranceM, texts, what, ref shift, ref at);
+            Values(m, e, kind, options.ToleranceM, texts, what, ref shift, ref at, points);
+            on[m.Handle] = what;
             if (what.Count == 0) { not[word] = not.TryGetValue(word, out int c) ? c + 1 : 1; continue; }
             placed++;
             if (!did.TryGetValue(word, out var d)) d = (0, new SortedSet<string>(Order));
             foreach (var w in what) d.What.Add(w);
             did[word] = (d.Count + 1, d.What);
-            if (texts.Count > 0) different.Add((m, e, texts, shift, at));
+            if (texts.Count > 0) different.Add((m, e, texts, shift, at, points));
         }
         report.Found[kind] = found;
         report.Placed[kind] = placed;
@@ -253,15 +247,16 @@ public static class ExportMatch
                 Text = $"The whole {kind} sits {Vector(common)} away from the model ({shifts.Count} of {placed} objects checked). Check the coordinates and units of the export.",
             });
         else
-            foreach (var (m, e, texts, _, at) in different)
+            foreach (var (m, e, texts, _, at, points) in different)
             {
-                string all = string.Join("; ", texts);
+                string all = string.Join("; ", texts.Select(t => t.Text));
                 report.Findings.Add(new ExportFinding
                 {
                     Export = kind, Kind = ExportFinding.Moved, Handle = m.Handle, Layer = m.Layer, At = at ?? (m.Min is not null && m.Max is not null ? Centre(m.Min, m.Max) : null),
                     What = $"{ModelObjects.Describe(m)}: {all}",
                     Text = $"{Cap(ModelObjects.Describe(m))} is not the same in the {kind} as in the model: {all}.",
                     ModelBox = ValuesText(m.Values), ExportBox = ValuesText(e.Values),
+                    Short = ModelObjects.Short(m), Diffs = texts, Points = points,
                 });
             }
 
@@ -291,7 +286,7 @@ public static class ExportMatch
     /// Compares the values the model and the export both have for one object. Each compared point is noted in
     /// <paramref name="what"/>, each difference as a part of a sentence in <paramref name="texts"/>.
     /// </summary>
-    public static void Values(ModelObject m, ExportObject e, string kind, double tol, List<string> texts, SortedSet<string> what, ref double[]? shift, ref double[]? at)
+    public static void Values(ModelObject m, ExportObject e, string kind, double tol, List<ExportDiff> texts, SortedSet<string> what, ref double[]? shift, ref double[]? at, List<double[]>? points = null)
     {
         var mv = m.Values;
         var ev = e.Values;
@@ -314,15 +309,17 @@ public static class ExportMatch
                 if (ds > tol || de > tol)
                 {
                     double lm = levels ? Dist3(ms, me) : Plan(ms, me), le = levels ? Dist3(es, ee) : Plan(es, ee);
-                    if (Math.Abs(lm - le) > tol) texts.Add($"it is {Len(lm)} long in the model and {Len(le)} in the {kind}");
-                    if (ds > tol) texts.Add($"its start is {Dist(ds)} away in plan (model E {F3(ms[0])}, N {F3(ms[1])}; {kind} E {F3(es[0])}, N {F3(es[1])})");
-                    if (de > tol) texts.Add($"its end is {Dist(de)} away in plan (model E {F3(me[0])}, N {F3(me[1])}; {kind} E {F3(ee[0])}, N {F3(ee[1])})");
+                    if (Math.Abs(lm - le) > tol) texts.Add(new("both ends", $"it is {Len(lm)} long in the model and {Len(le)} in the {kind}"));
+                    if (ds > tol) { points?.Add([ms[0], ms[1]]); points?.Add([es[0], es[1]]); }
+                    if (de > tol) { points?.Add([me[0], me[1]]); points?.Add([ee[0], ee[1]]); }
+                    if (ds > tol) texts.Add(new("both ends", $"its start is {Dist(ds)} away in plan (model E {F3(ms[0])}, N {F3(ms[1])}; {kind} E {F3(es[0])}, N {F3(es[1])})"));
+                    if (de > tol) texts.Add(new("both ends", $"its end is {Dist(de)} away in plan (model E {F3(me[0])}, N {F3(me[1])}; {kind} E {F3(ee[0])}, N {F3(ee[1])})"));
                     at = ds >= de ? [es[0], es[1]] : [ee[0], ee[1]];
                 }
                 if (levels)
                 {
-                    if (Math.Abs(ms[2] - es[2]) > tol) texts.Add($"its start level is {F3(ms[2])} in the model and {F3(es[2])} in the {kind}");
-                    if (Math.Abs(me[2] - ee[2]) > tol) texts.Add($"its end level is {F3(me[2])} in the model and {F3(ee[2])} in the {kind}");
+                    if (Math.Abs(ms[2] - es[2]) > tol) { texts.Add(new("levels", $"its start level is {F3(ms[2])} in the model and {F3(es[2])} in the {kind}")); points?.Add([ms[0], ms[1]]); }
+                    if (Math.Abs(me[2] - ee[2]) > tol) { texts.Add(new("levels", $"its end level is {F3(me[2])} in the model and {F3(ee[2])} in the {kind}")); points?.Add([me[0], me[1]]); }
                 }
                 shift = [((es[0] - ms[0]) + (ee[0] - me[0])) / 2, ((es[1] - ms[1]) + (ee[1] - me[1])) / 2, levels ? ((es[2] - ms[2]) + (ee[2] - me[2])) / 2 : 0];
             }
@@ -341,13 +338,16 @@ public static class ExportMatch
                 double d = Plan(mv.At!, ev.At!);
                 if (d > tol)
                 {
-                    texts.Add($"it is {Dist(d)} away in plan (model E {F3(mv.At![0])}, N {F3(mv.At[1])}; {kind} E {F3(ev.At![0])}, N {F3(ev.At[1])})");
+                    texts.Add(new("position", $"it is {Dist(d)} away in plan (model E {F3(mv.At![0])}, N {F3(mv.At[1])}; {kind} E {F3(ev.At![0])}, N {F3(ev.At[1])})"));
                     at = [ev.At[0], ev.At[1]];
+                    points?.Add([ev.At[0], ev.At[1]]);
                 }
                 shift = [ev.At![0] - mv.At![0], ev.At[1] - mv.At[1], 0];
             }
+            int before = texts.Count;
             Level(mv.Rim, ev.Rim, "rim level", kind, tol, texts, what);
             Level(mv.Sump, ev.Sump, "sump level", kind, tol, texts, what);
+            if (texts.Count > before && mv.At is { Length: >= 2 } here) points?.Add([here[0], here[1]]);
         }
         else return;
         if (what.Count == 0) return;
@@ -360,25 +360,25 @@ public static class ExportMatch
         }
     }
 
-    private static void Size(double? model, double? export, string name, string kind, double tol, List<string> texts, SortedSet<string> what)
+    private static void Size(double? model, double? export, string name, string kind, double tol, List<ExportDiff> texts, SortedSet<string> what)
     {
         if (model is not { } a || export is not { } b || a <= 0) return;
         what.Add(name);
-        if (Math.Abs(a - b) > tol) texts.Add($"its {name} is {Mm(a)} mm in the model and {Mm(b)} mm in the {kind}");
+        if (Math.Abs(a - b) > tol) texts.Add(new(name, $"its {name} is {Mm(a)} mm in the model and {Mm(b)} mm in the {kind}"));
     }
 
-    private static void Level(double? model, double? export, string name, string kind, double tol, List<string> texts, SortedSet<string> what)
+    private static void Level(double? model, double? export, string name, string kind, double tol, List<ExportDiff> texts, SortedSet<string> what)
     {
         if (model is not { } a || export is not { } b) return;
         what.Add(name);
-        if (Math.Abs(a - b) > tol) texts.Add($"its {name} is {F3(a)} in the model and {F3(b)} in the {kind}");
+        if (Math.Abs(a - b) > tol) texts.Add(new(name, $"its {name} is {F3(a)} in the model and {F3(b)} in the {kind}"));
     }
 
-    private static void Word(string? model, string? export, string name, string kind, List<string> texts, SortedSet<string> what)
+    private static void Word(string? model, string? export, string name, string kind, List<ExportDiff> texts, SortedSet<string> what)
     {
         if (string.IsNullOrWhiteSpace(model) || string.IsNullOrWhiteSpace(export)) return;
         what.Add(name);
-        if (!string.Equals(model!.Trim(), export!.Trim(), StringComparison.OrdinalIgnoreCase)) texts.Add($"its {name} is \"{model.Trim()}\" in the model and \"{export.Trim()}\" in the {kind}");
+        if (!string.Equals(model!.Trim(), export!.Trim(), StringComparison.OrdinalIgnoreCase)) texts.Add(new(name, $"its {name} is \"{model.Trim()}\" in the model and \"{export.Trim()}\" in the {kind}"));
     }
 
     /// <summary>
@@ -400,11 +400,15 @@ public static class ExportMatch
         }
     }
 
-    private static string Short(ExportObject e, ExportFile? nwc)
+    private static string Short(ExportObject e, ExportFile? nwc) =>
+        ShortOf(e, nwc?.Objects.FirstOrDefault(o => string.Equals(o.Handle, e.Handle, StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>"pipe CO-85 (id 53015BF)"; what it is called comes from the export itself or from the NWC's entry of the same object.</summary>
+    private static string ShortOf(ExportObject e, ExportObject? known)
     {
-        var named = nwc?.Objects.FirstOrDefault(o => string.Equals(o.Handle, e.Handle, StringComparison.OrdinalIgnoreCase)) ?? e;
-        string word = named.Type is { } t && !t.StartsWith("IFC", StringComparison.OrdinalIgnoreCase) ? ModelObjects.Word(t) : "the object";
-        return word + (string.IsNullOrWhiteSpace(named.Name) ? "" : " " + named.Name) + " (id " + e.Handle + ")";
+        string? cls = e.Type is { } t && !t.StartsWith("IFC", StringComparison.OrdinalIgnoreCase) ? t : known?.Type is { } kt && !kt.StartsWith("IFC", StringComparison.OrdinalIgnoreCase) ? kt : null;
+        string word = cls is not null ? ModelObjects.Word(cls) : "3D shape";
+        return ModelObjects.Named(word, !string.IsNullOrWhiteSpace(e.Name) ? e.Name : known?.Name) + (e.Handle is not null ? " (id " + e.Handle + ")" : "");
     }
 
     private static void Unwanted(ExportReport report, string kind, ExportObject e, ModelObject m, bool network)
@@ -414,13 +418,13 @@ public static class ExportMatch
         var what = ModelObjects.Describe(m);
         // Only a surface in a network model is said. 2D objects and design aids (assemblies, labels) in an export are not compared.
         if (k == ModelObjectKind.Surface && network)
-            report.Findings.Add(new ExportFinding { Export = kind, Kind = ExportFinding.Surface, Handle = m.Handle, Layer = m.Layer, At = at, What = what, Text = $"{Cap(what)} is in the {kind}. A network model is submitted without surfaces: remove it and export again." });
+            report.Findings.Add(new ExportFinding { Export = kind, Kind = ExportFinding.Surface, Handle = m.Handle, Layer = m.Layer, At = at, What = what, Short = ModelObjects.Short(m), Text = $"{Cap(what)} is in the {kind}. A network model is submitted without surfaces: remove it and export again." });
     }
 
     private static ExportFinding MissingOf(string kind, ModelObject m) => new()
     {
         Export = kind, Kind = ExportFinding.Missing, Handle = m.Handle, Layer = m.Layer, At = PlaceOf(m.Values) ?? (m.Min is not null && m.Max is not null ? Centre(m.Min, m.Max) : null),
-        What = ModelObjects.Describe(m), ModelBox = ValuesText(m.Values),
+        What = ModelObjects.Describe(m), ModelBox = ValuesText(m.Values), Short = ModelObjects.Short(m),
         Text = $"{Cap(ModelObjects.Describe(m))} is in the model but missing from the {kind}." + (m.Hidden ? $" It is not shown in the model ({m.HiddenWhy ?? "hidden"}), and the export takes only what is shown." : ""),
     };
 
@@ -434,6 +438,8 @@ public static class ExportMatch
             Export = kind, Kind = ExportFinding.Extra, Handle = e.Handle, Layer = e.Layer, At = PlaceOf(e.Values, kind == ExportFile.Nwc || (words?.ContainsKey(e.Handle ?? "") ?? false)) ?? (e.Min is not null && e.Max is not null ? Centre(e.Min, e.Max) : null),
             What = what, ExportBox = ValuesText(e.Values) ?? (e.Min is not null && e.Max is not null ? BoxText(e.Min, e.Max) : null),
             Text = $"{Cap(what)} is in the {kind} but not in the model.",
+            Short = ShortOf(e, e.Handle is not null && words is not null && words.TryGetValue(e.Handle, out var k) ? k : null),
+            Points = e.Values is { IsPipe: true } pv ? [[pv.Start![0], pv.Start[1]], [pv.End![0], pv.End[1]]] : e.Values is { IsStructure: true } sv ? [[sv.At![0], sv.At[1]]] : [],
         };
     }
 
@@ -447,7 +453,7 @@ public static class ExportMatch
         string word = cls is not null ? ModelObjects.Word(cls) : e.Flat ? "2D object" : "3D shape";
         string? name = !string.IsNullOrWhiteSpace(e.Name) ? e.Name : known?.Name;
         string? layer = !string.IsNullOrWhiteSpace(e.Layer) ? e.Layer : known?.Layer;
-        var s = word + (string.IsNullOrWhiteSpace(name) ? "" : " " + name) + (string.IsNullOrWhiteSpace(layer) ? "" : " on layer " + layer);
+        var s = ModelObjects.Named(word, name) + (string.IsNullOrWhiteSpace(layer) ? "" : " on layer " + layer);
         var v = e.Values;
         bool pipe = word.Contains("pipe"), structure = word == "structure";
         if (pipe && v is { IsPipe: true })

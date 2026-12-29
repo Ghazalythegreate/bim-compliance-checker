@@ -102,8 +102,7 @@ public static class ExportPicture
         foreach (var kind in r.Compared)
         {
             r.Found.TryGetValue(kind, out int found);
-            r.Placed.TryGetValue(kind, out int placed);
-            s += $" {kind}: {found} of them found, position and size checked on {placed}.";
+            s += $" The {kind} holds {(found == r.ModelObjects ? (found == 1 ? "it" : "all of them") : found + " of them")}.";
         }
         return s;
     }
