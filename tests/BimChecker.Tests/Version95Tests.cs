@@ -85,6 +85,29 @@ public class Version95Tests
         Assert.Equal("5", One(report, "GEO-C3D-2").Findings.Single().ElementId);
     }
 
+    /// <summary>10.6: 55001 listed CO-68 twice for one fact ("one end not connected" and "lies at MH-17 but is not attached"). Said once.</summary>
+    [Fact]
+    public void An_open_end_that_lies_at_a_structure_is_said_once()
+    {
+        var m = new ModelSnapshot { Platform = "civil3D", FileName = "x" };
+        void Pipe(string id, string name, string ends) => m.Elements.Add(new SnapshotElement { Id = id, Kind = "Pipe", Name = name,
+            Props = { ["Name"] = name, ["NetworkName"] = "JCB_DRA_N_PR_SW_1A1_001", ["Layer"] = "C-STRM-PIPE", ["OpenEnds"] = ends, ["OpenEndDetail"] = "No structure at the end." } });
+        Pipe("A", "CO-68", "1");            // its open end lies at MH-17
+        Pipe("B", "Pipe - (3498)", "1");    // its open end lies at nothing
+        Pipe("C", "CO-70", "2");            // one end at MH-18, the other at nothing
+        Pipe("D", "CO-22", "1");            // lies at a structure but is attached to another: the open end is another fact
+        var touching = m.Collection("pipesTouchingUnattachedStructures");
+        touching.Add(new SnapshotItem { Id = "A", ElementName = "CO-68", Name = "The end of CO-68 lies at structure MH-17 but is not attached to it." });
+        touching.Add(new SnapshotItem { Id = "C", ElementName = "CO-70", Name = "The start of CO-70 lies at structure MH-18 but is not attached to it." });
+        touching.Add(new SnapshotItem { Id = "D", ElementName = "CO-22", Name = "The end of CO-22 lies at structure T-1 but is attached to O-102." });
+        var report = Run(m, "graphical", geometry: true);
+        var open = One(report, "GEO-C3D-1").Findings;
+        Assert.Equal(["B", "C", "D"], open.Select(f => f.ElementId));
+        Assert.Equal("One end is not connected. No structure at the end.", open[0].Problem);
+        Assert.Equal("One end is not connected.", open[1].Problem);
+        Assert.Equal(["A", "C", "D"], One(report, "GEO-C3D-2").Findings.Select(f => f.ElementId));
+    }
+
     [Fact]
     public void Long_titles_are_split_and_the_split_still_matches_the_register()
     {

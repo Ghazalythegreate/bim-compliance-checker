@@ -691,11 +691,17 @@ public sealed class CheckRunner
             if (open is null) continue;
             checkedCount++;
             if (!TryNumber(open, out var n) || n <= 0) continue;
+            // An open end that lies at a structure is said once, by the check that names the structure
+            // ("the end of CO-68 lies at MH-17 but is not attached to it"), not a second time here.
+            int said = model.Collections.TryGetValue("pipesTouchingUnattachedStructures", out var touching)
+                ? touching.Count(t => string.Equals(t.Id, e.Id, StringComparison.OrdinalIgnoreCase) && t.Name.EndsWith("but is not attached to it.", StringComparison.Ordinal)) : 0;
+            if (said >= n) continue;
             fails++;
             if (r.Findings.Count >= _options.MaxFindingsPerRule) continue;
             var f = NewFinding(e, rule);
+            n -= said;
             f.Problem = n == 1 ? "One end is not connected." : $"{n} ends are not connected.";
-            if (e.Get("OpenEndDetail") is { Length: > 0 } d) f.Problem += " " + d;
+            if (said == 0 && e.Get("OpenEndDetail") is { Length: > 0 } d) f.Problem += " " + d;
             r.Findings.Add(f);
         }
         if (checkedCount == 0 && targets.Count > dry.Count) { Set(r, ResultStatus.NotChecked, "The add-in could not read connections."); return; }
