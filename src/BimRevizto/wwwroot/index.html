@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Revizto search set check</title>
+<style>
+body{font-family:Segoe UI,system-ui,Arial,sans-serif;color:#1f2933;background:#f5f7fa;margin:0}
+main{max-width:860px;margin:28px auto;padding:0 16px}h1{font-size:22px;margin:0 0 4px}p{margin:6px 0 14px;color:#52606d;font-size:14px}
+section{background:#fff;border:1px solid #d9e2ec;border-radius:8px;padding:18px 20px;margin:14px 0}h2{font-size:16px;margin:0 0 10px}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}select,input{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:8px;border:1px solid #9fb3c8;border-radius:6px;background:#fff}
+button,.btn{font:inherit;font-size:14px;font-weight:600;padding:9px 16px;border-radius:6px;border:1px solid #1f5fa8;background:#1f5fa8;color:#fff;cursor:pointer;margin:14px 8px 0 0;text-decoration:none;display:inline-block}
+button.quiet,.btn.quiet{background:#fff;color:#1f5fa8}button:disabled{opacity:.5;cursor:default}
+.msg{border-radius:6px;padding:9px 12px;font-size:14px;margin:10px 0;background:#fff8e6;border:1px solid #f0d48a}.msg.bad{background:#fdecea;border-color:#f3b7b0}
+.tiles{display:flex;gap:10px;flex-wrap:wrap}.tile{border:1px solid #d9e2ec;border-radius:6px;padding:8px 14px;min-width:110px;font-size:13px}.tile b{display:block;font-size:22px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:14px}th,td{border-bottom:1px solid #e4e7eb;padding:6px;text-align:left;vertical-align:top}th{background:#f5f7fa}
+progress{width:100%}[hidden]{display:none!important}
+</style>
+</head>
+<body><main>
+<h1>Revizto search set check</h1>
+<p>Finds the search sets in a folder that collect no objects. It only reads from Revizto and never changes the project.</p>
+<div id="error" class="msg bad" role="alert" hidden></div>
+
+<section id="connect" hidden>
+  <h2>Connection</h2>
+  <p>Your Revizto account owner or admin gives you the client ID and client secret. They are kept on this computer only.</p>
+  <label for="region">Region of your Revizto account</label><select id="region"></select>
+  <label for="clientId">Client ID</label><input id="clientId" autocomplete="off">
+  <label for="secret">Client secret</label><input id="secret" type="password" autocomplete="off">
+  <button id="save">Save</button>
+</section>
+
+<section id="login" hidden>
+  <h2>Sign in</h2>
+  <p>You sign in on Revizto's own page with your usual account.</p>
+  <a class="btn" href="/signin">Sign in to Revizto</a><button class="quiet" id="edit">Change connection</button>
+</section>
+
+<section id="pick" hidden>
+  <h2>What to check</h2>
+  <label for="account">Account</label><select id="account"></select>
+  <label for="project">Project</label><select id="project"></select>
+  <label for="folder">Search set folder (subfolders are included)</label><select id="folder"></select>
+  <button id="run" disabled>Check search sets</button><button class="quiet" id="stop" hidden>Stop</button>
+  <div id="busy" hidden><p id="busyText"></p><progress id="bar"></progress></div>
+</section>
+
+<section id="result" hidden>
+  <h2>Result</h2><div id="warnings"></div><div class="tiles" id="tiles"></div>
+  <table id="table"><thead><tr><th>Result</th><th>Search set</th><th>Folder</th><th>Note</th></tr></thead><tbody></tbody></table>
+  <a class="btn" href="/report.html">Save report</a><a class="btn quiet" href="/report.csv">Save for Excel</a>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const show = (id, on) => $(id).hidden = !on;
+function fail(e) { $('error').textContent = e.message || e; show('error', true); }
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) });
+  const text = await r.text();
+  let data = null; try { data = JSON.parse(text); } catch { }
+  if (!r.ok) throw new Error(data?.message || 'The tool did not answer. Is its window still open?');
+  return data;
+}
+const act = fn => async () => { show('error', false); try { await fn(); } catch (e) { fail(e); } };
+function fill(sel, items, first) {
+  sel.replaceChildren(...(first ? [new Option(first, '')] : []), ...items.map(i => new Option(i.text, i.value)));
+}
+
+async function start() {
+  const s = await api('/api/state');
+  fill($('region'), Object.entries(s.regions).map(([value, text]) => ({ value, text })), 'Choose...');
+  $('region').value = s.region; $('clientId').value = s.clientId;
+  if (s.hasSecret) $('secret').placeholder = 'Saved. Leave blank to keep it.';
+  show('connect', !s.ready); show('login', s.ready && !s.signedIn); show('pick', s.signedIn);
+  if (!s.signedIn) return;
+  const accounts = await api('/api/accounts');
+  fill($('account'), accounts.map(a => ({ value: a.uuid, text: a.title + (a.apiAllowed ? '' : ' (API access is off)') })), 'Choose...');
+  if (accounts.length === 1) { $('account').value = accounts[0].uuid; await loadProjects(); }
+}
+async function loadProjects() {
+  const account = $('account').value;
+  fill($('project'), []); fill($('folder'), []); $('run').disabled = true;
+  if (!account) return;
+  fill($('project'), [], 'Loading...');
+  const list = await api('/api/projects?account=' + encodeURIComponent(account));
+  if (account !== $('account').value) return;
+  fill($('project'), list.map(p => ({ value: p.uuid, text: p.title })), list.length ? 'Choose...' : 'No projects found');
+}
+async function loadFolders() {
+  const project = $('project').value;
+  fill($('folder'), []); $('run').disabled = true;
+  if (!project) return;
+  fill($('folder'), [], 'Loading...');
+  const f = await api('/api/folders?project=' + encodeURIComponent(project));
+  if (project !== $('project').value) return;
+  const n = c => c + (c === 1 ? ' set' : ' sets');
+  fill($('folder'), [{ value: '', text: `All folders (${n(f.total)})` }, ...f.folders.map(x => ({ value: x.uuid, text: `${x.path} (${n(x.sets)}${x.shared ? '' : ', private'})` }))]);
+  $('run').disabled = false;
+}
+async function run() {
+  show('result', false);
+  await api('/api/run', { project: $('project').value, projectTitle: $('project').selectedOptions[0].text, folder: $('folder').value });
+  await follow();
+}
+async function follow() {
+  const lock = on => { for (const id of ['account', 'project', 'folder', 'run']) $(id).disabled = on; show('stop', on); show('busy', on); };
+  lock(true);
+  try {
+    for (;;) {
+      const s = await api('/api/run');
+      if (!s.running) { if (s.error) throw new Error(s.error); draw(s.report); return; }
+      $('busyText').textContent = s.total ? `Checked ${s.done} of ${s.total} search sets` : 'Reading the project...';
+      if (s.total) { $('bar').max = s.total; $('bar').value = s.done; } else $('bar').removeAttribute('value');
+      await new Promise(r => setTimeout(r, 500));
+    }
+  } finally { lock(false); }
+}
+function el(tag, text, cls) { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; }
+function draw(r) {
+  $('warnings').replaceChildren(...r.warnings.map(w => el('div', w, 'msg')));
+  $('tiles').replaceChildren(...[[r.total, 'Search sets'], [r.empty, 'Empty'], [r.notChecked, 'Not checked'], [r.finds, 'Find objects']].map(([n, t]) => {
+    const d = el('div', '', 'tile'); d.append(el('b', n), t); return d; }));
+  document.querySelector('#table tbody').replaceChildren(...r.rows.map(x => { const tr = el('tr', ''); tr.append(el('td', x.result), el('td', x.name), el('td', x.folder), el('td', x.note)); return tr; }));
+  show('table', r.rows.length > 0); show('result', true);
+}
+$('save').onclick = act(async () => { await api('/api/connection', { region: $('region').value, clientId: $('clientId').value, clientSecret: $('secret').value }); $('secret').value = ''; await start(); });
+$('edit').onclick = () => show('connect', true);
+$('account').onchange = act(loadProjects); $('project').onchange = act(loadFolders);
+$('run').onclick = act(run); $('stop').onclick = act(() => api('/api/stop', {}));
+act(start)();
+</script>
+</body></html>
