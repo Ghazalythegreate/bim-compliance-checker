@@ -90,7 +90,8 @@ Check a folder (from test version 10.0)
   6. "Copy comment", then paste it in the Comments column of the review in
      ACC. "Next file" goes on. "Save all comments..." writes them in one file.
   A tick is for a kind of finding, with its count and one example. "Open
-  Excel" shows every finding of the file.
+  Excel" shows every finding of the file. "Open all findings (Excel)" shows
+  all files in one Excel (from 10.10).
   Revit: .rvt files saved in the same Revit version only; drawings are checked
   in Civil 3D.
   The runs are kept in Documents\BIM Checker\Reviews.
@@ -132,6 +133,56 @@ Check exports: the NWC and IFC against the model (from test version 10.1)
     - An IFC without Civil 3D ids is matched by position and size, and says so.
     - A model with no NWC and no IFC in the folder gets no "Exports" lines.
     - Revit models are not compared yet.
+
+What changed in test version 10.10
+  1. Comments are followed from one review to the next. When a model or a
+     drawing comes back, the tool finds its last review by the document
+     number (the revision or stage ending does not matter) and shows what
+     became of each comment that was COPIED then:
+       Fixed                       the check ran again and no longer finds it
+       Still open                  found again, same words
+       Changed, still wrong        found again, other values
+       Could not check             the check behind it did not run this time
+                                   (the reason is given). Never counted as fixed.
+       Withdrawn, our rule changed the checker was wrong in that version; the
+                                   comment should be taken back
+       Not found again, check by eye   a comment of an older version in words
+                                   the tool cannot follow
+     Findings of today are marked New, Still open, Changed, or "Seen before,
+     not sent". Comments that were not copied are not followed.
+     It uses the reviews you already made, from version 10.0 on. They are in
+     Documents\BIM Checker\Reviews. Install and Uninstall never touch that
+     folder. Do not delete it if you want the history.
+     In the window: column "Earlier comments" in the file list, column "Since
+     the last review" in the findings, and "Tick open and new". The first line
+     over the findings gives the date and the version of the earlier review.
+  2. "Drawing not found in the MIDP" (and "Model not found in the MIDP") is now
+     one clear finding, first in the list, with the number that was searched
+     and the MIDP file. What is compared with the MIDP (title, status, stage,
+     revision, package) is then "Not checked, drawing is not in the MIDP".
+     Same words in the window, the Excel and the comment.
+  3. Marked PDF, new look. On the plan: a thin cloud round the item and a
+     number disc with a short leader, no text. The words are on list pages
+     added after the sheet. Click a disc to go to its line, click the number
+     in the list to go back. Items that are close together share one number.
+     A mark never touches a letter of the sheet or another mark: the cloud is
+     made smaller, then a dot is used, and if no place is free the item is in
+     the list only ("No mark on the sheet"). The log says what the check of
+     the finished marks found.
+  4. Drawing against model: every sheet has a status. "Same as the model",
+     "3 differences" or "Not compared" with the reason and what to do. Column
+     "Against model" in the file list, sheet "Against model - status" in the
+     Excel of the drawings, and one line per sheet in log.txt.
+  5. One Excel for all files: "All files - findings.xlsx" in the folder of the
+     run. Sheets: Files, Findings, Earlier comments, Not checked, then the
+     sheets of every file put together. Button "Open all findings (Excel)".
+     The Excel of each file stays as it was (BIM Fix reads that one).
+     Button "Open results folder" opens the folder of the run.
+  6. Box "Rules of" in the first window: it shows whose rules are used. With
+     the rules of two clients installed the tool no longer picks one by
+     itself. A client that has no folder check yet (KSIA) is listed, and the
+     window says to use "Check the open model" for it.
+  Not in this version: drawing against model for irrigation and power sheets.
 
 What changed in test version 10.9 (speed of the drawings)
   1. Drawings (DWG and PDF) are read in the background by a small program of

@@ -24,6 +24,8 @@ public sealed class AccSummary
         public string Found { get; init; } = "";
         public string Example { get; init; } = "";
         public string Sheet { get; init; } = "";
+        /// <summary>The rule behind the line, when it is one rule.</summary>
+        public string? Rule { get; init; }
     }
 
     public sealed class Part
@@ -53,8 +55,38 @@ public sealed class AccSummary
     public List<(string Check, string Checked, string Found, string Example, string Sheet)> MoreSummary { get; } = [];
     private readonly Dictionary<string, CheckReport> _reports = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <param name="reports">The last report of each check, by tool. A check that has not run is left out or null.</param>
-    /// <param name="stage">The model's design stage and where it comes from, for the Excel.</param>
+    /// <summary>
+    /// The kinds of comment line (see <see cref="LineKeys"/>) whose check could not run on this model, with the reason. A
+    /// comment of an earlier review that is not found again is "could not check", not "fixed", when its kind is here.
+    /// "Part: *" stands for a whole part.
+    /// </summary>
+    public Dictionary<string, string> NotCheckedKeys { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The kinds of line a rule can give, and the rule itself ("Part: rule ID").</summary>
+    private static IEnumerable<string> KeysOf(string part, string tool, Rule rule)
+    {
+        yield return RuleKey(part, rule.Id);
+        switch (tool)
+        {
+            case "splash":
+                if (rule.Check is { Type: CheckTypes.FieldMatch, Property: null, Properties: null }) yield return LineKeys.Splash + ": not in the register";
+                else { yield return LineKeys.Splash + ": wrong values"; yield return LineKeys.Splash + ": empty values"; }
+                break;
+            case "model":
+                if (rule.Id.EndsWith("1.7.5-NAME", StringComparison.OrdinalIgnoreCase)) yield return LineKeys.Model + ": object names";
+                else if (rule.Id.IndexOf("1.7.2", StringComparison.Ordinal) >= 0) yield return LineKeys.Model + ": unused items";
+                else if (rule.Check?.Target?.Kind?.Equals("Layer", StringComparison.OrdinalIgnoreCase) == true) yield return LineKeys.Model + ": layer names";
+                break;
+            case "graphical":
+                yield return LineKeys.Graphical + ": " + rule.Id.ToLowerInvariant();
+                yield return LineKeys.Graphical + ": " + rule.Title.ToLowerInvariant();
+                break;
+        }
+    }
+
+    /// <summary>The key that stands for one rule of a part in <see cref="NotCheckedKeys"/>.</summary>
+    public static string RuleKey(string part, string ruleId) => part + ": rule " + ruleId;
+
     public static AccSummary From(IReadOnlyDictionary<string, CheckReport?> reports, string modelName, string? stage = null)
     {
         // The stage is the same for every check of a model: the first report that has it says it.
@@ -66,10 +98,12 @@ public sealed class AccSummary
             var report = reports.TryGetValue(tool, out var r) ? r : null;
             var part = new Part { Name = name, Tool = tool, Ran = report is not null };
             s.Parts.Add(part);
-            if (report is null) { part.Otherwise = "not checked."; continue; }
+            if (report is null) { part.Otherwise = "not checked."; s.NotCheckedKeys[name + ": *"] = "this part of the check did not run"; continue; }
             s._reports[tool] = report;
             if (report.RunAt > s.CheckedAt) s.CheckedAt = report.RunAt;
             foreach (var x in report.Results.Where(x => x.Status == ResultStatus.NotChecked)) part.NotChecked.Add((x.Rule.Title, x.Message));
+            foreach (var x in report.Results.Where(x => x.Status == ResultStatus.NotChecked))
+                foreach (var key in KeysOf(name, tool, x.Rule)) if (!s.NotCheckedKeys.ContainsKey(key)) s.NotCheckedKeys[key] = $"{x.Rule.Title}: {x.Message}";
             switch (tool)
             {
                 case "splash": Splash(part, report); break;
@@ -95,9 +129,9 @@ public sealed class AccSummary
         const string sheet = "Splash screen";
         var listed = report.Results.FirstOrDefault(r => r.Rule.Check is { Type: CheckTypes.FieldMatch, Property: null, Properties: null } && r.Status == ResultStatus.Fail);
         if (listed is not null)
-            part.Lines.Add(new Line { Check = "Splash screen: MIDP", Found = "1", Example = listed.Message, Sheet = sheet, Text = "the model is not in the MIDP, so its values could not be compared." });
+            part.Lines.Add(new Line { Rule = listed.Rule.Id, Check = "Splash screen: MIDP", Found = "1", Example = listed.Message, Sheet = sheet, Text = Sentence(listed.Message) + " The splash screen values that come from it were not checked." });
         foreach (var r in report.Results.Where(r => r.Status == ResultStatus.Fail && r != listed && r.Findings.All(f => f.On is null)))
-            part.Lines.Add(new Line { Check = "Splash screen: " + r.Rule.Title, Found = r.FailCount.ToString(), Example = r.Message, Sheet = sheet, Text = Lower(Sentence(r.Message)) });
+            part.Lines.Add(new Line { Rule = r.Rule.Id, Check = "Splash screen: " + r.Rule.Title, Found = r.FailCount.ToString(), Example = r.Message, Sheet = sheet, Text = Lower(Sentence(r.Message)) });
 
         var fields = report.Results.Where(r => r.Status == ResultStatus.Fail).SelectMany(r => r.Findings.Where(f => f.On is not null && !f.ForReview)).ToList();
         // The same empty field can be asked for by two rules (the latest revision row): counted once.
@@ -145,14 +179,14 @@ public sealed class AccSummary
                 var e = bad.Where(f => !string.IsNullOrEmpty(f.Suggested) && !string.IsNullOrEmpty(f.ElementName))
                     .OrderBy(f => f.Category switch { "Alignment" => 0, "PipeNetwork" or "PressureNetwork" => 1, "Profile" or "ProfileView" => 3, _ => 2 }).FirstOrDefault() ?? bad.FirstOrDefault();
                 var example = e is null ? "" : Named(e.Category, e.ElementName) + (string.IsNullOrEmpty(e.Suggested) ? "" : $" should be {e.Suggested}");
-                part.Lines.Insert(0, new Line { Check = "Model: object names", Checked = r.CheckedCount.ToString(), Found = n.ToString(), Example = Upper(example), Sheet = "Object names",
+                part.Lines.Insert(0, new Line { Rule = r.Rule.Id, Check = "Model: object names", Checked = r.CheckedCount.ToString(), Found = n.ToString(), Example = Upper(example), Sheet = "Object names",
                     Text = $"{n} of {Count(r.CheckedCount, "object", "objects")} {(n == 1 ? "does" : "do")} not follow {r.Document ?? "the naming convention"}" + (example.Length > 0 ? $", e.g. {example}." : ".") });
             }
             else if (id.IndexOf("1.7.2", StringComparison.Ordinal) >= 0)
             {
                 int n = Math.Max(r.FailCount, r.Findings.Count);
                 if (n == 0) continue;
-                last.Insert(0, new Line { Check = "Model: unused items (purge)", Found = n.ToString(), Example = r.Findings.FirstOrDefault()?.ElementName ?? "", Sheet = "Unused items",
+                last.Insert(0, new Line { Rule = r.Rule.Id, Check = "Model: unused items (purge)", Found = n.ToString(), Example = r.Findings.FirstOrDefault()?.ElementName ?? "", Sheet = "Unused items",
                     Text = $"{Count(n, "unused item needs", "unused items need")} to be purged." });
             }
             else if (IsLayers(r))
@@ -162,7 +196,7 @@ public sealed class AccSummary
                 // A layer with objects on it says more than an empty one.
                 var e = r.Findings.FirstOrDefault(f => f.Suggested?.StartsWith("Rename", StringComparison.Ordinal) == true) ?? r.Findings.FirstOrDefault(f => f.Suggested?.StartsWith("Purge", StringComparison.Ordinal) != true) ?? r.Findings.FirstOrDefault();
                 var name = e?.Found ?? e?.ElementName ?? "";
-                last.Add(new Line { Check = "Model: layer names", Checked = r.CheckedCount.ToString(), Found = n.ToString(), Example = name, Sheet = "Layers",
+                last.Add(new Line { Rule = r.Rule.Id, Check = "Model: layer names", Checked = r.CheckedCount.ToString(), Found = n.ToString(), Example = name, Sheet = "Layers",
                     Text = n == 1 ? $"One layer name does not follow the layer guide: {name}." : $"Some layer names do not follow the layer guide, e.g. {name}." });
             }
             else if (r.Status == ResultStatus.Fail)
@@ -170,7 +204,7 @@ public sealed class AccSummary
                 var f = r.Findings.FirstOrDefault();
                 var text = f is null ? r.Message : f.Problem;
                 if (r.FailCount > 1) text = r.Message.TrimEnd('.') + (string.IsNullOrEmpty(f?.ElementName) ? "" : $", e.g. {f!.ElementName}");
-                part.Lines.Add(new Line { Check = "Model: " + r.Rule.Title, Checked = r.CheckedCount > 1 ? r.CheckedCount.ToString() : "", Found = Math.Max(1, r.FailCount).ToString(), Example = text, Sheet = "Model set-up", Text = Sentence(text) });
+                part.Lines.Add(new Line { Rule = r.Rule.Id, Check = "Model: " + r.Rule.Title, Checked = r.CheckedCount > 1 ? r.CheckedCount.ToString() : "", Found = Math.Max(1, r.FailCount).ToString(), Example = text, Sheet = "Model set-up", Text = Sentence(text) });
             }
         }
         part.Lines.AddRange(last);
@@ -196,6 +230,9 @@ public sealed class AccSummary
         ["GEO-C3D-5"] = ("One pressure pipe or fitting is not joined: {a}.", "{n} pressure pipes and fittings are not joined, e.g. {a}.", ""),
         ["GEO-C3D-7"] = ("One line is drawn twice.", "{n} lines are drawn twice.", ""),
     };
+
+    /// <summary>The fixed sentences of the graphical part by rule, for telling later what a comment line was about.</summary>
+    internal static IEnumerable<(string Id, string One, string More)> GraphicalPhrases => Phrases.Select(p => (p.Key, p.Value.One, p.Value.More));
 
     private static bool IsTank(Finding f) => f.Problem.IndexOf("outlet of a tank", StringComparison.OrdinalIgnoreCase) >= 0;
 
@@ -226,7 +263,7 @@ public sealed class AccSummary
                     if (p.Ask.Length > 0) text += " " + (n == 1 ? p.Ask.Replace("they are", "it is").Replace("connect them", "connect it").Replace("what they connect", "what it connects") : p.Ask);
                 }
                 else text = $"{r.Rule.Title}: {n}, e.g. {Sentence(e.Problem)}";
-                part.Lines.Add(new Line { Check = "Graphical: " + (g.Key ? "Manhole inside a tank" : r.Rule.Title), Found = n.ToString(), Example = e.Problem, Sheet = "Graphical", Text = text });
+                part.Lines.Add(new Line { Rule = r.Rule.Id, Check = "Graphical: " + (g.Key ? "Manhole inside a tank" : r.Rule.Title), Found = n.ToString(), Example = e.Problem, Sheet = "Graphical", Text = text });
             }
         }
     }
@@ -253,7 +290,7 @@ public sealed class AccSummary
                     : r.Rule.Id.IndexOf("-COBIE", StringComparison.Ordinal) >= 0 ? "COBie values are" : "Uniclass codes and titles are";
                 var held = Regex.Match(e?.Problem ?? "", "still \"([^\"]*)\"") is { Success: true } m ? $" (value “{m.Groups[1].Value}”)" : "";
                 var example = e is null ? "" : Item(e, report.Model);
-                part.Lines.Add(new Line { Check = "Non-graphical: " + r.Rule.Title, Checked = r.CheckedCount.ToString(), Found = n.ToString(), Example = Upper(example), Sheet = sheet,
+                part.Lines.Add(new Line { Rule = r.Rule.Id, Check = "Non-graphical: " + r.Rule.Title, Checked = r.CheckedCount.ToString(), Found = n.ToString(), Example = Upper(example), Sheet = sheet,
                     Text = $"{fields} not filled in on {(n == r.CheckedCount ? n == 1 ? "the only object" : n == 2 ? $"both {kinds}" : $"all {n} {kinds}" : $"{n} of the {r.CheckedCount} {kinds}")}{held}" + (example.Length > 0 ? $", e.g. {example}." : ".") });
             }
             foreach (var group in differs.GroupBy(f => f.Level == FindingLevels.Minor).OrderBy(g => g.Key))
@@ -262,7 +299,7 @@ public sealed class AccSummary
                 var e = all[0];
                 var item = Item(e, report.Model);
                 var said = Sentence(e.InWords ?? e.Problem);
-                part.Lines.Add(new Line { Check = "Non-graphical: " + r.Rule.Title + (group.Key ? ", title spelling" : ", other than the LOIN Matrix"), Checked = r.CheckedCount.ToString(), Found = all.Count.ToString(), Example = Upper(item + ": " + said), Sheet = sheet,
+                part.Lines.Add(new Line { Rule = r.Rule.Id, Check = "Non-graphical: " + r.Rule.Title + (group.Key ? ", title spelling" : ", other than the LOIN Matrix"), Checked = r.CheckedCount.ToString(), Found = all.Count.ToString(), Example = Upper(item + ": " + said), Sheet = sheet,
                     Text = group.Key ? $"{(all.Count == 1 ? "One object has" : $"{all.Count} objects have")} the right Uniclass code but a small spelling difference in its title, e.g. on {item} {said}"
                         : $"{(all.Count == 1 ? "One object has" : $"{all.Count} objects have")} a Uniclass code or title that is not the one in the LOIN Matrix, e.g. on {item} {said}" });
             }

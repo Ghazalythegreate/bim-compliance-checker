@@ -220,16 +220,42 @@ public class FolderReviewTests
     }
 
     [Fact]
-    public void The_project_is_found_in_a_folder_with_two_projects()
+    public void The_rules_of_one_client_are_never_used_for_another_without_saying_so()
     {
         var dir = Fixtures.TempDir();
         foreach (var f in Directory.GetFiles(Rules, "*.json")) File.Copy(f, Path.Combine(dir, Path.GetFileName(f)));
         File.WriteAllText(Path.Combine(dir, "ksia-qa.rules.json"), "{\"id\":\"k\",\"name\":\"K\",\"version\":\"1\",\"rules\":[]}");
-        File.WriteAllText(Path.Combine(dir, "ksia.project-profile.json"), "{}");
-        var set = ModelCheckSet.Load(dir, null, Path.Combine(dir, "ksia.project-profile.json"));
+        File.WriteAllText(Path.Combine(dir, "ksia.project-profile.json"), "{\"project\":{\"code\":\"KSIA\"}}");
+
+        var clients = ModelCheckSet.Clients(dir);
+        Assert.Equal(["hsr", "ksia"], clients.Select(c => c.Word));
+        Assert.True(clients[0].Usable);
+        Assert.Contains("Etihad Rail", clients[0].Name);
+        Assert.Contains("Check the open model", clients[1].Problem);
+
+        // 10.9 ran the HSR rules here without a word. Now the other client is refused, with the reason.
+        var refused = Assert.Throws<InvalidDataException>(() => ModelCheckSet.Load(dir, null, Path.Combine(dir, "ksia.project-profile.json")));
+        Assert.Contains("KSIA", refused.Message);
+        Assert.Contains("Check the open model", refused.Message);
+
+        // No client named and only one can be used: that one, and the set says which.
+        var set = ModelCheckSet.Load(dir, null);
+        Assert.Equal("hsr", set.Client);
         Assert.NotNull(set.TitleBlocks);
         Assert.True(set.Profile.HasValue("$profile.register.name"));
         Assert.NotEmpty(set.ParameterNames());
+
+        // Two clients that can both be used: never a guess.
+        foreach (var f in Directory.GetFiles(Rules, "hsr*.json")) File.Copy(f, Path.Combine(dir, "abc" + Path.GetFileName(f).Substring(3)));
+        Assert.Contains("Pick the client", Assert.Throws<InvalidDataException>(() => ModelCheckSet.Load(dir, null)).Message);
+        Assert.Equal("abc", ModelCheckSet.Load(dir, null, "abc").Client);
+        Assert.Equal("hsr", ModelCheckSet.Load(dir, null, "hsr").Client);
+
+        // Only a client that cannot be used: the reason, not "no rule sets were found".
+        var only = Fixtures.TempDir();
+        File.Copy(Path.Combine(dir, "ksia-qa.rules.json"), Path.Combine(only, "ksia-qa.rules.json"));
+        File.Copy(Path.Combine(dir, "ksia.project-profile.json"), Path.Combine(only, "ksia.project-profile.json"));
+        Assert.Contains("Check the open model", Assert.Throws<InvalidDataException>(() => ModelCheckSet.Load(only, null)).Message);
     }
 
     // ---------------- exports (test version 10.1) ----------------

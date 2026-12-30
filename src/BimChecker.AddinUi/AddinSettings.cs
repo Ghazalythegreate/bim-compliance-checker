@@ -21,6 +21,8 @@ namespace BimChecker.AddinUi
         /// <summary>Check a folder (files of an ACC review): the last folder.</summary>
         public string? ReviewFolder { get; set; }
         public bool ReviewSubfolders { get; set; }
+        /// <summary>Check a folder: the client whose rules were used last ("hsr").</summary>
+        public string? ReviewClient { get; set; }
         public bool IncludeProposed { get; set; } = true;
         public bool HidePassed { get; set; }
         public bool IncludeGeometry { get; set; } = true;

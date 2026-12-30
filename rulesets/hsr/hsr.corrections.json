@@ -1,0 +1,23 @@
+{
+  "about": "Checks of earlier checker versions that were wrong and have been corrected. When a comment copied with one of those versions is no longer found, the comment history shows it as 'Withdrawn, our rule changed' and never as 'Fixed'. 'before' is the first version with the corrected check. 'match' is a pattern for the words of the old comment.",
+  "corrections": [
+    {
+      "before": "10.8",
+      "part": "Drawing",
+      "match": "\\b(drawing number|document status)\\b.*\\bDWG\\b|\\bDWG\\b.*\\b(drawing number|document status)\\b",
+      "reason": "Before version 10.8 the checker read the old saved text of the drawing number field in the DWG instead of its live value, and missed the document status boxes of the title block. A comment of those versions on the drawing number or the document status in the DWG may have been false. Please take it back if the team has not answered it."
+    },
+    {
+      "before": "10.5",
+      "part": "Drawing",
+      "match": "\\((4[1-5]) characters, the limit is 40\\)|has (4[1-5]) characters and the limit is 40|over the 40 character limit[^:]*: (\"[^\"]*\" \\(4[1-5]\\)(; |\\.))+$",
+      "reason": "Before version 10.5 the limit for a title line was taken as 40 characters. The title block guide allows 45, so a title line of 41 to 45 characters was never wrong."
+    },
+    {
+      "before": "10.5",
+      "part": "Drawing",
+      "match": "the plot stamp, it (prints|shows)",
+      "reason": "Before version 10.5 the checker commented on the plot stamp. That check was removed, it is not asked for by the client's documents."
+    }
+  ]
+}

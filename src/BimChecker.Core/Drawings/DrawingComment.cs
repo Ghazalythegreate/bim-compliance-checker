@@ -71,9 +71,10 @@ public static class DrawingComment
         var left = d.Findings.Where(f => !f.ForReview).ToList();
         List<DrawingFinding> Take(params DrawingTopic[] topics) { var t = left.Where(f => topics.Contains(f.Topic)).ToList(); foreach (var f in t) left.Remove(f); return t; }
 
-        if (Take(DrawingTopic.NotInRegister).Count > 0)
-            list.Add(w.Pick($"I can't find this number in the {w.Register}. Please check the number, or have the drawing added to the {w.Register}.",
-                            $"This drawing number is not in the {w.Register}, please check it or add it there."));
+        // The same words everywhere (window, Excel, ACC text): no second wording for this one.
+        foreach (var f in Take(DrawingTopic.NotInRegister))
+            list.Add($"Drawing not found in the {w.Register}: {f.Found}{(string.IsNullOrEmpty(f.Expected) ? "" : $" is not in {f.Expected}")}. Please check the drawing number, or have the drawing added to the {w.Register}. " +
+                     $"The title, status, stage, revision and package were not checked, because the drawing is not in the {w.Register}.");
 
         // The revision box and the revision table usually go wrong together: say it once.
         var rev = Take(DrawingTopic.Revision);

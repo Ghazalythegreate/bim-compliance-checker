@@ -22,32 +22,92 @@ public sealed class ModelCheckSet
     public RuleSet? ModelRules => _rules.TryGetValue("model", out var r) ? r : null;
     public bool IncludeProposed { get; set; } = true;
 
+    /// <summary>The client whose rules are used ("hsr"): the first word of its rule set and profile file names.</summary>
+    public string Client { get; private set; } = "";
+    /// <summary>Its name for people: the client or project name of the profile, else the word in capitals.</summary>
+    public string ClientName { get; private set; } = "";
+    /// <summary>Checks of earlier versions that were wrong: their old findings are withdrawn, not called fixed.</summary>
+    public List<Correction> Corrections { get; private set; } = [];
+
+    /// <summary>One client found in the rules folder, and whether "Check a folder" can use its rules.</summary>
+    public sealed class ClientChoice
+    {
+        public string Word { get; init; } = "";
+        public string Name { get; init; } = "";
+        /// <summary>Rule sets made for one of the checks of a folder (splash screen, model, graphical, non-graphical, title blocks).</summary>
+        public int RuleSets { get; init; }
+        public string? ProfilePath { get; init; }
+        /// <summary>Why the folder check cannot use this client, or null when it can.</summary>
+        public string? Problem { get; init; }
+        public bool Usable => Problem is null;
+        public override string ToString() => Usable ? $"{Name} ({RuleSets} rule sets)" : Name + " (only for \"Check the open model\")";
+    }
+
+    /// <summary>Every client with rule sets in the rules folder: the ones the folder check can use first.</summary>
+    public static List<ClientChoice> Clients(string rulesFolder)
+    {
+        var files = RuleSetLoader.FilesIn(rulesFolder, "*.json").Where(f => RuleSetLoader.RetiredReason(f) is null).ToList();
+        var list = new List<ClientChoice>();
+        foreach (var g in files.Where(IsRules).GroupBy(Word).OrderBy(g => g.Key, StringComparer.Ordinal))
+        {
+            int tools = 0;
+            foreach (var f in g)
+                try { if (RuleSetLoader.Load(f).Tool is { Length: > 0 } t && (t.Equals("titleblocks", StringComparison.OrdinalIgnoreCase) || AccSummary.Parts4.Any(p => p.Tool.Equals(t, StringComparison.OrdinalIgnoreCase)))) tools++; }
+                catch (Exception) { }
+            var profile = files.FirstOrDefault(f => !IsRules(f) && Word(f) == g.Key && Path.GetFileName(f).IndexOf("profile", StringComparison.OrdinalIgnoreCase) >= 0);
+            string name = g.Key.ToUpperInvariant();
+            if (profile is not null)
+                try
+                {
+                    var p = ProjectProfile.Load(profile);
+                    foreach (var key in new[] { "$profile.project.client", "$profile.project.code", "$profile.project.name" })
+                        if (p.HasValue(key) && p.ResolveString(key) is { Length: > 0 and < 60 } v) { name = $"{g.Key.ToUpperInvariant()}, {v}"; break; }
+                }
+                catch (Exception) { }
+            string? problem = tools == 0 ? $"The rules of {name} are one rule set made for \"Check the open model\". They have no rule sets for a folder check (splash screen, model, graphical, non-graphical, title blocks) yet."
+                : profile is null ? $"No project profile was found for {name} in {rulesFolder}." : null;
+            list.Add(new ClientChoice { Word = g.Key, Name = name, RuleSets = tools, ProfilePath = profile, Problem = problem });
+        }
+        return list.OrderBy(c => c.Usable ? 0 : 1).ToList();
+    }
+
+    private static bool IsRules(string f) => f.EndsWith(".rules.json", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
     /// Finds the project in the rules folder: the rule set of each check, and the project profile that goes with them
-    /// (same first word in the file name, "hsr-..." with "hsr.project-profile.json").
+    /// (same first word in the file name, "hsr-..." with "hsr.project-profile.json"). The rules of one client are never
+    /// used in place of another's without it being said: a client that cannot be used, or no choice among several,
+    /// stops here with the reason.
     /// </summary>
-    /// <param name="preferred">A rule set or profile used last: its project wins when there are several.</param>
-    public static ModelCheckSet Load(string rulesFolder, string? registerPath, string? preferred = null)
+    /// <param name="client">The client's word ("hsr"), or one of its files. Null: the only client the folder check can use.</param>
+    public static ModelCheckSet Load(string rulesFolder, string? registerPath, string? client = null)
     {
         var set = new ModelCheckSet();
-        var files = RuleSetLoader.FilesIn(rulesFolder, "*.json").Where(f => RuleSetLoader.RetiredReason(f) is null).ToList();
-        var tools = new List<(string Word, string Tool, RuleSet Rules)>();
-        foreach (var f in files.Where(f => f.EndsWith(".rules.json", StringComparison.OrdinalIgnoreCase)))
+        var clients = Clients(rulesFolder);
+        var usable = clients.Where(c => c.Usable).ToList();
+        if (clients.Count == 0) throw new InvalidDataException($"No rule sets were found in {rulesFolder}. Run Install.cmd again from the latest zip.");
+        var word = string.IsNullOrWhiteSpace(client) ? null : Word(client!);
+        var chosen = word is null ? null : clients.FirstOrDefault(c => c.Word == word);
+        if (chosen is { Usable: false }) throw new InvalidDataException(chosen.Problem + " Use \"Check the open model\" for this client.");
+        if (chosen is null)
+        {
+            if (usable.Count == 0) throw new InvalidDataException(clients[0].Problem + " Use \"Check the open model\" for this client.");
+            if (usable.Count > 1) throw new InvalidDataException("Rules of several clients are installed (" + string.Join(", ", usable.Select(c => c.Name)) + "). Pick the client in the box \"Rules of\" first.");
+            chosen = usable[0];
+        }
+        set.Client = chosen.Word;
+        set.ClientName = chosen.Name;
+        set.Corrections = Correction.Load(rulesFolder, chosen.Word);
+        foreach (var f in RuleSetLoader.FilesIn(rulesFolder, "*.json").Where(f => RuleSetLoader.RetiredReason(f) is null && IsRules(f) && Word(f) == chosen.Word))
         {
             RuleSet rules;
             try { rules = RuleSetLoader.Load(f); } catch (Exception) { continue; }
-            if (rules.Tool is { Length: > 0 } tool) tools.Add((Word(f), tool, rules));
+            if (rules.Tool is not { Length: > 0 } tool) continue;
+            if (tool.Equals("titleblocks", StringComparison.OrdinalIgnoreCase)) set.TitleBlocks ??= rules;
+            else if (AccSummary.Parts4.Any(p => p.Tool.Equals(tool, StringComparison.OrdinalIgnoreCase)) && !set._rules.ContainsKey(tool))
+                set._rules[tool] = BuiltInRules.TakesGeometry(rules) ? BuiltInRules.WithGeometry(rules) : rules;
         }
-        if (tools.Count == 0) throw new InvalidDataException($"No rule sets were found in {rulesFolder}. Run Install.cmd again from the latest zip.");
-        var word = preferred is null ? null : Word(preferred);
-        if (word is null || !tools.Any(t => t.Word == word)) word = tools.GroupBy(t => t.Word).OrderByDescending(g => g.Count()).First().Key;
-        foreach (var t in tools.Where(t => t.Word == word))
-            if (t.Tool.Equals("titleblocks", StringComparison.OrdinalIgnoreCase)) set.TitleBlocks ??= t.Rules;
-            else if (AccSummary.Parts4.Any(p => p.Tool.Equals(t.Tool, StringComparison.OrdinalIgnoreCase)) && !set._rules.ContainsKey(t.Tool))
-                set._rules[t.Tool] = BuiltInRules.TakesGeometry(t.Rules) ? BuiltInRules.WithGeometry(t.Rules) : t.Rules;
-        var profile = files.FirstOrDefault(f => !f.EndsWith(".rules.json", StringComparison.OrdinalIgnoreCase) && Word(f) == word && Path.GetFileName(f).IndexOf("profile", StringComparison.OrdinalIgnoreCase) >= 0)
-            ?? throw new InvalidDataException($"No project profile was found for {word} in {rulesFolder}.");
-        set.Profile = ProjectProfile.Load(profile);
+        set.Profile = ProjectProfile.Load(chosen.ProfilePath!);
         if (!string.IsNullOrWhiteSpace(registerPath))
         {
             string? Setting(string key) => set.Profile.HasValue(key) ? set.Profile.ResolveString(key) : null;
@@ -56,7 +116,8 @@ public sealed class ModelCheckSet
         return set;
     }
 
-    private static string Word(string path) => new string(Path.GetFileName(path).TakeWhile(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+    /// <summary>The client's word of a file name ("hsr" of hsr-model.rules.json), or the word itself.</summary>
+    public static string Word(string path) => new string(Path.GetFileName(path).TakeWhile(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
 
     /// <summary>All parameters the four checks ask for, so the model is read once.</summary>
     public HashSet<string> ParameterNames()
