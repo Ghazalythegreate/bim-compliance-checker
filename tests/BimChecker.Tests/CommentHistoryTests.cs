@@ -261,6 +261,42 @@ public class CommentHistoryTests
         Assert.Contains(e.Earlier.Lines, l => l.Status == CommentHistory.Fixed && l.Part == "Splash screen");
     }
 
+    /// <summary>
+    /// Review folders written by the real versions 10.0 and 10.9 (made by running those versions of the code; BIMCHECK_OLDRUNS
+    /// names the folder that holds "runs100" and "runs109"). The same model comes back with its revision corrected, the
+    /// drawing unchanged.
+    /// </summary>
+    [Theory]
+    [InlineData("runs100", "10.0")]
+    [InlineData("runs109", "10.9")]
+    public void A_review_folder_written_by_an_earlier_version_is_read_and_followed(string name, string version)
+    {
+        if (Environment.GetEnvironmentVariable("BIMCHECK_OLDRUNS") is not { Length: > 0 } old || !Directory.Exists(Path.Combine(old, name))) return;
+        var (folder, runs, midp) = Setup();
+        Directory.CreateDirectory(runs);
+        foreach (var d in Directory.GetDirectories(Path.Combine(old, name)))
+        {
+            var to = Directory.CreateDirectory(Path.Combine(runs, Path.GetFileName(d))).FullName;
+            foreach (var f in Directory.GetFiles(d)) File.Copy(f, Path.Combine(to, Path.GetFileName(f)));
+        }
+        var log = new List<string>();
+        var run = Run(runs, folder, midp, p => Model(p, "AA"), log: log);
+        var m = run.Entries.Single(e => !e.Drawing);
+        Assert.Equal(version, m.Earlier!.Version);
+        var splash = Assert.Single(m.Earlier.Lines);
+        Assert.Equal("2 values do not match the MIDP or the BEP, e.g. the revision is 07 and should be AA.", splash.Text);
+        Assert.Equal(CommentHistory.Fixed, splash.Status);
+        var dr = run.Entries.Single(e => e.Drawing);
+        Assert.Equal(version, dr.Earlier!.Version);
+        Assert.NotEmpty(dr.Earlier.Lines);
+        // The drawing did not change: nothing of it is fixed, withdrawn or lost.
+        Assert.All(dr.Earlier.Lines, l => Assert.Contains(l.Status, new[] { CommentHistory.Open, CommentHistory.Changed }));
+        // New since then: the finding "not found in the MIDP", which the older versions did not write in a folder check
+        // (and the sign-off box, which this test's drawing has and the old run's drawing did not).
+        Assert.Equal(["Drawing: not in the register", "Drawing: sign-off"], dr.Lines.Where(l => l.Since == CommentHistory.New).Select(l => l.Key));
+        Assert.Equal(2, log.Count(t => t.StartsWith("Comment history | ") && t.Contains("version " + version)));
+    }
+
     [Fact]
     public void Version_10_9_is_older_than_10_10()
     {

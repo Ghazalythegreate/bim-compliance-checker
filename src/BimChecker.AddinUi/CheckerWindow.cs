@@ -334,7 +334,7 @@ namespace BimChecker.AddinUi
                 .Where(f => !RuleSetLoader.RetiredFiles.Contains(Path.GetFileName(f), StringComparer.OrdinalIgnoreCase)).ToList();
             foreach (var f in files.Where(IsRuleSet)) _rules.Items.Add(new FileChoice(f));
             _profile.Items.Add("(none)");
-            foreach (var f in files.Where(f => !IsRuleSet(f) && !f.EndsWith(".proposals.json", StringComparison.OrdinalIgnoreCase))) _profile.Items.Add(new FileChoice(f));
+            foreach (var f in files.Where(f => !IsRuleSet(f) && !f.EndsWith(".proposals.json", StringComparison.OrdinalIgnoreCase) && !f.EndsWith(".corrections.json", StringComparison.OrdinalIgnoreCase))) _profile.Items.Add(new FileChoice(f));
 
             _register.Items.Add("(none)");
             foreach (var f in RuleSetLoader.FilesIn(folder)

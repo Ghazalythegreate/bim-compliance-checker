@@ -190,3 +190,11 @@ No Uniclass and no 3D checks. Agreed with Ghazaly 2026-12-22:
 - One process per file, because reading several large DWGs in one process gave no gain. `KeepUnknownEntities` must stay on: without it the layers of Civil 3D objects are lost.
 - log.txt has the time of each step for both ways of reading.
 - Test on a real sheet: set `BIMCHECK_DRAWINGS` to a folder with P2426-1A1-EBH-DG-55119.dwg and .pdf.
+
+## Corrections (from test version 10.10)
+
+`hsr.corrections.json` lists checks of earlier checker versions that were wrong and have been corrected. The comment history
+uses it: a comment copied with such a version that is no longer found is shown as "Withdrawn, our rule changed", never as
+"Fixed". Each entry has `before` (the first version with the corrected check), `part` (the part of the review, or empty),
+`match` (a pattern for the words of the old comment) and `reason` (plain words, shown to the reviewer). Add an entry whenever
+a check is corrected in a way that makes old findings disappear. Another client gets its own `<client>.corrections.json`.
