@@ -64,7 +64,11 @@ public static class XlsxWriter
             Part("xl/styles.xml", Styles);
             for (int i = 0; i < sheets.Count; i++) Part($"xl/worksheets/sheet{i + 1}.xml", Sheet(sheets[i]));
         }
-        File.WriteAllBytes(path, memory.ToArray());
+        if (SafeFile.TryWrite(path, memory.ToArray(), 2) is { } problem)
+        {
+            try { File.Delete(path + ".tmp"); } catch (Exception) { }
+            throw problem;
+        }
     }
 
     // Cell styles: 0 normal, 1 title, 2 note, 3 header, 4 cell, 5 marked cell, 6 cell to write in (text), 7 the same, marked.

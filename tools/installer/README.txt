@@ -133,6 +133,28 @@ Check exports: the NWC and IFC against the model (from test version 10.1)
     - A model with no NWC and no IFC in the folder gets no "Exports" lines.
     - Revit models are not compared yet.
 
+What changed in test version 10.8 (corrections only)
+  1. Title block values that are fields (DWG).
+     A drawing number is often a field: it shows the name of the layout. The
+     file keeps the old text until somebody opens it, so a sheet copied from
+     another one was reported with the other sheet's number. The tool now
+     works the field out again: layout name, file name, sums on them, and
+     fields on objects. Any other field keeps its saved text, and is never
+     "To fix" on that text alone.
+  2. Document status is read from both boxes, SH_SUITABILITY1 and
+     SH_SUITABILITY2.
+  3. A title block inside another block (a bound drawing) is found. With
+     several title blocks on one layout, the one with the sheet's own number
+     is taken.
+  4. When the DWG and the PDF disagree, "To fix" is only for what is proven
+     against the MIDP. Otherwise it is "To check", with the reason.
+  5. "Check a folder" no longer stops because review.json is in use by
+     another program (OneDrive). It tries again and goes on. An Excel that is
+     open or in use is saved beside it as "... (2).xlsx". A file is no longer
+     skipped as "the program closed" after an ordinary error.
+  log.txt names each field whose saved text was old, and each field that could
+  not be updated.
+
 What changed in test version 10.7
   - New sheet "Fixes to apply" in the findings Excel of a Civil 3D model:
     one row per value to change, with the suggested value and a Yes / No

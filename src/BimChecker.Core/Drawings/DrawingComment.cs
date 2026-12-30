@@ -162,7 +162,7 @@ public static class DrawingComment
             {
                 DrawingTopic.Unreadable => $"the {f.Source}, I couldn't read its title block",
                 DrawingTopic.Stage => $"the project stage wording, it says {V(f.Found)} and the {w.Register} has {V(f.Expected)}",
-                DrawingTopic.Mismatch => $"the {f.Label}, it is {V(f.Found)} in the DWG but {V(f.FoundInPdf)} on the PDF (maybe the PDF needs a replot)",
+                DrawingTopic.Mismatch => $"the {f.Label}, it is {V(f.Found)} in the DWG but {V(f.FoundInPdf)} on the PDF {(f.Unsure is null ? "(maybe the PDF needs a replot)" : "(please look at the value in the open DWG)")}",
                 DrawingTopic.ViewportScale => $"the scale, the title block says {f.Found} but the main viewport is at {f.Expected}",
                 DrawingTopic.Xrefs => f.Items!.Count == 1 ? $"the xref {f.Items[0]}, it can't be found" : $"the xrefs, {Count(f.Items.Count)} can't be found ({Some(f.Items)})",
                 _ => Lower(f.Problem.TrimEnd('.')),

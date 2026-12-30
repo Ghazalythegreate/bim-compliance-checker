@@ -53,7 +53,7 @@ public sealed class ReferenceRun
         for (int i = 2; Directory.Exists(folder); i++) folder = Path.Combine(runsFolder, name + " (" + i + ")");
         var run = new ReferenceRun { SourceFolder = sourceFolder, Folder = folder };
         foreach (var f in files) run.Models.Add(new ReferenceRunItem { Path = f });
-        run.Write();
+        if (run.Keep() is { } problem) throw new IOException(problem.Message, problem);
         return run;
     }
 
@@ -75,8 +75,7 @@ public sealed class ReferenceRun
     public static ReferenceRun? Open(string runFolder)
     {
         var path = Path.Combine(runFolder, StateFile);
-        if (!File.Exists(path)) return null;
-        var run = JsonSerializer.Deserialize<ReferenceRun>(File.ReadAllText(path), Engine.ModelSnapshot.JsonOptions);
+        var run = SafeFile.Read(path, text => JsonSerializer.Deserialize<ReferenceRun>(text, Engine.ModelSnapshot.JsonOptions));
         if (run is null) return null;
         run.Folder = runFolder;
         return run;
@@ -225,14 +224,18 @@ public sealed class ReferenceRun
 
     public string PackagePath(ReferenceRunItem item) => Path.Combine(Folder, item.Package ?? "?");
 
-    public void Write()
+    private bool _held;
+
+    /// <summary>Keeps the run; as in the folder check, reading never stops because another program holds this file.</summary>
+    public void Write() => Keep();
+
+    private Exception? Keep()
     {
-        Directory.CreateDirectory(Folder);
-        var path = Path.Combine(Folder, StateFile);
-        var tmp = path + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(this, Engine.ModelSnapshot.JsonOptions));
-        if (File.Exists(path)) File.Delete(path);
-        File.Move(tmp, path);
+        try { Directory.CreateDirectory(Folder); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return ex; }
+        var problem = SafeFile.TryWrite(Path.Combine(Folder, StateFile), System.Text.Encoding.UTF8.GetBytes(JsonSerializer.Serialize(this, Engine.ModelSnapshot.JsonOptions)), _held ? 0.5 : 5);
+        _held = problem is not null;
+        return problem;
     }
 
     private string PackageName(ReferenceRunItem item)

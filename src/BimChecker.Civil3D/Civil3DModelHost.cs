@@ -9,6 +9,7 @@ using Autodesk.AutoCAD.Geometry;
 using Autodesk.Civil.ApplicationServices;
 using Autodesk.Civil.DatabaseServices;
 using BimChecker.AddinUi;
+using BimChecker.Core.Drawings;
 using BimChecker.Core.Engine;
 using AcDocument = Autodesk.AutoCAD.ApplicationServices.Document;
 using AcEntity = Autodesk.AutoCAD.DatabaseServices.Entity;
@@ -41,7 +42,9 @@ namespace BimChecker.Civil3D
         public Civil3DModelHost(AcDocument doc) { _doc = doc; }
 
         /// <summary>For the drawing check: only the layer and title block readers below may be used on it.</summary>
-        internal Civil3DModelHost(Database side) { _side = side; _doc = null!; }
+        internal Civil3DModelHost(Database side, bool inMemory) { _side = side; _inMemory = inMemory; _doc = null!; }
+        /// <summary>The drawing was read from its file into memory and is not open on screen: updating its fields changes nothing for anybody.</summary>
+        private readonly bool _inMemory;
 
         /// <summary>Reads a DWG for the drawing check without opening it on screen.</summary>
         public BimChecker.Core.Drawings.DrawingFile ReadDwg(string path) => Civil3DDrawings.Read(path);
@@ -371,6 +374,7 @@ namespace BimChecker.Civil3D
             try { if (_side is null) m.Document["CurrentLayout"] = LayoutManager.Current.CurrentLayout; }
             catch (System.Exception ex) { m.ReadNotes.Add("Current layout: " + ex.Message); }
 
+            var path = string.IsNullOrEmpty(m.FilePath) ? Db.Filename : m.FilePath!;
             var dict = (DBDictionary)tr.GetObject(Db.LayoutDictionaryId, OpenMode.ForRead);
             foreach (DBDictionaryEntry entry in dict)
             {
@@ -379,6 +383,7 @@ namespace BimChecker.Civil3D
                 var space = (BlockTableRecord)tr.GetObject(lay.BlockTableRecordId, OpenMode.ForRead);
                 var texts = new List<TextItem>();
                 var onLayout = new List<(SnapshotElement E, double Area)>();
+                var inner = new List<BlockReference>();
                 foreach (ObjectId id in space)
                 {
                     if (!id.ObjectClass.IsDerivedFrom(Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference))))
@@ -387,38 +392,35 @@ namespace BimChecker.Civil3D
                         continue;
                     }
                     var br = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
-                    if (br.AttributeCollection.Count == 0 || !br.Visible || LayerHidden(br.LayerId, tr, frozenOnly: true)) continue;
+                    if (!br.Visible || LayerHidden(br.LayerId, tr, frozenOnly: true)) continue;
+                    inner.Add(br);
+                    if (br.AttributeCollection.Count == 0) continue;
                     // Plain texts drawn inside the block (labels and fixed values such as "C3D VERSION" "2024").
                     try
                     {
                         var def = (BlockTableRecord)tr.GetObject(br.BlockTableRecord, OpenMode.ForRead);
                         foreach (ObjectId tid in def)
-                            if (TextOf(tr.GetObject(tid, OpenMode.ForRead), br.BlockTransform) is { } inner) texts.Add(inner);
+                            if (TextOf(tr.GetObject(tid, OpenMode.ForRead), br.BlockTransform) is { } drawn) texts.Add(drawn);
                     }
                     catch (System.Exception) { }
-                    var name = BlockName(br, tr);
-                    var e = new SnapshotElement { Id = Id(id), Kind = "TitleBlock", Category = "Title Blocks", Name = name };
-                    e.Props["Container"] = lay.LayoutName;
-                    e.Props["Layout"] = lay.LayoutName;
-                    e.Props["BlockName"] = name;
-                    Extents3d? outer = null;
-                    try { outer = br.GeometricExtents; } catch (System.Exception) { }
-                    foreach (ObjectId aid in br.AttributeCollection)
+                    var e = TitleBlockElement(br, lay.LayoutName, path, tr, out var area);
+                    m.Elements.Add(e);
+                    onLayout.Add((e, area));
+                }
+                // A bound drawing can hold its title block inside another block. Looked for only when none is placed on the layout itself.
+                // Drawings only: a title block is never part of a model check.
+                if (_side is not null && !onLayout.Any(x => TitleBlockPick.IsTitleBlock(x.E)) && lay.LayoutName.IndexOf("SPLASH", StringComparison.OrdinalIgnoreCase) < 0)
+                {
+                    try
                     {
-                        if (tr.GetObject(aid, OpenMode.ForRead) is not AttributeReference a || string.IsNullOrEmpty(a.Tag)) continue;
-                        // Not seen on the sheet, so not part of it: the template keeps a hidden revision row with "XX" in it.
-                        if (a.Invisible || !a.Visible || LayerHidden(a.LayerId, tr, frozenOnly: false)) continue;
-                        var text = a.IsMTextAttribute ? a.MTextAttribute.Text : a.TextString;
-                        // Multi-line attributes keep their line breaks (title lines are checked for length).
-                        e.Props[a.Tag] = (text ?? "").Replace("\r", "").Trim();
-                        if (outer is { } o && Box(a, o) is { } box)
+                        foreach (var br in TitleBlocksInside(inner, tr))
                         {
-                            e.FieldBoxes ??= new Dictionary<string, FieldBox>(StringComparer.OrdinalIgnoreCase);
-                            e.FieldBoxes[a.Tag] = box;
+                            var e = TitleBlockElement(br, lay.LayoutName, path, tr, out _);
+                            m.Elements.Add(e);
+                            AddinSettings.Log($"  title block of {lay.LayoutName} found inside another block: {e.Name}");
                         }
                     }
-                    m.Elements.Add(e);
-                    onLayout.Add((e, outer is { } ob ? (ob.MaxPoint.X - ob.MinPoint.X) * (ob.MaxPoint.Y - ob.MinPoint.Y) : 0));
+                    catch (System.Exception ex) { AddinSettings.Log($"  title blocks inside other blocks, {lay.LayoutName}: {ex.Message}"); }
                 }
                 // Values written as plain text, not attributes, go on the layout's largest block (the splash screen
                 // or title block itself), unless an attribute of the same name is already there.
@@ -428,6 +430,77 @@ namespace BimChecker.Civil3D
                 foreach (var kv in LooseText.Fields(texts, main.Props.Keys.ToList()))
                     if (!main.Props.ContainsKey(kv.Key)) main.Props[kv.Key] = kv.Value;
             }
+        }
+
+        /// <summary>One inserted block with attributes as a "TitleBlock" element.</summary>
+        private SnapshotElement TitleBlockElement(BlockReference br, string layout, string path, Transaction tr, out double area)
+        {
+            var name = BlockName(br, tr);
+            var e = new SnapshotElement { Id = Id(br.ObjectId), Kind = "TitleBlock", Category = "Title Blocks", Name = name };
+            e.Props["Container"] = layout;
+            e.Props["Layout"] = layout;
+            e.Props["BlockName"] = name;
+            Extents3d? outer = null;
+            try { outer = br.GeometricExtents; } catch (System.Exception) { }
+            foreach (ObjectId aid in br.AttributeCollection)
+            {
+                if (tr.GetObject(aid, OpenMode.ForRead) is not AttributeReference a || string.IsNullOrEmpty(a.Tag)) continue;
+                // Not seen on the sheet, so not part of it: the template keeps a hidden revision row with "XX" in it.
+                if (a.Invisible || !a.Visible || LayerHidden(a.LayerId, tr, frozenOnly: false)) continue;
+                var text = a.IsMTextAttribute ? a.MTextAttribute.Text : a.TextString;
+                bool field = false;
+                try { field = a.HasFields; } catch (System.Exception) { }
+                if (field)
+                {
+                    var now = Civil3DFields.Text(a, text ?? "", layout, path, Db, _inMemory, tr);
+                    if (!now.Sure)
+                    {
+                        e.Unsure ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                        e.Unsure[a.Tag] = "it is a field, and the text saved in the file may be older than what the open drawing shows";
+                    }
+                    else if (!string.Equals(now.Text.Trim(), (text ?? "").Trim(), StringComparison.Ordinal))
+                        AddinSettings.Log($"  {layout}, {a.Tag}: the file holds the old field text '{text}'; read as '{now.Text}'");
+                    text = now.Text;
+                }
+                // Multi-line attributes keep their line breaks (title lines are checked for length).
+                e.Props[a.Tag] = (text ?? "").Replace("\r", "").Trim();
+                if (outer is { } o && Box(a, o) is { } box)
+                {
+                    e.FieldBoxes ??= new Dictionary<string, FieldBox>(StringComparer.OrdinalIgnoreCase);
+                    e.FieldBoxes[a.Tag] = box;
+                }
+            }
+            area = outer is { } ob ? (ob.MaxPoint.X - ob.MinPoint.X) * (ob.MaxPoint.Y - ob.MinPoint.Y) : 0;
+            return e;
+        }
+
+        /// <summary>
+        /// The visible blocks with a drawing number attribute inside the given blocks, at any depth. Each block definition is
+        /// looked at once; attached drawings (xrefs) are left out.
+        /// </summary>
+        private static List<BlockReference> TitleBlocksInside(IEnumerable<BlockReference> placed, Transaction tr)
+        {
+            var found = new List<BlockReference>();
+            var done = new HashSet<ObjectId>();
+            var todo = new Queue<ObjectId>(placed.Select(b => b.BlockTableRecord));
+            var references = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference));
+            while (todo.Count > 0)
+            {
+                var at = todo.Dequeue();
+                if (!done.Add(at)) continue;
+                var def = (BlockTableRecord)tr.GetObject(at, OpenMode.ForRead);
+                if (def.IsFromExternalReference) continue;
+                foreach (ObjectId id in def)
+                {
+                    if (!id.ObjectClass.IsDerivedFrom(references)) continue;
+                    var br = (BlockReference)tr.GetObject(id, OpenMode.ForRead);
+                    if (!br.Visible || LayerHidden(br.LayerId, tr, frozenOnly: true)) continue;
+                    var tags = new List<string>();
+                    foreach (ObjectId aid in br.AttributeCollection) if (tr.GetObject(aid, OpenMode.ForRead) is AttributeReference a) tags.Add(a.Tag ?? "");
+                    if (TitleBlockPick.HasNumber(tags)) found.Add(br); else todo.Enqueue(br.BlockTableRecord);
+                }
+            }
+            return found;
         }
 
         /// <summary>The layer is frozen, or (unless <paramref name="frozenOnly"/>) switched off. An insert on a layer that is only off still shows its parts on other layers.</summary>

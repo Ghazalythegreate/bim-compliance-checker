@@ -36,6 +36,10 @@ public sealed class DrawingFinding
     /// <summary>A title over the limit: the lines it fits in.</summary>
     public List<string>? Split { get; set; }
     public string? RuleId { get; set; }
+    /// <summary>Why the DWG's value may not be what people see on the sheet, or null when it is sure.</summary>
+    public string? Unsure { get; set; }
+    /// <summary>The title block attribute the finding is about (DRAWINGNUMBER), when there is one.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public string? Tag { get; set; }
 }
 
 /// <summary>One drawing: its DWG and PDF, what was found, and the comment for ACC.</summary>
@@ -166,7 +170,8 @@ public sealed class DrawingCheck
                 var side = new Side { File = file, Sheet = sheets[i], Shared = sheets.Count > 1, First = i == 0 };
                 var written = Value(sheets[i].TitleBlock!, "drawingNumber");
                 // One sheet: the file name says which drawing it should be. Several: only the sheets themselves can.
-                var number = side.Shared ? Base(written) : Base(file.Name) ?? Base(written);
+                var number = !side.Shared ? Base(file.Name) ?? Base(written)
+                    : NotSure(sheets[i].TitleBlock, "drawingNumber") is null ? Base(written) : Base(sheets[i].Name) ?? Base(written);
                 Place(side, number ?? (side.Shared ? file.Name + " " + sheets[i].Name : file.Name));
             }
         }
@@ -207,6 +212,14 @@ public sealed class DrawingCheck
 
         foreach (var side in Sides(d)) if (side.Block is not null) TitleBlock(r, d, side);
         if (On("pairs")) Pair(r, d);
+        // What only the DWG says, with a value that may be old, is not proven.
+        foreach (var f in r.Findings)
+            if (f.Source == "DWG" && f.RuleId is not null && !f.ForReview && d.Dwg?.Block?.Unsure is { } unsure && Reason(unsure, f) is { } why)
+            {
+                f.ForReview = true;
+                f.Unsure = why;
+                f.Problem = $"{f.Problem.TrimEnd()} To check in the open DWG: {why}.";
+            }
         if (On("filename")) foreach (var side in Sides(d)) FileName(r, d, side);
         if (d.Dwg is { } dwg)
         {
@@ -245,7 +258,7 @@ public sealed class DrawingCheck
             foreach (var f in x.Findings)
             {
                 var (topic, label) = Topic(x.Rule, f.FixProperty);
-                var n = new DrawingFinding { Topic = topic, Label = label, Source = side.File.Kind, Problem = Named(f.Problem, f.FixProperty, label), Found = f.Found, Expected = f.Suggested, ForReview = f.ForReview || x.Status == ResultStatus.Review, RuleId = x.Rule.Id };
+                var n = new DrawingFinding { Topic = topic, Label = label, Source = side.File.Kind, Problem = Named(f.Problem, f.FixProperty, label), Found = f.Found, Expected = f.Suggested, ForReview = f.ForReview || x.Status == ResultStatus.Review, RuleId = x.Rule.Id, Tag = f.FixProperty };
                 if (topic == DrawingTopic.TitleLength && x.Rule.Check?.MaxLineLength is int max)
                 {
                     n.Items = Lines(Value(side.Block!, "drawingTitle")).Where(l => l.Length > max).ToList();
@@ -273,6 +286,20 @@ public sealed class DrawingCheck
             && Same(f.Found, n.Found) && Same(f.Expected, n.Expected));
         if (same is null) r.Findings.Add(n); else same.Source = "DWG and PDF";
     }
+
+    private static string? Reason(Dictionary<string, string> unsure, DrawingFinding f)
+    {
+        // The title is read from several attributes; one old line is enough.
+        if (f.Topic is DrawingTopic.Title or DrawingTopic.TitleLength) return unsure.FirstOrDefault(kv => CheckRunner.FieldKey(kv.Key).Contains("TITLE")).Value;
+        if (f.Tag is null) return null;
+        var key = CheckRunner.FieldKey(f.Tag);
+        return unsure.FirstOrDefault(kv => CheckRunner.FieldKey(kv.Key) == key).Value;
+    }
+
+    /// <summary>Why the value of this title block field may be old or from another block, or null when it is sure.</summary>
+    private string? NotSure(SnapshotElement? block, string field) =>
+        block?.Unsure is not { Count: > 0 } unsure ? null
+            : CheckRunner.FindFields(block.Props, _profile.ResolveList(["$profile.titleBlock.fields." + field])).Select(h => unsure.TryGetValue(h.Key, out var why) ? why : null).FirstOrDefault(w => w is not null);
 
     private static bool Same(string? a, string? b) => DocumentRegister.Normal(a) == DocumentRegister.Normal(b);
 
@@ -311,7 +338,7 @@ public sealed class DrawingCheck
     {
         var hits = CheckRunner.FindFields(block.Props, _profile.ResolveList(["$profile.titleBlock.fields." + field]));
         if (hits.Count == 0) return null;
-        return field == "drawingTitle" ? string.Join("\n", hits.SelectMany(h => Lines(h.Value))) : hits[0].Value?.Trim() ?? "";
+        return field == "drawingTitle" ? string.Join("\n", hits.SelectMany(h => Lines(h.Value))) : CheckRunner.OneLine(hits);
     }
 
     private static IEnumerable<string> Lines(string? v) => (v ?? "").Replace("\\P", "\n").Replace("\r", "").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0);
@@ -338,10 +365,15 @@ public sealed class DrawingCheck
             var rule = r.Findings.Where(q => q.Topic == f.Topic && q.Label == f.Label && q.RuleId is not null).ToList();
             var expected = rule.Select(q => q.Expected).FirstOrDefault(e => !string.IsNullOrEmpty(e));
             foreach (var q in rule) r.Findings.Remove(q);
+            // "To fix" needs proof: a rule that fails on what the PDF shows, or on a DWG value that is sure. A value that is
+            // empty in the DWG but printed on the PDF was missed by the reader or typed after the plot: not proof either.
+            var unsure = NotSure(a, f.Field) ?? (string.IsNullOrWhiteSpace(x) ? "it is printed on the PDF, so it may be filled in the DWG in a way this check cannot read" : null);
+            bool proven = rule.Any(q => !q.ForReview && (q.Source != "DWG" || unsure is null));
             r.Findings.Add(new DrawingFinding
             {
-                Topic = DrawingTopic.Mismatch, Source = "DWG and PDF", Label = f.Label, Found = Show(x), FoundInPdf = Show(y), Expected = expected, ForReview = rule.Count == 0 || rule.All(q => q.ForReview),
-                Problem = $"The {f.Label} is {Quote(x)} in the DWG and {Quote(y)} on the PDF" + (expected is null ? "." : $"; it should be '{expected}'."),
+                Topic = DrawingTopic.Mismatch, Source = "DWG and PDF", Label = f.Label, Found = Show(x), FoundInPdf = Show(y), Expected = expected, ForReview = !proven, Unsure = proven ? null : unsure,
+                Problem = $"The {f.Label} is {Quote(x)} in the DWG and {Quote(y)} on the PDF" + (expected is null ? "." : $"; it should be '{expected}'.")
+                    + (proven || unsure is null ? "" : $" To check in the open DWG: {unsure}."),
             });
         }
     }

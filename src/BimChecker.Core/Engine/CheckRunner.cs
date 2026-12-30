@@ -971,11 +971,12 @@ public sealed class CheckRunner
             var hits = FindFields(fields, names);
             if (hits.Count == 0) continue;
             checkedCount++;
-            var field = hits[0].Key;
+            // A value over two boxes (SH_SUITABILITY1 and 2) is read as one; the box that is filled in is the one to name.
+            var field = (hits.FirstOrDefault(h => !string.IsNullOrWhiteSpace(h.Value)) is { Key: not null } filled ? filled : hits[0]).Key;
             // A title split over several fields (TITLE1, TITLE2...) is read as one text, a line per field.
             var value = compare == "lines" || c.MaxLineLength is not null
                 ? string.Join("\n", hits.Select(h => h.Value?.Trim() ?? "").Where(v => v.Length > 0))
-                : hits[0].Value?.Trim() ?? "";
+                : OneLine(hits);
             (lastField, lastValue) = (field, value);
             var problems = new List<string>();
             var expectedHere = expected;
@@ -1347,6 +1348,10 @@ public sealed class CheckRunner
         }
         return result;
     }
+
+    /// <summary>The value of one or more fields in one line: the filled ones, each different text once.</summary>
+    internal static string OneLine(List<KeyValuePair<string, string?>> hits) =>
+        string.Join(" ", hits.Select(h => h.Value?.Trim() ?? "").Where(v => v.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase));
 
     private static string FullName(string shortName, CheckSpec c) =>
         (c.Properties ?? []).Append(c.Property).FirstOrDefault(p => p is not null && Short(p) == shortName) ?? shortName;

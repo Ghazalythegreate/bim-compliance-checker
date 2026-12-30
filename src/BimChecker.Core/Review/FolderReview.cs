@@ -146,15 +146,15 @@ public sealed class FolderReview
         for (int i = 2; Directory.Exists(folder); i++) folder = Path.Combine(runsFolder, name + " (" + i + ")");
         var run = new FolderReview { SourceFolder = sourceFolder, Folder = folder, RegisterPath = registerPath, RegisterTime = TimeOf(registerPath) };
         run.Files.AddRange(files.Select(f => new ReviewFile { Path = f.Path, Drawing = f.Drawing }));
-        run.Write();
+        // Nothing can be written there at all: said now, not after an hour of checking.
+        if (run.Keep() is { } problem) throw new IOException(problem.Message, problem);
         return run;
     }
 
     public static FolderReview? Open(string runFolder)
     {
         var path = Path.Combine(runFolder, StateFile);
-        if (!File.Exists(path)) return null;
-        var run = JsonSerializer.Deserialize<FolderReview>(File.ReadAllText(path), ModelSnapshot.JsonOptions);
+        var run = SafeFile.Read(path, text => JsonSerializer.Deserialize<FolderReview>(text, ModelSnapshot.JsonOptions));
         if (run is not null) run.Folder = runFolder;
         return run;
     }
@@ -220,6 +220,19 @@ public sealed class FolderReview
     public void CheckAll(ModelCheckSet checks, Func<string, Action<string>, ModelSnapshot> readModel, Func<string, DrawingFile> readDrawing,
         Func<bool> stop, Action<int, int, string, string> progress, string? justificationsFolder = null, IEnumerable<string>? drawingChecksOff = null, Action<string>? log = null)
     {
+        try { CheckEach(checks, readModel, readDrawing, stop, progress, justificationsFolder, drawingChecksOff, log); }
+        catch (Exception)
+        {
+            // An error of our own, the program is still running: the file is waiting again, not "closed the program".
+            foreach (var f in Files.Where(f => f.State == ReviewFile.Reading)) f.State = ReviewFile.Waiting;
+            Write(log);
+            throw;
+        }
+    }
+
+    private void CheckEach(ModelCheckSet checks, Func<string, Action<string>, ModelSnapshot> readModel, Func<string, DrawingFile> readDrawing,
+        Func<bool> stop, Action<int, int, string, string> progress, string? justificationsFolder, IEnumerable<string>? drawingChecksOff, Action<string>? log)
+    {
         Stopped = false;
         int number = 0;
         var order = Files.OrderBy(f => f.Drawing).ToList();
@@ -237,7 +250,7 @@ public sealed class FolderReview
             file.State = ReviewFile.Reading;
             file.FileTime = TimeOf(file.Path);
             file.Error = null;
-            Write();
+            Write(log);
             try
             {
                 Tell("Opening...");
@@ -248,7 +261,7 @@ public sealed class FolderReview
             {
                 file.State = ReviewFile.Waiting;
                 Stopped = true;
-                Write();
+                Write(log);
                 return false;
             }
             catch (Exception ex)
@@ -258,7 +271,7 @@ public sealed class FolderReview
                 log?.Invoke($"Folder check, {file.Name}: {ex}");
             }
             file.Seconds = Math.Round((DateTime.Now - started).TotalSeconds, 1);
-            Write();
+            Write(log);
             return true;
         }
 
@@ -302,7 +315,7 @@ public sealed class FolderReview
         // A drawing that could not be opened shows in red with the reason and what to do, and counts as not checked.
         if (!Stopped)
             foreach (var kv in unopened.Where(kv => kv.Key.State == ReviewFile.Done)) { kv.Key.State = ReviewFile.Failed; kv.Key.Error = kv.Value; }
-        Write();
+        Write(log);
     }
 
     // ---------------- exports ----------------
@@ -461,8 +474,7 @@ public sealed class FolderReview
             foreach (var (check, why) in p.NotChecked) e.Notes.Add($"{p.Name}, {check}: not checked. {why}");
         }
         e.Excel = Unique(ReferencePackage.SafeFileName(s.Model) + " - findings.xlsx");
-        if (more is null || (more.Rows.Count == 0 && more.Notes.Count <= 1)) s.SaveExcel(Path.Combine(Folder, e.Excel));
-        else XlsxWriter.Write(Path.Combine(Folder, e.Excel), [.. s.Sheets(), more]);
+        e.Excel = WriteExcel(e.Excel, more is null || (more.Rows.Count == 0 && more.Notes.Count <= 1) ? s.Sheets() : [.. s.Sheets(), more]);
         return e;
     }
 
@@ -492,7 +504,11 @@ public sealed class FolderReview
         Entries.RemoveAll(e => e.Drawing);
         DrawingsChecked = true;
         Skipped = report.Skipped;
-        const string excel = DrawingsExcel;
+        _drawingSheet = report.Drawings.Count > 0 ? DrawingSheet(report) : null;
+        var excel = DrawingsExcel;
+        if (_drawingSheet is not null)
+            try { excel = WriteExcel(DrawingsExcel, [_drawingSheet]); }
+            catch (Exception ex) { log?.Invoke("Folder check, drawings, Excel: " + ex.Message); }
         foreach (var d in report.Drawings)
         {
             var e = new ReviewEntry { Name = d.Number, Drawing = true, Notes = [.. d.Notes], Excel = excel };
@@ -502,8 +518,6 @@ public sealed class FolderReview
             if (e.Lines.Count == 0) e.Lines.Add(new ReviewLine { Part = "Drawing", Finding = false, Text = d.Notes.Count > 0 ? "Not everything could be checked." : "Title block and layers checked, no comments." });
             Entries.Add(e);
         }
-        _drawingSheet = report.Drawings.Count > 0 ? DrawingSheet(report) : null;
-        if (_drawingSheet is not null) XlsxWriter.Write(Path.Combine(Folder, DrawingsExcel), [_drawingSheet]);
     }
 
     // ---------------- drawings against their models ----------------
@@ -587,7 +601,11 @@ public sealed class FolderReview
             }
         }
         if (all.Count == 0) return;
-        try { XlsxWriter.Write(Path.Combine(Folder, DrawingsExcel), _drawingSheet is null ? [DrawingMatch.DrawingMatchOutput.Sheet(all)] : [_drawingSheet, DrawingMatch.DrawingMatchOutput.Sheet(all)]); }
+        try
+        {
+            var excel = WriteExcel(DrawingsExcel, _drawingSheet is null ? [DrawingMatch.DrawingMatchOutput.Sheet(all)] : [_drawingSheet, DrawingMatch.DrawingMatchOutput.Sheet(all)]);
+            foreach (var e in Entries.Where(e => e.Drawing)) e.Excel = excel;
+        }
         catch (Exception ex) { log?.Invoke("Folder check, drawing against model, Excel: " + ex.Message); }
     }
 
@@ -606,14 +624,38 @@ public sealed class FolderReview
 
     // ---------------- keeping it ----------------
 
-    public void Write()
+    private bool _held;
+
+    /// <summary>
+    /// Keeps the run. The folder is often inside OneDrive, which holds a file while it uploads it: tried again for some
+    /// seconds, and a check never stops because of this file (the next step writes it again).
+    /// </summary>
+    public void Write(Action<string>? log = null)
     {
-        Directory.CreateDirectory(Folder);
-        var path = Path.Combine(Folder, StateFile);
-        var tmp = path + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(this, ModelSnapshot.JsonOptions));
-        if (File.Exists(path)) File.Delete(path);
-        File.Move(tmp, path);
+        if (Keep() is { } problem) log?.Invoke($"Folder check, {StateFile} could not be updated now, the check goes on: {problem.Message}");
+    }
+
+    private Exception? Keep()
+    {
+        try { Directory.CreateDirectory(Folder); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return ex; }
+        // Held the whole time on the last write: do not wait that long at every file.
+        var problem = SafeFile.TryWrite(Path.Combine(Folder, StateFile), new UTF8Encoding(false).GetBytes(JsonSerializer.Serialize(this, ModelSnapshot.JsonOptions)), _held ? 0.5 : 5);
+        _held = problem is not null;
+        return problem;
+    }
+
+    /// <summary>Writes an Excel in the run folder and gives its name: "... (2).xlsx" when the first one is open in Excel or held by another program.</summary>
+    private string WriteExcel(string file, IReadOnlyList<XlsxSheet> sheets)
+    {
+        for (int i = 1; ; i++)
+        {
+            var name = i == 1 ? file : Path.GetFileNameWithoutExtension(file) + $" ({i}).xlsx";
+            // Another file's Excel is never written over.
+            if (i > 1 && Entries.Any(e => !e.Drawing && string.Equals(e.Excel, name, StringComparison.OrdinalIgnoreCase))) continue;
+            try { XlsxWriter.Write(Path.Combine(Folder, name), sheets); return name; }
+            catch (Exception ex) when (i < 4 && (ex is IOException or UnauthorizedAccessException)) { }
+        }
     }
 
     /// <summary>Every comment with something ticked, each under its file name.</summary>

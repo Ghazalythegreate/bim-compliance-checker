@@ -41,7 +41,7 @@ namespace BimChecker.Civil3D
                 using var db = new Database(false, true);
                 db.ReadDwgFile(path, FileOpenMode.OpenForReadAndAllShare, true, "");
                 db.CloseInput(true);
-                Read(db, file);
+                Read(db, file, inMemory: true);
                 return file;
             }
             catch (System.Exception ex)
@@ -56,7 +56,7 @@ namespace BimChecker.Civil3D
                 {
                     if (!string.Equals(doc.Name, path, StringComparison.OrdinalIgnoreCase)) continue;
                     file = new DrawingFile { Path = path };
-                    Read(doc.Database, file);
+                    Read(doc.Database, file, inMemory: false);
                     return file;
                 }
             }
@@ -74,7 +74,7 @@ namespace BimChecker.Civil3D
                     StepTrace.Step("opening " + name);
                     opened = AcApp.DocumentManager.Open(path, true);
                     file = new DrawingFile { Path = path };
-                    using (opened.LockDocument()) Read(opened.Database, file);
+                    using (opened.LockDocument()) Read(opened.Database, file, inMemory: false);
                     return file;
                 }
                 catch (System.Exception ex)
@@ -100,7 +100,7 @@ namespace BimChecker.Civil3D
             catch (System.Exception) { return false; }
         }
 
-        private static void Read(Database db, DrawingFile file)
+        private static void Read(Database db, DrawingFile file, bool inMemory)
         {
             var before = HostApplicationServices.WorkingDatabase;
             try
@@ -109,7 +109,7 @@ namespace BimChecker.Civil3D
                 HostApplicationServices.WorkingDatabase = db;
                 using var tr = db.TransactionManager.StartOpenCloseTransaction();
                 var m = new ModelSnapshot { Platform = "civil3D", FileName = file.Name, FilePath = file.Path };
-                var reader = new Civil3DModelHost(db);
+                var reader = new Civil3DModelHost(db, inMemory);
                 reader.ReadLayersAndLayouts(m, tr);
                 reader.ReadTitleBlocks(m, tr);
                 var used = LayersOnDrawing(db, tr);
@@ -122,8 +122,7 @@ namespace BimChecker.Civil3D
                 }
                 foreach (var g in m.Elements.Where(e => e.Kind == "TitleBlock").GroupBy(e => e.Get("Container") ?? ""))
                 {
-                    // A layout can hold other blocks with attributes (north arrow, key plan): the title block has the drawing number.
-                    var block = g.FirstOrDefault(IsTitleBlock);
+                    var block = TitleBlockPick.Choose(g, g.Key, file.Name);
                     if (block is null || g.Key.IndexOf("SPLASH", StringComparison.OrdinalIgnoreCase) >= 0) continue;
                     file.Sheets.Add(new DrawingSheet { Name = g.Key, TitleBlock = block, Viewports = Viewports(db, tr, g.Key) });
                 }
@@ -165,13 +164,6 @@ namespace BimChecker.Civil3D
                 }
             }
             return counts;
-        }
-
-        private static bool IsTitleBlock(SnapshotElement e)
-        {
-            string Key(string s) => new string(s.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
-            var tags = new HashSet<string>(e.Props.Keys.Select(Key));
-            return tags.Contains("DRAWINGNUMBER") || tags.Contains("DRAWINGNO") || tags.Contains("DWGNO");
         }
 
         private static List<DrawingViewport> Viewports(Database db, Transaction tr, string layoutName)

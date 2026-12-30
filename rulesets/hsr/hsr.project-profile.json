@@ -4288,7 +4288,7 @@
     "titleBlock.fields": {
       "document": "JCB-HSR-TMP-DWG-A1 Title Block Attributes.dwg (sent by Ghazaly, HSR thread 2026-12-21)",
       "location": "Title block attribute definitions",
-      "quote": "DRAWINGNUMBER, SH_TITLE1-3, SHEETNUMBER, DRAWINGSCALE, CUSTOM1 (original size), PURPOSEOFISSUE (project stage), SH_SUITABILITY / SH_SUITABILITY2 (document status), NR1 (revision), PACKAGENUMBER, DRAWN/CHECKED/APPROVED with DRN_DT/CHK_DT/APRV_DT, revision table REVn/DAYn/DESCRn/DWRn/CHKn/APPn (n from 0).",
+      "quote": "DRAWINGNUMBER, SH_TITLE1-3, SHEETNUMBER, DRAWINGSCALE, CUSTOM1 (original size), PURPOSEOFISSUE (project stage), SH_SUITABILITY / SH_SUITABILITY1 / SH_SUITABILITY2 (document status, over one or two boxes; SH_SUITABILITY1 seen in drawings P2426-1B1-EUT-DG-42151 and P2426-1A1-EBH-DG-55119), NR1 (revision), PACKAGENUMBER, DRAWN/CHECKED/APPROVED with DRN_DT/CHK_DT/APRV_DT, revision table REVn/DAYn/DESCRn/DWRn/CHKn/APPn (n from 0).",
       "confidence": "high",
       "status": "approved",
       "date": "2026-12-21"
@@ -5893,8 +5893,7 @@
         "DESIGN STAGE"
       ],
       "documentStatus": [
-        "SH_SUITABILITY",
-        "SH_SUITABILITY2",
+        "SH_SUITABILITY*",
         "DOCUMENT STATUS"
       ],
       "revision": [

@@ -173,3 +173,12 @@ No Uniclass and no 3D checks. Agreed with Ghazaly 2026-12-22:
 - Sheet "Fixes to apply" + hidden sheet "Fix data" (naming pattern, layer codes, LOIN codes, so the fix tool needs no rule files). Code: `Core/Review/FixSheet.cs`, `Core/Fixes`.
 - BIM Fix: a separate add-in (`src/BimFix.Civil3D`, command BIMFIX, `tools/build-fix.sh`). The Excel and the decisions are in `Core/Fixes`; only `Drawing.cs` and `FixWindow.cs` know Civil 3D.
 - `loin.ifcByKind`: rows can match the part family and size name (`family`) and can leave a value to the team (`ask`). Values checked against the IFC4X3_ADD2 schema. Our proposal, not a client document.
+
+## Test version 10.8 (go from Ghazaly 2026-12-30, corrections only)
+- **Fields in title blocks** (`Core/Drawings/FieldText.cs`, `Civil3DFields.cs`): a DWG read from disk keeps the old text of its fields. Layout name, file name and
+  DIESEL sums on them are worked out from the field code; object property fields are evaluated in memory; any other field is `Unsure` and never "To fix" on its own.
+  Proven on P2426-1A1-EBH-DG-55119.dwg: DRAWINGNUMBER is `\AcVar ctab \f "%tc1"` on layout 55119-2, with the saved text 55118-2.
+- `documentStatus` is `SH_SUITABILITY*`: all boxes, joined. Same file: status in SH_SUITABILITY1, SH_SUITABILITY2 empty.
+- Title blocks inside other blocks, and the right one of several (`TitleBlockPick`).
+- DWG / PDF difference: "To fix" only when a rule fails on the PDF, or on a DWG value that is sure and not empty.
+- `SafeFile`: run files are replaced with retries; a run never stops for `review.json`.

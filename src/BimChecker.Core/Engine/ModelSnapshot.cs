@@ -148,6 +148,12 @@ public sealed class SnapshotElement
     /// extents from its top-left corner. Used to circle wrong fields on the splash screen picture and for review markups.
     /// </summary>
     public Dictionary<string, FieldBox>? FieldBoxes { get; set; }
+
+    /// <summary>
+    /// Title block fields whose value may not be what people see on the sheet, with the reason: field name → reason.
+    /// Null: every value is sure.
+    /// </summary>
+    public Dictionary<string, string>? Unsure { get; set; }
 }
 
 /// <summary>
