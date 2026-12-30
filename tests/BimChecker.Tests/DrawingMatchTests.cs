@@ -503,6 +503,55 @@ public class DrawingMatchTests
         Assert.Contains(r.Differences, d => d.Subject == "Channel NEW_AL: not drawn");
     }
 
+    /// <summary>
+    /// 120 random differences on each real sheet, three times: on labels and beside them. Whatever the sheet looks like,
+    /// the check of the finished marks finds nothing, every difference keeps a number and a row in the list, and the
+    /// marked PDFs are kept (BIMCHECK_OUT) for the pixel check that is run on them outside these tests.
+    /// </summary>
+    [Fact]
+    public void Hsr_stress_marks_never_touch_a_letter_or_each_other()
+    {
+        if (Samples() is not { } dir) return;
+        var keep = Environment.GetEnvironmentVariable("BIMCHECK_OUT") is { Length: > 0 } o ? Directory.CreateDirectory(Path.Combine(o, "stress")).FullName : null;
+        var summary = new List<string>();
+        foreach (var number in new[] { "55119", "55120" })
+        {
+            var source = Path.Combine(dir, $"P2426-1A1-EBH-DG-{number}.pdf");
+            var sheet = PdfSheetReader.Read(source);
+            var labels = sheet.Texts.Where(t => t.Size >= 5.2 && t.X0 > 110 && t.X0 < 2310 && t.Y0 > 270 && t.Y0 < 1420 && t.Text.Trim().Length > 3).ToList();
+            for (int seed = 0; seed < 6; seed++)
+            {
+                var random = new Random(seed);
+                double Gauss(double sd) => sd * Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
+                var list = new List<DrawingDifference>();
+                for (int i = 0; i < 40; i++)
+                {
+                    var t = labels[random.Next(labels.Count)];
+                    var c = new SheetLabel { Lines = [t] }.Corners();
+                    list.Add(new DrawingDifference { Sure = random.NextDouble() < 0.6, Subject = "Label " + t.Text.Trim(), OnDrawing = "x", InModel = "y", Text = "A difference on the label " + t.Text.Trim() + ".", X = t.Middle.X, Y = t.Middle.Y, Outline = c.SelectMany(q => new[] { q.X, q.Y }).ToArray() });
+                }
+                for (int i = 0; i < 80; i++)
+                {
+                    var t = labels[random.Next(labels.Count)];
+                    double x = Math.Min(Math.Max(t.X0 + Gauss(60), 120), 2300), y = Math.Min(Math.Max(t.Y0 + Gauss(50), 280), 1410);
+                    list.Add(new DrawingDifference { Sure = random.NextDouble() < 0.6, Subject = "Point " + i, OnDrawing = "x", InModel = "y", Text = "A difference at a point.", X = x, Y = y, Outline = [x - 5, y - 5, x + 5, y - 5, x + 5, y + 5, x - 5, y + 5] });
+                }
+                var plan = SheetMarks.Build(sheet, list, [100, 62, 2325, 1470], "Stress test " + number, "120 random differences, seed " + seed + ".");
+                Assert.Empty(plan.Problems);
+                Assert.Empty(SheetMarks.Check(plan, sheet));
+                Assert.All(list, d => Assert.Contains(plan.Marks, m => m.Number == d.Number));
+                Assert.Equal(120, plan.Marks.Sum(m => m.Rows.Count));
+                int placed = plan.Marks.Count(m => m.Placed);
+                Assert.True(placed >= plan.Marks.Count * 0.9, $"{placed} of {plan.Marks.Count} placed");
+                // No leader longer than the search reaches.
+                Assert.All(plan.Marks.Where(m => m.Placed), m => Assert.True(Math.Sqrt(Math.Pow(m.End.X - m.Tip.X, 2) + Math.Pow(m.End.Y - m.Tip.Y, 2)) < 340));
+                summary.Add($"{number} seed {seed}: {plan.Marks.Count} numbers, {plan.Marks.Count(m => m.Style == SheetMark.CloudStyle)} with a cloud, {plan.Marks.Count(m => m.Style == SheetMark.DotStyle)} with a dot, {plan.Marks.Count - placed} in the list only, {plan.TakenOff.Count} taken off by the check, list pages {MarkedPdf.ListPageCount(plan)}");
+                if (keep is not null) Assert.Null(MarkedPdf.Write(source, Path.Combine(keep, $"stress {number} seed {seed}.pdf"), plan));
+            }
+        }
+        if (keep is not null) System.IO.File.WriteAllLines(Path.Combine(keep, "summary.txt"), summary);
+    }
+
     [Fact]
     public void Hsr_sheets_that_cannot_be_compared_say_why()
     {
@@ -532,6 +581,7 @@ public class DrawingMatchTests
         Assert.Equal(2, files.Count(f => f.Item2));
         var run = FolderReview.Start(Path.Combine(root, "runs"), folder, files, null);
         run.CompareExports = false;
+        var logs = new List<string>();
         run.CheckAll(checks, (p, tell) =>
         {
             var snapshot = SplashScreenTests.Model(_ => { });
@@ -539,14 +589,23 @@ public class DrawingMatchTests
             snapshot.SavedAt = new DateTime(2026, 12, 22, 18, 0, 0);
             snapshot.Reference = RealModel(dir);
             return snapshot;
-        }, p => PdfDrawingReader.Read(p, checks.Profile), () => false, (_, _, _, _) => { });
+        }, p => PdfDrawingReader.Read(p, checks.Profile), () => false, (_, _, _, _) => { }, log: logs.Add);
 
         Assert.True(System.IO.File.Exists(Path.Combine(run.Folder, Real + " - model data.json")));
         var e119 = run.Entries.Single(e => e.Drawing && e.Paths.Any(p => p.Contains("55119")));
         var found = e119.Lines.Where(l => l.Part == DrawingMatchOutput.Part && l.Finding).ToList();
         Assert.Equal(3, found.Count);
-        Assert.StartsWith("Drawing against model P2426-1A1-EBH-DD-55001, No. 1 on the marked PDF: SKY-PH1A-11_01", found[0].Text);
-        Assert.StartsWith("Drawing against model P2426-1A1-EBH-DD-55001, No. 2 on the marked PDF (team to confirm): ", found[1].Text);
+        Assert.Single(found, l => System.Text.RegularExpressions.Regex.IsMatch(l.Text, @"^Drawing against model P2426-1A1-EBH-DD-55001, No\. \d+ on the marked PDF: SKY-PH1A-11_01: the label on the drawing gives a length of 125 m"));
+        Assert.Equal(2, found.Count(l => System.Text.RegularExpressions.Regex.IsMatch(l.Text, @"^Drawing against model P2426-1A1-EBH-DD-55001, No\. \d+ on the marked PDF \(team to confirm\): ")));
+        // The status of every sheet, in the list and in the log.
+        Assert.Equal("3 differences", e119.Match);
+        Assert.StartsWith("1 sure, 2 for the team to confirm.", e119.MatchWhy);
+        Assert.Contains(logs, t => t.StartsWith("Folder check, drawing against model, P2426-1A1-EBH-DG-55119: 3 differences."));
+        Assert.Contains(logs, t => t.StartsWith("Folder check, drawing against model, P2426-1A1-EBH-DG-55120: 1 difference."));
+        // The marks were looked at once more after they were placed: nothing touches a letter or another mark, and none was taken off.
+        Assert.Equal(2, logs.Count(t => t.Contains("marked PDF of") && t.EndsWith("Check of the marks: none touches a letter of the sheet or another mark.")));
+        Assert.DoesNotContain(logs, t => t.Contains("taken off the sheet"));
+        Assert.DoesNotContain(logs, t => t.Contains("marked PDF of") && !t.Contains(" 0 in the list only."));
         Assert.Contains(e119.Notes, n => n.StartsWith("Drawing against model: The last revision of the sheet is dated 24/12/2026 and the model data was saved on 22/12/2026"));
         // The page and the point of each difference stay in the results of the run.
         var kept = Assert.Single(e119.Matches!);
@@ -555,17 +614,25 @@ public class DrawingMatchTests
         Assert.Contains("\"matches\"", state);
         Assert.Contains("\"outline\"", state);
 
-        // The marked copy: the sheet untouched, three clouds with their notes and the legend added.
+        // The marked copy: the sheet untouched, on the plan only clouds and number discs, the words on a list page at the end.
         Assert.NotNull(e119.Picture);
         var marked = System.IO.File.ReadAllBytes(Path.Combine(run.Folder, e119.Picture!));
         var original = System.IO.File.ReadAllBytes(Path.Combine(folder, "P2426-1A1-EBH-DG-55119.pdf"));
         Assert.True(marked.AsSpan(0, original.Length).SequenceEqual(original));
         using (var doc = UglyToad.PdfPig.PdfDocument.Open(marked))
         {
+            Assert.Equal(2, doc.NumberOfPages);
             var notes = doc.GetPage(1).ExperimentalAccess.GetAnnotations().ToList();
-            Assert.Equal(3, notes.Count(a => a.Type.ToString() == "Polygon"));
-            Assert.Contains(notes, a => a.Content is { } c && c.StartsWith("1. ") && c.Contains("SKY-PH1A-11_01"));
-            Assert.Contains(notes, a => a.Content is { } c && c.StartsWith("DRAWING AGAINST MODEL CHECK: P2426-1A1-EBH-DG-55119"));
+            int numbers = kept.Differences.Select(d => d.Number).Distinct().Count();
+            Assert.Equal(numbers, notes.Count(a => a.Type.ToString() == "Circle"));
+            Assert.Equal(numbers, notes.Count(a => a.Type.ToString() == "Link"));
+            Assert.Contains(notes, a => a.Type.ToString() == "Circle" && a.Content is { } c && c.Contains("SKY-PH1A-11_01"));
+            Assert.DoesNotContain(notes, a => a.Content is { } c && c.StartsWith("DRAWING AGAINST MODEL CHECK"));
+            var list = string.Join(" ", doc.GetPage(2).GetWords().Select(w => w.Text));
+            Assert.Contains("Drawing against model: P2426-1A1-EBH-DG-55119", list);
+            Assert.Contains("Compared with model P2426-1A1-EBH-DD-55001, saved 22 Dec 2026.", list);
+            Assert.Contains("the label on the drawing gives a length of 125 m; the model has 120", list);
+            Assert.Contains("Team to confirm", list);
         }
         var e120 = run.Entries.Single(e => e.Drawing && e.Paths.Any(p => p.Contains("55120")));
         Assert.Single(e120.Lines, l => l.Part == DrawingMatchOutput.Part && l.Finding);
@@ -574,19 +641,23 @@ public class DrawingMatchTests
         using var book = new ClosedXML.Excel.XLWorkbook(Path.Combine(run.Folder, "Drawings - findings.xlsx"));
         var ws = book.Worksheet("Drawing against model");
         var texts = ws.RangeUsed()!.Rows().Select(row => string.Join("|", row.Cells().Select(c => c.GetString()))).ToList();
-        Assert.Contains(texts, t => t.Contains("P2426-1A1-EBH-DG-55119|1|Differs|SKY-PH1A-11_01: length|length 125 m|length 120 m"));
+        Assert.Contains(texts, t => System.Text.RegularExpressions.Regex.IsMatch(t, @"P2426-1A1-EBH-DG-55119\|\d+\|Differs\|SKY-PH1A-11_01: length\|length 125 m\|length 120 m"));
+        var status = book.Worksheet("Against model - status").RangeUsed()!.Rows().Select(row => string.Join("|", row.Cells().Select(c => c.GetString()))).ToList();
+        Assert.Contains(status, t => t.StartsWith("P2426-1A1-EBH-DG-55119|PDF|3 differences|1 sure, 2 for the team to confirm.|P2426-1A1-EBH-DD-55001|1|2|P2426-1A1-EBH-DG-55119 - marked.pdf"));
+        Assert.Contains(status, t => t.StartsWith("P2426-1A1-EBH-DG-55120|PDF|1 difference|"));
         Assert.Equal(3, texts.Count(t => t.Contains("|Team to confirm|")));
         Assert.Contains(texts, t => t.Contains("placed on the model from 10 grid crosses"));
 
         // The comment for ACC is made of what is ticked, as for every other check.
         foreach (var l in found) l.Ticked = true;
-        Assert.Contains("No. 1 on the marked PDF", e119.Comment());
+        Assert.Contains(" on the marked PDF", e119.Comment());
 
         // A copy of what the run wrote, to look at (only when BIMCHECK_OUT names a folder).
         if (Environment.GetEnvironmentVariable("BIMCHECK_OUT") is { Length: > 0 } keep)
         {
             var to = Directory.CreateDirectory(Path.Combine(keep, "drawing against model")).FullName;
-            foreach (var f in Directory.GetFiles(run.Folder).Where(f => f.EndsWith("marked.pdf") || f.EndsWith("Drawings - findings.xlsx"))) System.IO.File.Copy(f, Path.Combine(to, Path.GetFileName(f)), true);
+            foreach (var f in Directory.GetFiles(run.Folder).Where(f => f.EndsWith("marked.pdf") || f.EndsWith(".xlsx"))) System.IO.File.Copy(f, Path.Combine(to, Path.GetFileName(f)), true);
+            System.IO.File.WriteAllLines(Path.Combine(to, "log.txt"), logs);
             foreach (var e in new[] { e119, e120 })
             {
                 foreach (var l in e.Lines.Where(l => l.Part == DrawingMatchOutput.Part)) l.Ticked = true;

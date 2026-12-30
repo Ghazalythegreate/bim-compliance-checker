@@ -806,7 +806,7 @@ public sealed class FolderReview
                 }
                 int sure = compared.Sum(r => r.Differences.Count(x => x.Sure)), ask = compared.Sum(r => r.Differences.Count(x => !x.Sure));
                 entry.Match = sure + ask == 0 ? DrawingMatch.DrawingMatchOutput.SameWord : sure + ask == 1 ? "1 difference" : $"{sure + ask} differences";
-                entry.MatchWhy = (sure + ask == 0 ? "" : $"{sure} sure, {ask} for the team to confirm. ") + string.Join(" ", failed);
+                entry.MatchWhy = ((sure + ask == 0 ? "" : $"{sure} sure, {ask} for the team to confirm. ") + string.Join(" ", failed)).Trim();
                 // The findings of the title block check that said "no comments" no longer stand alone.
                 if (entry.Lines.Any(l => l.Part == part && l.Finding)) entry.Lines.RemoveAll(l => l.Part == "Drawing" && !l.Finding && l.Text == "Title block and layers checked, no comments.");
                 if (plan.Marks.Count > 0)

@@ -169,9 +169,10 @@ public static class SheetMarks
                 if (t.Size < SmallestText || t.Text.Trim().Length == 0) continue;
                 var (ux, uy) = t.Direction;
                 double vx = -uy, vy = ux; // down from the base line
-                double up = 0.8 * t.Size, down = 0.22 * t.Size;
-                (double, double) P(double x, double y, double d) => (x + vx * d, y + vy * d);
-                var box = new[] { P(t.X0, t.Y0, -up), P(t.X1, t.Y1, -up), P(t.X1, t.Y1, down), P(t.X0, t.Y0, down) };
+                // A little larger than the letters themselves, so a mark never comes close enough to read as touching.
+                double up = 0.9 * t.Size, down = 0.3 * t.Size, end = 0.12 * t.Size;
+                (double, double) P(double x, double y, double d, double along) => (x + vx * d + ux * along, y + vy * d + uy * along);
+                var box = new[] { P(t.X0, t.Y0, -up, -end), P(t.X1, t.Y1, -up, end), P(t.X1, t.Y1, down, end), P(t.X0, t.Y0, down, -end) };
                 var b = Bounds(box);
                 for (int i = (int)Math.Floor(b.X0 / Cell); i <= (int)Math.Floor(b.X1 / Cell); i++)
                     for (int j = (int)Math.Floor(b.Y0 / Cell); j <= (int)Math.Floor(b.Y1 / Cell); j++)
@@ -202,7 +203,7 @@ public static class SheetMarks
             {
                 if (Dist(outline, t) >= outer) continue;
                 // Wholly inside the cloud: that is the label the cloud is drawn round.
-                if (t.All(v => Inside(v, outline) || Edge(v, outline) <= inner)) continue;
+                if (t.All(v => Inside(v, outline) ? inner >= 0 || Edge(v, outline) >= -inner : Edge(v, outline) <= inner)) continue;
                 return true;
             }
             return false;
@@ -228,13 +229,14 @@ public static class SheetMarks
     public static MarkPlan Build(SheetGeometry sheet, IReadOnlyList<DrawingDifference> differences, double[] view, string title, string sub)
     {
         var plan = new MarkPlan { Page = sheet.Page, Title = title, Sub = sub };
+        var all = new Letters(sheet);
         var groups = new List<(List<DrawingDifference> Rows, (double X, double Y)[] Outline)>();
         foreach (var d in differences)
         {
             var pts = new List<(double X, double Y)>();
             for (int i = 0; i + 1 < d.Outline.Length; i += 2) pts.Add((d.Outline[i], d.Outline[i + 1]));
             if (pts.Count < 3) pts = [.. Rect(d.X - 6, d.Y - 6, d.X + 6, d.Y + 6)];
-            groups.Add(([d], pts.ToArray()));
+            groups.Add(([d], Widen(pts.ToArray(), all)));
         }
         // Marks that would touch each other become one number with several lines in the list.
         for (bool again = true; again;)
@@ -278,6 +280,42 @@ public static class SheetMarks
         return plan;
     }
 
+    /// <summary>
+    /// A difference on one line of a label: the mark goes round the whole label, because a cloud round one line would
+    /// touch the lines above and below. The outline takes in the lines of text that touch it, a few times over, and
+    /// keeps the direction of the label. Left as it is when that would run into a large block of text.
+    /// </summary>
+    private static (double X, double Y)[] Widen((double X, double Y)[] outline, Letters letters)
+    {
+        if (outline.Length < 3 || Math.Abs(SignedArea(outline)) / 2 > 12000) return outline;
+        double dx = outline[1].X - outline[0].X, dy = outline[1].Y - outline[0].Y, len = Math.Sqrt(dx * dx + dy * dy);
+        if (len < 1e-6) return outline;
+        double ux = dx / len, uy = dy / len;
+        var cur = outline;
+        for (int round = 0; round < 5; round++)
+        {
+            // Only lines of text that run the same way: a label, not the grid value that crosses it.
+            bool Along((double X, double Y)[] t)
+            {
+                double tx = t[1].X - t[0].X, ty = t[1].Y - t[0].Y, tl = Math.Sqrt(tx * tx + ty * ty);
+                return tl > 1e-6 && Math.Abs((tx * ux + ty * uy) / tl) > 0.94;
+            }
+            var near = letters.Around(Bounds(cur, 6)).Where(t => Along(t) && Dist(cur, t) < 3.5 && !t.All(v => Inside(v, cur))).ToList();
+            if (near.Count == 0) break;
+            if (near.Count > 6) return outline;
+            double a0 = double.MaxValue, a1 = double.MinValue, b0 = double.MaxValue, b1 = double.MinValue;
+            foreach (var (x, y) in cur.Concat(near.SelectMany(t => t)))
+            {
+                double a = x * ux + y * uy, b = -x * uy + y * ux;
+                a0 = Math.Min(a0, a); a1 = Math.Max(a1, a); b0 = Math.Min(b0, b); b1 = Math.Max(b1, b);
+            }
+            (double, double) P(double a, double b) => (a * ux - b * uy, a * uy + b * ux);
+            cur = [P(a0, b0), P(a1, b0), P(a1, b1), P(a0, b1)];
+            if (Math.Abs(SignedArea(cur)) / 2 > 20000) return outline;
+        }
+        return cur;
+    }
+
     private static void Place(MarkPlan plan, SheetGeometry sheet, double[] view)
     {
         var letters = new Letters(sheet);
@@ -312,7 +350,8 @@ public static class SheetMarks
             {
                 double reach = margin + bump + 0.8;
                 var mine = new Shape(m.Outline, reach);
-                if (letters.InRing(m.Outline, margin - 0.8, reach) || !InView(Bounds(m.Outline, reach))) continue;
+                // The line of the cloud keeps 2 pt away from the letters it goes round.
+                if (letters.InRing(m.Outline, margin - 2, reach) || !InView(Bounds(m.Outline, reach))) continue;
                 if (taken.Any(k => Hit(k.Shape, mine))) continue;
                 if (plan.Marks.Any(q => q != m && Dist(q.Outline, m.Outline) < reach + 2.2)) continue;
                 m.Style = SheetMark.CloudStyle; m.Cloud = Grow(m.Outline, margin); m.Bump = bump;
@@ -343,7 +382,7 @@ public static class SheetMarks
                     var e = (X: p.X - vxx / l * DiscRadius, Y: p.Y - vyy / l * DiscRadius);
                     var lead = new Shape([t, e], 1.4);
                     if (letters.Hit(lead.P, lead.R)) continue;
-                    if (m.Style != SheetMark.CloudStyle && letters.Hit([t], 2)) continue;
+                    if (m.Style != SheetMark.CloudStyle && letters.Hit([t], 3.5)) continue;
                     if (taken.Any(k => k.Owner != m && (Hit(k.Shape, disc) || Hit(k.Shape, lead)))) continue;
                     double score = d + Math.Min(Busy(p.X - DiscRadius, p.Y - DiscRadius, p.X + DiscRadius, p.Y + DiscRadius), 60) * 0.5;
                     if (best is null || score < best.Value.Score) best = (score, p, t, e);
