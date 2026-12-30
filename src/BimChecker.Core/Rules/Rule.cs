@@ -78,6 +78,8 @@ public sealed record Selector
 {
     /// <summary>Element kind, e.g. "Pipe", "Structure", "PressureFitting", "FamilyInstance", "View", "Sheet", "Layer", "Alignment".</summary>
     public string? Kind { get; init; }
+    /// <summary>Several kinds: an element of any of them is checked, e.g. ["Surface", "Alignment", "Corridor"].</summary>
+    public List<string>? Kinds { get; init; }
     /// <summary>Revit category or Civil 3D object class filter, e.g. "Walls", "Pipe Networks".</summary>
     public string? Category { get; init; }
     /// <summary>Extra property equality filters, e.g. { "NetworkName": "Storm*" }. Values support * wildcards.</summary>
@@ -113,8 +115,44 @@ public sealed record CheckSpec
     /// </summary>
     public Dictionary<string, string>? DocumentWhere { get; init; }
     public double? Max { get; init; }
+
+    /// <summary>
+    /// property_pattern only: names that fail the pattern but match this regex are not failed; they are listed for the
+    /// team to accept or reject (status Review). E.g. Civil 3D's default profile names, which add the alignment name.
+    /// </summary>
+    public string? ReviewPattern { get; init; }
+    /// <summary>Suggested name for a ReviewPattern match, built from its named groups: "{pre}_{rest}".</summary>
+    public string? ReviewSuggest { get; init; }
+    /// <summary>Plain note for a ReviewPattern match, shown as the finding's problem.</summary>
+    public string? ReviewNote { get; init; }
     /// <summary>Named collection for collection checks, e.g. "styles.pipe", "views.notOnSheets", "warnings".</summary>
     public string? Collection { get; init; }
+
+    /// <summary>
+    /// field_match only: the field (or "$profile.xxx" list of field names) on each target whose value names its register
+    /// row, e.g. the drawing number on a sheet's title block. Without it the row is found by the model's file name.
+    /// </summary>
+    public string? RegisterKey { get; init; }
+    /// <summary>
+    /// field_match only: how the field is compared with Expected. "equal" (default: same text, case and spaces ignored);
+    /// "stage" (as "equal", but the same control point in other words is listed for review, not failed);
+    /// "lines" (as "equal", but "_" and line breaks are ignored: a title split over lines at the register's "_");
+    /// "folder" (the expected value must appear in the model file's folder path; a miss is listed for review).
+    /// </summary>
+    public string? Compare { get; init; }
+    /// <summary>
+    /// property_required only: the design stages the values are required at (DCP2, DCP3...). At any other stage the check is
+    /// not applicable and nothing is listed; when the model's stage is not known it is "not checked", with the reason.
+    /// </summary>
+    public List<string>? Stages { get; init; }
+    /// <summary>property_required only: stages where the values are not asked for yet. Unlike Stages, an unknown stage is checked.</summary>
+    public List<string>? NotAtStages { get; init; }
+    /// <summary>property_required only: texts that count as "not filled in" (PH, TBC...), or a "$profile.xxx" list.</summary>
+    public List<string>? Placeholders { get; init; }
+    /// <summary>property_required only: only objects whose Uniclass code is one of these, e.g. the maintainable assets of the LOIN Matrix.</summary>
+    public List<string>? OnlyCodes { get; init; }
+    /// <summary>field_match only: every line of the field must be at most this many characters.</summary>
+    public int? MaxLineLength { get; init; }
 }
 
 /// <summary>A suggested correction. Never applied without the user's approval.</summary>
@@ -127,6 +165,11 @@ public sealed record FixSpec
     public string? Value { get; init; }
     /// <summary>Plain-language instruction shown to the reviewer.</summary>
     public string? Instruction { get; init; }
+    /// <summary>
+    /// property_required only: a profile table that suggests the missing values, e.g. "$profile.uniclass.civil3d"
+    /// (Uniclass Ss/Pr codes and titles by object kind and function code, from the LOIN Matrix).
+    /// </summary>
+    public string? SuggestFrom { get; init; }
     /// <summary>Capture a highlighted snapshot of failing elements as evidence.</summary>
     public bool Snapshot { get; init; }
 }
@@ -150,6 +193,14 @@ public sealed record RuleSet
     public required string Name { get; init; }
     public RuleSetPurpose Purpose { get; init; } = RuleSetPurpose.ModelQa;
     public string? Client { get; init; }
+    /// <summary>
+    /// Which checking tool this rule set belongs to: "splash" (splash screen, models), "titleblocks" (drawing title
+    /// blocks), "model" (set-up and naming: units, coordinates, purging, file, layers, object names), "graphical"
+    /// (geometry, connections, plus the built-in geometry checks) or "nongraphical" (Uniclass, LOI parameters).
+    /// Each tool is run on its own: a tab in Civil 3D, a button in Revit, from the command line and later from the
+    /// MCP server. Null: a single rule set that holds everything.
+    /// </summary>
+    public string? Tool { get; init; }
     public string? Description { get; init; }
     public List<RuleSource>? Checklists { get; init; }
     public required List<Rule> Rules { get; init; }

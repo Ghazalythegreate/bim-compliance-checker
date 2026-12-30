@@ -5,7 +5,6 @@ using System.IO;
 using System.Linq;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Architecture;
-using Autodesk.Revit.UI;
 using BimChecker.AddinUi;
 using BimChecker.Core.Engine;
 
@@ -17,14 +16,15 @@ namespace BimChecker.Revit
     /// </summary>
     public sealed class RevitModelHost : IModelHost
     {
-        private readonly UIDocument _uiDoc;
-        private Document Doc => _uiDoc.Document;
+        private Document Doc { get; }
+        /// <summary>The file this model was opened from by the folder check: a detached model does not know its own name.</summary>
+        private readonly string? _path;
 
-        public RevitModelHost(UIDocument uiDoc) { _uiDoc = uiDoc; }
+        public RevitModelHost(Document doc, string? path = null) { Doc = doc; _path = path; }
 
         public string ProductName => "Revit " + Doc.Application.VersionNumber;
         public string Platform => "revit";
-        public string ModelName => Doc.Title;
+        public string ModelName => _path is null ? Doc.Title : Path.GetFileNameWithoutExtension(_path);
         public string ModelPath => CentralOrLocalPath() ?? "";
 
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -77,6 +77,7 @@ namespace BimChecker.Revit
             Step(m, "worksets and links", () => ReadWorksetsAndLinks(m), progress);
             Step(m, "lines, groups and imports", () => ReadLinesGroupsImports(m), progress);
             Step(m, "project information", () => ReadProjectInformation(m), progress);
+            Step(m, "title blocks and splash screen", () => ReadTitleBlocks(m), progress);
             Step(m, "unused items", () => ReadPurgeable(m), progress);
             return m;
         }
@@ -84,6 +85,9 @@ namespace BimChecker.Revit
         private static void Step(ModelSnapshot m, string what, Action read, Action<string> progress)
         {
             progress("Reading " + what + "...");
+            // Revit closed by itself at this step on this file before: it is left out, and the result says so.
+            if (StepTrace.LeftOut("reading " + what) is { } when) { m.ReadNotes.Add(StepTrace.LeftOutNote("reading " + what, when)); return; }
+            StepTrace.Step("reading " + what);
             try { read(); }
             catch (Exception ex)
             {
@@ -96,6 +100,7 @@ namespace BimChecker.Revit
 
         private string? CentralOrLocalPath()
         {
+            if (_path is not null) return _path;
             try
             {
                 if (Doc.IsWorkshared)
@@ -526,6 +531,58 @@ namespace BimChecker.Revit
             m.Elements.Add(e);
             var revision = e.Props.FirstOrDefault(kv => kv.Key.IndexOf("Revision", StringComparison.OrdinalIgnoreCase) >= 0 && !string.IsNullOrEmpty(kv.Value));
             if (revision.Key is not null) m.Document["Revision"] = revision.Value;
+        }
+
+        /// <summary>
+        /// Title blocks on sheets (splash screen and drawing sheets): one "TitleBlock" element each. Its fields are what the
+        /// title block's labels can show: the title block's own parameters (instance and type), the sheet's and Project Information's.
+        /// The sheet's revisions are added as a numbered revision table ("Revision Table REV 1", "... DATE 1"...).
+        /// "Container" is "family | type | sheet number - sheet name", so rules can pick the splash screen.
+        /// </summary>
+        private void ReadTitleBlocks(ModelSnapshot m)
+        {
+            m.Collection("kinds.TitleBlock");
+            var info = Doc.ProjectInformation;
+            var blocks = new FilteredElementCollector(Doc).OfCategory(BuiltInCategory.OST_TitleBlocks)
+                .WhereElementIsNotElementType().OfType<FamilyInstance>();
+            foreach (var tb in blocks)
+            {
+                var sheet = Doc.GetElement(tb.OwnerViewId) as ViewSheet;
+                var type = Doc.GetElement(tb.GetTypeId()) as FamilySymbol;
+                var family = type?.FamilyName ?? "";
+                var e = Element(tb, "TitleBlock", "Title Blocks", family);
+                e.Props["FamilyName"] = family;
+                e.Props["TypeName"] = type?.Name ?? "";
+                e.Props["SheetNumber"] = sheet?.SheetNumber ?? "";
+                e.Props["SheetName"] = sheet?.Name ?? "";
+                e.Props["Container"] = $"{family} | {type?.Name} | {sheet?.SheetNumber} - {sheet?.Name}";
+                foreach (var source in new Element?[] { tb, type, sheet, info })
+                {
+                    if (source is null) continue;
+                    foreach (Parameter p in source.Parameters)
+                    {
+                        var name = p.Definition?.Name;
+                        if (string.IsNullOrEmpty(name) || e.Props.ContainsKey(name!)) continue;
+                        try { e.Props[name!] = Value(p); } catch (Exception) { }
+                    }
+                }
+                if (sheet is not null)
+                {
+                    int row = 0;
+                    var revisions = sheet.GetAllRevisionIds().Select(id => Doc.GetElement(id)).OfType<Revision>().OrderBy(r => r.SequenceNumber);
+                    foreach (var rev in revisions)
+                    {
+                        row++;
+                        var n = row.ToString(Inv);
+                        e.Props["Revision Table REV " + n] = sheet.GetRevisionNumberOnSheet(rev.Id) ?? rev.RevisionNumber ?? "";
+                        e.Props["Revision Table DATE " + n] = rev.RevisionDate ?? "";
+                        e.Props["Revision Table DESCRIPTION " + n] = rev.Description ?? "";
+                        e.Props["Revision Table ISSUED BY " + n] = rev.IssuedBy ?? "";
+                        e.Props["Revision Table ISSUED TO " + n] = rev.IssuedTo ?? "";
+                    }
+                }
+                m.Elements.Add(e);
+            }
         }
 
         private void ReadPurgeable(ModelSnapshot m)

@@ -101,6 +101,7 @@ public class GeometryTests
         Assert.Equal("P1", f.ElementId);
         Assert.Equal("Connect the end of P1 to MH2", f.Suggested);
         Assert.DoesNotContain(report.Results, r => r.Rule.Platform == Platform.Revit);
+        Assert.True(report.SkippedOtherPlatform > 0);
     }
 
     [Fact]

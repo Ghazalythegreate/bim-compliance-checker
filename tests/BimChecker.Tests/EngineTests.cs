@@ -122,7 +122,10 @@ public class EngineTests
         var twoD = R("2d", new CheckSpec { Type = CheckTypes.DocumentValue, Property = "CoordinateSystem", Expected = "", DocumentWhere = new() { ["ModelKind"] = "^2D$" } });
         Assert.Equal(ResultStatus.NotApplicable, Run(twoD).Status);
         var c3d = R("c3d", new CheckSpec { Type = CheckTypes.DocumentValue, Property = "LengthUnit", Expected = "m" }, Platform.Civil3D);
-        Assert.Empty(new CheckRunner(new RuleSet { Name = "T", Rules = [c3d] }, Profile()).Run(Model()).Results);
+        var skipped = new CheckRunner(new RuleSet { Name = "T", Rules = [c3d] }, Profile()).Run(Model());
+        Assert.Empty(skipped.Results);   // other-platform rules are left out of the list and the score
+        Assert.Equal(1, skipped.SkippedOtherPlatform);
+        Assert.StartsWith("1 Civil 3D-only check skipped", skipped.SkippedNote);
     }
 
     [Fact]

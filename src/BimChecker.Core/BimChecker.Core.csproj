@@ -1,15 +1,25 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- netstandard2.0 loads in Revit / Civil 3D 2024 (.NET Framework 4.8); net8.0 in 2025 / 2026. -->
+  <!--
+    net48 loads in Revit / Civil 3D 2024 (.NET Framework 4.8); net8.0 in 2025 / 2026 and the tools.
+    The 2024 add-ins must use the net48 build, not netstandard2.0: netstandard2.0 binds System.Text.Json 8.0.0.0 while
+    net48 binds 8.0.0.5, and two versions of it in one process give "Method not found ... JsonNode" in Civil 3D 2024.
+    netstandard2.0 stays for other hosts.
+  -->
   <PropertyGroup>
-    <TargetFrameworks>net8.0;netstandard2.0</TargetFrameworks>
+    <TargetFrameworks>net8.0;net48;netstandard2.0</TargetFrameworks>
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
-  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0' Or '$(TargetFramework)' == 'net48'">
     <PackageReference Include="System.Text.Json" Version="8.0.5" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.Net.Http" />
   </ItemGroup>
 
   <ItemGroup>

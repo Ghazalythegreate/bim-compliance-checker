@@ -23,6 +23,9 @@ public sealed class ProjectProfile
             AllowTrailingCommas = true,
         }) ?? new JsonObject());
 
+    /// <summary>The whole profile, for a program that reads it again with <see cref="Load"/>.</summary>
+    public string ToJson() => _root.ToJsonString();
+
     public static bool IsReference(string? value) =>
         value is not null && value.StartsWith(RefPrefix, StringComparison.Ordinal);
 

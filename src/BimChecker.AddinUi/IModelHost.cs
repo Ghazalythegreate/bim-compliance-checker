@@ -33,6 +33,34 @@ namespace BimChecker.AddinUi
         IDictionary<string, byte[]> Snapshots(IList<string> elementIds, Action<string> progress);
     }
 
+    /// <summary>
+    /// A host that can collect the open model's geometry as a reference model ("Collect reference model", Civil 3D).
+    /// Must leave the model unchanged. Called on the product's main thread.
+    /// </summary>
+    public interface IReferenceCollector
+    {
+        BimChecker.Core.Reference.ReferenceModel CollectReference(Action<string> progress);
+    }
+
+    /// <summary>A host that can read the model once for several checks (Civil 3D), and skip the geometry when no check needs it.</summary>
+    public interface ISharedReader
+    {
+        /// <summary>False: the next read leaves out the geometry and connection checks.</summary>
+        bool GeometryNeeded { get; set; }
+
+        /// <summary>Set before running several checks and cleared after: the first read is kept and given to all of them.</summary>
+        bool KeepRead { get; set; }
+    }
+
+    /// <summary>
+    /// A host that can read DWG files from disk for the drawing check (Civil 3D), without opening them on screen.
+    /// Must never save or change a file. Called on the product's main thread.
+    /// </summary>
+    public interface IDrawingReader
+    {
+        BimChecker.Core.Drawings.DrawingFile ReadDwg(string path);
+    }
+
     /// <summary>The last check, kept while the product is open so reopening the window shows it again.</summary>
     public sealed class CheckSession
     {
@@ -40,5 +68,9 @@ namespace BimChecker.AddinUi
         public string? ModelPath { get; set; }
         public string? RulesPath { get; set; }
         public string? ProfilePath { get; set; }
+        public string? RegisterPath { get; set; }
+        /// <summary>The MIDP and project profile of the last check, for the ACC summary and the review comments.</summary>
+        public BimChecker.Core.Registers.DocumentRegister? Register { get; set; }
+        public BimChecker.Core.Profiles.ProjectProfile? Profile { get; set; }
     }
 }

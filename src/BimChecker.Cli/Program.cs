@@ -26,7 +26,9 @@ try
         "standards" when args.Length >= 3 && args[1] == "apply" => StandardsApply(args[2], Options(args[3..])),
         "standards" when args.Length >= 5 && args[1] == "name" => StandardsName(args[2], args[3], args[4..]),
         "coverage" when args.Length >= 2 => Coverage(args[1], Options(args[2..])),
-        "check" when args.Length >= 3 => Check(args[1], args[2], Options(args[3..])),
+        "check" when Positional(args[1..]).Count >= 2 => Check(Positional(args[1..])[0], Positional(args[1..])[1], Options(args[1..])),
+        "drawings" when args.Length >= 2 => Drawings(args[1], Options(args[2..])),
+        "reference" when args.Length >= 2 => Reference(args[1], Options(args[2..])),
         _ => Usage(),
     };
 }
@@ -34,6 +36,31 @@ catch (Exception ex) when (ex is IOException or InvalidDataException or System.T
 {
     Console.Error.WriteLine($"Error: {ex.Message}");
     return 1;
+}
+
+// Drawing check on PDFs (a file or a folder). DWGs need the Civil 3D add-in, which can read them.
+static int Drawings(string path, Dictionary<string, string> o)
+{
+    if (!o.TryGetValue("rules", out var rulesFolder) || !o.TryGetValue("profile", out var profilePath))
+    { Console.Error.WriteLine("drawings needs --rules <folder> and --profile <profile.json>."); return 1; }
+    var profile = ProjectProfile.Load(profilePath);
+    var titleBlocks = RuleSetLoader.FindTool(rulesFolder, "titleblocks") ?? throw new InvalidDataException("No title block rule set in " + rulesFolder);
+    var layers = RuleSetLoader.FindTool(rulesFolder, "model");
+    var register = o.TryGetValue("register", out var reg)
+        ? BimChecker.Core.Registers.DocumentRegister.Load(reg, profile.ResolveString("$profile.register.sheet"), profile.ResolveString("$profile.register.keyColumn")) : null;
+    var pdfs = File.Exists(path) ? [path] : Directory.GetFiles(path, "*.pdf", SearchOption.AllDirectories).OrderBy(f => f).ToArray();
+    var off = o.TryGetValue("off", out var x) ? x.Split(',') : [];
+    var check = new BimChecker.Core.Drawings.DrawingCheck(RuleSetLoader.Load(titleBlocks), layers is null ? null : RuleSetLoader.Load(layers), profile, register, off);
+    var report = check.Run(pdfs.Select(f => BimChecker.Pdf.PdfDrawingReader.Read(f, profile)).ToList(), path);
+    foreach (var d in report.Drawings)
+    {
+        Console.WriteLine($"\n{d.Number} [{d.Files}] {d.Status}: {d.Wrong} wrong, {d.ToCheck} to check");
+        foreach (var f in d.Findings) Console.WriteLine($"  {(f.ForReview ? "check" : "WRONG")} {f.Source,-11} {f.Problem}");
+        foreach (var n in d.Notes) Console.WriteLine($"  note  {n}");
+        Console.WriteLine("  --- comment ---\n" + d.Comment);
+    }
+    if (o.TryGetValue("out", out var json)) File.WriteAllText(json, report.ToJson());
+    return 0;
 }
 
 static int Read(string checklist)
@@ -233,14 +260,47 @@ static int StandardsName(string profilePath, string schemeKey, string[] names)
 static int Check(string rulesPath, string modelJson, Dictionary<string, string> o)
 {
     // Re-runs the checks on model data saved by the Revit / Civil 3D add-in ("Save model data").
+    // rulesPath may be a folder with one rule set per tool (hsr-splash, hsr-model, ...): --tool picks one.
+    string? tool = o.GetValueOrDefault("tool");
+    if (Directory.Exists(rulesPath))
+    {
+        if (tool is null) { Console.Error.WriteLine("Give --tool splash|titleblocks|model|graphical|nongraphical with a rules folder."); return 1; }
+        rulesPath = RuleSetLoader.FindTool(rulesPath, tool) ?? throw new FileNotFoundException($"No rule set for the tool '{tool}' in {rulesPath}.");
+    }
     var rules = RuleSetLoader.Load(rulesPath);
+    tool ??= rules.Tool;
+    if (o.ContainsKey("geometry") && BimChecker.Core.Engine.BuiltInRules.TakesGeometry(rules)) rules = BimChecker.Core.Engine.BuiltInRules.WithGeometry(rules);
     var profile = o.TryGetValue("profile", out var pp) ? ProjectProfile.Load(pp) : new ProjectProfile(new System.Text.Json.Nodes.JsonObject());
     var model = BimChecker.Core.Engine.ModelSnapshot.FromJson(File.ReadAllText(modelJson));
-    var runner = new BimChecker.Core.Engine.CheckRunner(rules, profile, new() { IncludeProposed = !o.ContainsKey("approved-only") });
+    BimChecker.Core.Registers.DocumentRegister? register = null;
+    if (o.TryGetValue("register", out var regPath))
+    {
+        string? Setting(string key) => profile.HasValue(key) ? profile.ResolveString(key) : null;
+        register = BimChecker.Core.Registers.DocumentRegister.Load(regPath, Setting("$profile.register.sheet"), Setting("$profile.register.keyColumn"));
+        Console.WriteLine($"Register: {register}");
+    }
+    var runner = new BimChecker.Core.Engine.CheckRunner(rules, profile, new() { IncludeProposed = !o.ContainsKey("approved-only"), Register = register });
     var report = runner.Run(model, pp is null ? null : Path.GetFileName(pp));
     foreach (var r in BimChecker.Core.Engine.HtmlReport.Order(report.Results))
         Console.WriteLine($"{BimChecker.Core.Engine.HtmlReport.Label(r.Status),-14} {r.Rule.Id,-24} {r.Message}");
     Console.WriteLine($"\nScore {report.Score?.ToString() ?? "-"}% · pass {report.Count(BimChecker.Core.Engine.ResultStatus.Pass)} · fail {report.Count(BimChecker.Core.Engine.ResultStatus.Fail)} · review {report.Count(BimChecker.Core.Engine.ResultStatus.Review)} · not checked {report.Count(BimChecker.Core.Engine.ResultStatus.NotChecked)} · manual {report.Count(BimChecker.Core.Engine.ResultStatus.Manual)} · n/a {report.Count(BimChecker.Core.Engine.ResultStatus.NotApplicable)}");
+    if (report.SkippedNote is { } skippedNote) Console.WriteLine(skippedNote);
+    if (o.TryGetValue("json", out var jsonOut))
+    {
+        File.WriteAllText(jsonOut, BimChecker.Core.Engine.ReportJson.Write(report, tool));
+        Console.WriteLine($"Findings (JSON): {jsonOut}");
+    }
+    if (o.TryGetValue("review", out var reviewBase))
+    {
+        // Review comments for an ACC review: text to paste, findings file and instructions for a browser agent.
+        var doc = register?.Find(model.FileName) is { } row ? row[register.KeyColumn] : null;
+        var regName = profile.HasValue("$profile.register.name") ? profile.ResolveString("$profile.register.name") : register is null ? null : "register";
+        var rc = BimChecker.Core.Review.ReviewComments.From(report, profile, doc, regName);
+        File.WriteAllText(reviewBase + ".txt", rc.ToText());
+        File.WriteAllText(reviewBase + ".json", rc.ToJson());
+        File.WriteAllText(reviewBase + " - for Claude in Chrome.md", rc.AgentInstructions(Path.GetFileName(reviewBase) + ".json", Path.GetFileName(reviewBase) + ".txt"));
+        Console.WriteLine($"Review comments ({rc.Comments.Count}): {reviewBase}.txt, .json, - for Claude in Chrome.md");
+    }
     if (o.TryGetValue("out", out var outPath))
     {
         File.WriteAllText(outPath, BimChecker.Core.Engine.HtmlReport.Build(report));
@@ -274,6 +334,36 @@ static void PrintSummary(RuleSet rs)
     Console.WriteLine($"\nPurpose: {(rs.Purpose == RuleSetPurpose.TemplateSpec ? "template spec (build and verify a template; not run on design models)" : "model QA")}");
     Console.WriteLine($"{rs.Rules.Count} rules: " + string.Join(", ", rs.Rules.GroupBy(r => r.Automation).OrderBy(g => g.Key).Select(g => $"{g.Count()} {g.Key.ToString().ToLowerInvariant()}")));
     Console.WriteLine("Status: " + string.Join(", ", rs.Rules.GroupBy(r => r.Status).OrderBy(g => g.Key).Select(g => $"{g.Count()} {g.Key.ToString().ToLowerInvariant()}")));
+}
+
+/// <summary>The arguments that are not options or option values, so options can come anywhere ("check rules --tool splash model.json").</summary>
+// Shows what a reference model file (from "Collect reference model" in Civil 3D) holds, re-suggests the network types
+// and, with --pictures <folder>, writes its plan pictures.
+static int Reference(string path, Dictionary<string, string> options)
+{
+    var m = BimChecker.Core.Reference.ReferencePackage.Load(path);
+    if (m.Networks.Any(n => n.SuggestedReason is null)) BimChecker.Core.Reference.NetworkClassifier.Classify(m);
+    Console.Write(BimChecker.Core.Reference.ReferencePackage.Summary(m));
+    if (options.TryGetValue("pictures", out var dir))
+    {
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, "overview.svg"), BimChecker.Core.Reference.ReferencePictures.Overview(m));
+        foreach (var n in m.Networks)
+            File.WriteAllText(Path.Combine(dir, BimChecker.Core.Reference.ReferencePackage.SafeFileName(n.Name) + ".svg"), BimChecker.Core.Reference.ReferencePictures.Network(m, n));
+        Console.WriteLine($"Pictures: {dir}");
+    }
+    return 0;
+}
+
+static List<string> Positional(string[] rest)
+{
+    var list = new List<string>();
+    for (int i = 0; i < rest.Length; i++)
+    {
+        if (rest[i].StartsWith("--")) { if (i + 1 < rest.Length && !rest[i + 1].StartsWith("--")) i++; continue; }
+        list.Add(rest[i]);
+    }
+    return list;
 }
 
 static Dictionary<string, string> Options(string[] rest)
@@ -338,8 +428,14 @@ static int Usage()
           bimcheck coverage <rules.json> --profile project-profile.json [--out coverage.xlsx]
               Gap report: which rules have every value they need, which are missing, which are in conflict.
 
-          bimcheck check <rules.json> <model-data.json> [--profile project-profile.json] [--out report.html] [--approved-only]
+          bimcheck check <rules.json | rules folder --tool splash|titleblocks|model|graphical|nongraphical> <model-data.json> [--profile project-profile.json] [--json findings.json] [--geometry] [--out report.html] [--approved-only] [--register midp-export.xlsx] [--review <base name>]
               Run the checks on model data saved by the Revit / Civil 3D add-in ("Save model data").
+
+          bimcheck drawings <pdf | folder> --rules <rules folder> --profile <profile.json> [--register <MIDP.xlsx>] [--off pairs,scale...] [--out findings.json]
+              Check drawing PDFs: title block against the MIDP, with a comment per drawing to paste in ACC. (DWGs: Civil 3D add-in.)
+
+          bimcheck reference <reference model.zip | reference.json> [--pictures <folder>]
+              Show what a reference model (Civil 3D "Collect reference model") holds: networks, their types and why.
         """);
     return 1;
 }

@@ -25,6 +25,8 @@ public sealed class ModelPackage
     public ModelSnapshot Model { get; set; } = new();
     /// <summary>Files under rules/ by file name: the rule set and profile used on the work PC.</summary>
     public Dictionary<string, string> RuleFiles { get; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Name of the register (MIDP export, as CSV) among the rule files, when one was used.</summary>
+    public const string RegisterFileName = "register.csv";
     /// <summary>PNG pictures by element id.</summary>
     public Dictionary<string, byte[]> Pictures { get; } = new(StringComparer.OrdinalIgnoreCase);
 

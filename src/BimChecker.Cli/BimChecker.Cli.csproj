@@ -1,7 +1,8 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\BimChecker.Core\BimChecker.Core.csproj" />
+    <ProjectReference Include="..\BimChecker.Pdf\BimChecker.Pdf.csproj" />
     <ProjectReference Include="..\BimChecker.Importer\BimChecker.Importer.csproj" />
   </ItemGroup>
 

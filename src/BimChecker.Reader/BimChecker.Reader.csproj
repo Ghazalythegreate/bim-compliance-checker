@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The background reader: reads ONE drawing (DWG or PDF), writes what it read to a file and ends. The add-in starts
+    several of them at once. Published for Windows with its own .NET inside, so nothing has to be installed.
+    A plain folder, not a single file: that is the form that was tested on the real drawings (under Wine).
+      dotnet publish -c Release -r win-x64
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BimChecker.Core\BimChecker.Core.csproj" />
+    <ProjectReference Include="..\BimChecker.Dwg\BimChecker.Dwg.csproj" />
+    <ProjectReference Include="..\BimChecker.Pdf\BimChecker.Pdf.csproj" />
+  </ItemGroup>
+
+</Project>

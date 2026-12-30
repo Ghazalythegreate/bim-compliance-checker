@@ -1,0 +1,124 @@
+{
+  "schemaVersion": "1.1",
+  "name": "HSR P2426 - Graphical elements",
+  "purpose": "modelQa",
+  "client": "Etihad Rail",
+  "tool": "graphical",
+  "description": "The modelled geometry: false geometry (modelling that is wrong to the eye, whatever the design is), duplicates and connections, graphical LOD, and sizes, levels, slopes and set-out against the drawings by eye. Design criteria such as cover, spacing and clearances are not checked. Coming once agreed: zero-level elements, 2D elements before export, xrefs and data references.",
+  "rules": [
+    {
+      "id": "HSR-CHECKLIST-1.3.2",
+      "title": "No duplicated or overlapping elements",
+      "platform": "revit",
+      "category": "Compliance with Scope of Work",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring",
+        "3dCoordination"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.3.2",
+        "text": "The BIM model doesn’t include Duplicated or overlapping elements (Native & Exchange Files)"
+      },
+      "check": {
+        "type": "no_duplicates",
+        "target": {
+          "kind": "FamilyInstance"
+        }
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Delete one of each highlighted pair after checking which carries the data.",
+        "snapshot": true
+      },
+      "rationale": "Identical-instance warnings and a bounding-box test find duplicates."
+    },
+    {
+      "id": "HSR-CHECKLIST-1.3.2-C3D",
+      "title": "No duplicated or overlapping elements",
+      "platform": "civil3D",
+      "category": "Compliance with Scope of Work",
+      "severity": "high",
+      "automation": "automated",
+      "status": "proposed",
+      "bimUses": [
+        "designAuthoring",
+        "3dCoordination"
+      ],
+      "source": {
+        "checklist": "HSR P2426 BIM QA/QC (Appendix D)",
+        "sheet": "CHECKLIST",
+        "ref": "1.3.2",
+        "text": "The BIM model doesn’t include Duplicated or overlapping elements (Native & Exchange Files)"
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "duplicateLinework",
+        "max": 0
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Delete one of each duplicated pair (keep the one on the right layer).",
+        "snapshot": true
+      },
+      "rationale": "Civil 3D version of 1.3.2 (agreed 2026-12-18: every check fits its platform). Uses the add-in's duplicate linework test.",
+      "description": "Civil 3D: no duplicated lines, arcs or polylines lying on top of each other in model space."
+    },
+    {
+      "id": "GEO-C3D-3",
+      "title": "Invert jumps at structures",
+      "description": "Connected pipes at a structure should not have an unexpected invert step: the outgoing pipe must not be higher than the incoming pipe.",
+      "platform": "civil3D",
+      "category": "Geometry",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "rejected",
+      "source": {
+        "checklist": "Built-in geometry checks",
+        "ref": "GEO-C3D-3",
+        "text": "Connected pipes at a structure should not have an unexpected invert step: the outgoing pipe must not be higher than the incoming pipe."
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "invertJumps",
+        "max": 0
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Check the pipe inverts at this structure and set the outgoing invert at or below the incoming invert.",
+        "snapshot": true
+      },
+      "rationale": "Not used on this project: levels and slopes are design criteria; the graphical check looks only for false geometry (2026-12-23)."
+    },
+    {
+      "id": "GEO-C3D-4",
+      "title": "Slope jumps and backfalls",
+      "description": "Consecutive pipes in a run should not change slope sharply, and no pipe should fall against the flow.",
+      "platform": "civil3D",
+      "category": "Geometry",
+      "severity": "medium",
+      "automation": "assisted",
+      "status": "rejected",
+      "source": {
+        "checklist": "Built-in geometry checks",
+        "ref": "GEO-C3D-4",
+        "text": "Consecutive pipes in a run should not change slope sharply, and no pipe should fall against the flow."
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "slopeJumps",
+        "max": 0
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Check the pipe slopes in this run; fix backfalls and smooth sudden slope changes.",
+        "snapshot": true
+      },
+      "rationale": "Not used on this project: levels and slopes are design criteria; the graphical check looks only for false geometry (2026-12-23)."
+    }
+  ]
+}

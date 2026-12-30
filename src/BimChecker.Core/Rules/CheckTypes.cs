@@ -26,11 +26,17 @@ public static class CheckTypes
     public const string CollectionContains = "collection_contains";
     /// <summary>A named collection (warnings, unplaced views, design options) must have at most Max items.</summary>
     public const string CollectionMaxCount = "collection_max_count";
+    /// <summary>
+    /// A field on a title block / splash screen must equal an expected value built from the project's register
+    /// (MIDP row of this model), the model's own values or the profile, e.g. "{Number}{Current Design Stage|$profile.splashScreen.stageSuffix}".
+    /// With no expected value: the fields must be filled in. With no property: the model must be listed in the register.
+    /// </summary>
+    public const string FieldMatch = "field_match";
 
     public static readonly IReadOnlyCollection<string> All = new HashSet<string>
     {
         PropertyRequired, PropertyPattern, PropertyInList, PropertyNotInList, LayerMapping,
-        Connectivity, NoDuplicates, DocumentValue, CollectionContains, CollectionMaxCount,
+        Connectivity, NoDuplicates, DocumentValue, CollectionContains, CollectionMaxCount, FieldMatch,
     };
 }
 

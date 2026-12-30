@@ -234,32 +234,6 @@
       }
     },
     {
-      "id": "GEO-C3D-6",
-      "title": "Duplicate pipes and structures",
-      "description": "The same pipe or structure must not be drawn twice in the same place.",
-      "platform": "civil3D",
-      "category": "Geometry",
-      "severity": "high",
-      "automation": "automated",
-      "status": "approved",
-      "source": {
-        "checklist": "Built-in geometry checks",
-        "ref": "GEO-C3D-6",
-        "text": "The same pipe or structure must not be drawn twice in the same place."
-      },
-      "check": {
-        "type": "no_duplicates",
-        "target": {
-          "kind": "NetworkPart"
-        }
-      },
-      "fix": {
-        "type": "highlight",
-        "instruction": "Delete the duplicate copy.",
-        "snapshot": true
-      }
-    },
-    {
       "id": "GEO-C3D-7",
       "title": "Duplicate linework",
       "description": "Lines, arcs and polylines must not be drawn twice on top of each other.",
@@ -282,6 +256,281 @@
         "type": "highlight",
         "instruction": "Delete the duplicate (OVERKILL can do it for you, after review).",
         "snapshot": true
+      }
+    },
+    {
+      "id": "GEO-FG-01",
+      "title": "Pipe passes under or over its chamber",
+      "description": "A pressure pipe that crosses a chamber of its own system must go through it, between the floor and the top. The chamber is there to hold a valve and allow maintenance.",
+      "platform": "civil3D",
+      "category": "False geometry",
+      "severity": "high",
+      "automation": "automated",
+      "status": "approved",
+      "source": {
+        "checklist": "False geometry checks",
+        "ref": "GEO-FG-01",
+        "text": "A pressure pipe that crosses a chamber of its own system must go through it, between the floor and the top. The chamber is there to hold a valve and allow maintenance."
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "falseGeometry.missesChamber",
+        "max": 0
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Check the levels of the chamber and the pipe, so the pipe goes through.",
+        "snapshot": false
+      }
+    },
+    {
+      "id": "GEO-FG-02",
+      "title": "Lighting ducts go out to a point with no pole",
+      "description": "Lighting ducts that go out to a point and come back must have a pole there. Not checked in a model without poles.",
+      "platform": "civil3D",
+      "category": "False geometry",
+      "severity": "low",
+      "automation": "assisted",
+      "status": "approved",
+      "source": {
+        "checklist": "False geometry checks",
+        "ref": "GEO-FG-02",
+        "text": "Lighting ducts that go out to a point and come back must have a pole there. Not checked in a model without poles."
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "falseGeometry.missingPole",
+        "max": 0
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Add the missing pole, or write what the ducts connect to.",
+        "snapshot": false
+      }
+    },
+    {
+      "id": "GEO-FG-03",
+      "title": "Duct or cable ends in nothing",
+      "description": "A duct or cable end must have a pole, a chamber or another duct near it. It may connect to something that is not in this model, so a justification can be written.",
+      "platform": "civil3D",
+      "category": "False geometry",
+      "severity": "low",
+      "automation": "assisted",
+      "status": "approved",
+      "source": {
+        "checklist": "False geometry checks",
+        "ref": "GEO-FG-03",
+        "text": "A duct or cable end must have a pole, a chamber or another duct near it. It may connect to something that is not in this model, so a justification can be written."
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "falseGeometry.endsInNothing",
+        "max": 0
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Connect or remove the end, or write what it connects to.",
+        "snapshot": false
+      }
+    },
+    {
+      "id": "GEO-FG-04",
+      "title": "Pipes meet without a fitting",
+      "description": "Two pipe ends that face each other with a small gap or step should be joined, with a fitting if one is needed. Can be ignored.",
+      "platform": "civil3D",
+      "category": "False geometry",
+      "severity": "low",
+      "automation": "assisted",
+      "status": "approved",
+      "source": {
+        "checklist": "False geometry checks",
+        "ref": "GEO-FG-04",
+        "text": "Two pipe ends that face each other with a small gap or step should be joined, with a fitting if one is needed. Can be ignored."
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "falseGeometry.noFitting",
+        "max": 0
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Join the two ends.",
+        "snapshot": false
+      }
+    },
+    {
+      "id": "GEO-FG-05",
+      "title": "Parts of this model go through each other",
+      "description": "Two parts of the same model must not use the same space. Clashes with other models belong to the clash detection.",
+      "platform": "civil3D",
+      "category": "False geometry",
+      "severity": "high",
+      "automation": "automated",
+      "status": "approved",
+      "source": {
+        "checklist": "False geometry checks",
+        "ref": "GEO-FG-05",
+        "text": "Two parts of the same model must not use the same space. Clashes with other models belong to the clash detection."
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "falseGeometry.clash",
+        "max": 0
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Move one of the two parts.",
+        "snapshot": false
+      }
+    },
+    {
+      "id": "GEO-FG-06",
+      "title": "Parts that belong to another system",
+      "description": "The model holds only its own system, judged by the network code, the layer and the Uniclass system. Gravity or pressure does not matter: a pressurised storm line is still storm.",
+      "platform": "civil3D",
+      "category": "False geometry",
+      "severity": "high",
+      "automation": "automated",
+      "status": "approved",
+      "source": {
+        "checklist": "False geometry checks",
+        "ref": "GEO-FG-06",
+        "text": "The model holds only its own system, judged by the network code, the layer and the Uniclass system. Gravity or pressure does not matter: a pressurised storm line is still storm."
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "falseGeometry.otherSystem",
+        "max": 0
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Move the parts to the right model, or correct their layer or Uniclass code.",
+        "snapshot": false
+      }
+    },
+    {
+      "id": "GEO-FG-07",
+      "title": "Cable leaves its duct bank",
+      "description": "A cable that runs inside a duct bank must stay inside it along the way.",
+      "platform": "civil3D",
+      "category": "False geometry",
+      "severity": "high",
+      "automation": "automated",
+      "status": "approved",
+      "source": {
+        "checklist": "False geometry checks",
+        "ref": "GEO-FG-07",
+        "text": "A cable that runs inside a duct bank must stay inside it along the way."
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "falseGeometry.leavesDuctBank",
+        "max": 0
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Check the levels of the cable and the duct bank.",
+        "snapshot": false
+      }
+    },
+    {
+      "id": "GEO-FG-08",
+      "title": "Pressure part connected to nothing",
+      "description": "A pressure pipe, fitting or valve must be connected to the network. Dry utilities are not checked.",
+      "platform": "civil3D",
+      "category": "False geometry",
+      "severity": "low",
+      "automation": "assisted",
+      "status": "approved",
+      "source": {
+        "checklist": "False geometry checks",
+        "ref": "GEO-FG-08",
+        "text": "A pressure pipe, fitting or valve must be connected to the network. Dry utilities are not checked."
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "falseGeometry.loosePart",
+        "max": 0
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Connect the part, or delete it if it was left behind.",
+        "snapshot": false
+      }
+    },
+    {
+      "id": "GEO-FG-09",
+      "title": "Very short leftover piece",
+      "description": "A pipe or duct of a few centimetres is usually left over from drawing. Can be ignored.",
+      "platform": "civil3D",
+      "category": "False geometry",
+      "severity": "low",
+      "automation": "assisted",
+      "status": "approved",
+      "source": {
+        "checklist": "False geometry checks",
+        "ref": "GEO-FG-09",
+        "text": "A pipe or duct of a few centimetres is usually left over from drawing. Can be ignored."
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "falseGeometry.tinyPiece",
+        "max": 0
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Join it to the next piece, or delete it.",
+        "snapshot": false
+      }
+    },
+    {
+      "id": "GEO-FG-10",
+      "title": "Object far away from the model",
+      "description": "An object standing alone kilometres away from the rest of the model, usually at level 0, was placed there by mistake.",
+      "platform": "civil3D",
+      "category": "False geometry",
+      "severity": "high",
+      "automation": "automated",
+      "status": "approved",
+      "source": {
+        "checklist": "False geometry checks",
+        "ref": "GEO-FG-10",
+        "text": "An object standing alone kilometres away from the rest of the model, usually at level 0, was placed there by mistake."
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "falseGeometry.farAway",
+        "max": 0
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Delete it, or move it to its place.",
+        "snapshot": false
+      }
+    },
+    {
+      "id": "GEO-FG-11",
+      "title": "Same part twice in the same place",
+      "description": "The same pipe, structure, fitting or block must not be in the same place twice.",
+      "platform": "civil3D",
+      "category": "False geometry",
+      "severity": "high",
+      "automation": "automated",
+      "status": "approved",
+      "source": {
+        "checklist": "False geometry checks",
+        "ref": "GEO-FG-11",
+        "text": "The same pipe, structure, fitting or block must not be in the same place twice."
+      },
+      "check": {
+        "type": "collection_max_count",
+        "collection": "falseGeometry.doubled",
+        "max": 0
+      },
+      "fix": {
+        "type": "highlight",
+        "instruction": "Delete one of the two after checking which one holds the data.",
+        "snapshot": false
       }
     }
   ]

@@ -32,11 +32,28 @@ public sealed class ModelSnapshot
     /// </summary>
     public Dictionary<string, List<SnapshotItem>> Collections { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>What a person must know about a collection: parts left out and why, or why it could not be made at all.</summary>
+    public Dictionary<string, string> CollectionNotes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Collections where some parts could not be judged: finding nothing in them is not a pass.</summary>
+    public HashSet<string> CollectionsIncomplete { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Elements and named objects: families, family instances, views, sheets, worksets, layers, pipes, surfaces...</summary>
     public List<SnapshotElement> Elements { get; set; } = [];
 
+    /// <summary>
+    /// The objects of model space (handle, class, layer, shown or not, box), for comparing the NWC and IFC exports
+    /// with the model. Null when the add-in did not list them.
+    /// </summary>
+    public List<Exports.ModelObject>? Objects { get; set; }
+
+    /// <summary>When the model file was last saved (the drawing's own date, local time of whoever saved it).</summary>
+    public DateTime? SavedAt { get; set; }
+
     /// <summary>Things the add-in could not read, with the reason (shown in the report).</summary>
     public List<string> ReadNotes { get; set; } = [];
+    /// <summary>The geometry of the model's parts and alignments, when the reader collected it (for the drawing against model check). Not saved with the snapshot.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public Reference.ReferenceModel? Reference { get; set; }
 
     public static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -53,6 +70,7 @@ public sealed class ModelSnapshot
         // JSON gives plain dictionaries; names are matched without regard to case.
         m.Document = new Dictionary<string, string?>(m.Document, StringComparer.OrdinalIgnoreCase);
         m.Collections = new Dictionary<string, List<SnapshotItem>>(m.Collections, StringComparer.OrdinalIgnoreCase);
+        m.CollectionNotes = new Dictionary<string, string>(m.CollectionNotes, StringComparer.OrdinalIgnoreCase);
         foreach (var e in m.Elements) e.Props = new Dictionary<string, string?>(e.Props, StringComparer.OrdinalIgnoreCase);
         return m;
     }
@@ -84,6 +102,14 @@ public sealed class SnapshotItem
     public string? Category { get; set; }
     /// <summary>Suggested fix, when the add-in can work one out (e.g. "Connect to MH-12", "Set start invert to 12.345").</summary>
     public string? Suggested { get; set; }
+    /// <summary>"issue", "minor" or "ignore" (geometry checks, see FindingLevels); null = the rule decides.</summary>
+    public string? Level { get; set; }
+    /// <summary>Where the problem is, [x, y, z] in drawing units.</summary>
+    public double[]? At { get; set; }
+    /// <summary>The other parts of the same problem, shown together with this one.</summary>
+    public List<string>? OtherIds { get; set; }
+    /// <summary>A small picture of the problem (geometry checks).</summary>
+    public Reference.GeometryPicture? Picture { get; set; }
 }
 
 public sealed class SnapshotElement
@@ -116,4 +142,36 @@ public sealed class SnapshotElement
         string.Equals(property, "Category", StringComparison.OrdinalIgnoreCase);
 
     public string Label => string.IsNullOrEmpty(Name) ? $"{Kind} {Id}" : Name!;
+
+    /// <summary>
+    /// Where each field sits on this element (title block attributes): field name → box, as fractions of the element's
+    /// extents from its top-left corner. Used to circle wrong fields on the splash screen picture and for review markups.
+    /// </summary>
+    public Dictionary<string, FieldBox>? FieldBoxes { get; set; }
+
+    /// <summary>
+    /// Title block fields whose value may not be what people see on the sheet, with the reason: field name → reason.
+    /// Null: every value is sure.
+    /// </summary>
+    public Dictionary<string, string>? Unsure { get; set; }
+}
+
+/// <summary>
+/// A rectangle on a sheet or title block, as fractions (0-1) of its width and height measured from the top-left corner.
+/// </summary>
+public sealed class FieldBox
+{
+    public double X { get; set; }
+    public double Y { get; set; }
+    public double W { get; set; }
+    public double H { get; set; }
+    /// <summary>True when the position comes from the profile (typical template layout), not from the model itself.</summary>
+    public bool Approximate { get; set; }
+
+    public static FieldBox? From(System.Text.Json.Nodes.JsonNode? node, bool approximate)
+    {
+        if (node is not System.Text.Json.Nodes.JsonArray a || a.Count < 4) return null;
+        try { return new FieldBox { X = (double)a[0]!, Y = (double)a[1]!, W = (double)a[2]!, H = (double)a[3]!, Approximate = approximate }; }
+        catch (Exception) { return null; }
+    }
 }
