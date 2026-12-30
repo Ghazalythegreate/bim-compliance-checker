@@ -7,7 +7,7 @@ if ($open.Count -gt 0) {
     Write-Host 'Save your work, close it, and run Uninstall.cmd again.'
     exit 1
 }
-$parts = @(Join-Path $env:APPDATA 'Autodesk\ApplicationPlugins\BimChecker.bundle')
+$parts = @((Join-Path $env:APPDATA 'Autodesk\ApplicationPlugins\BimChecker.bundle'), (Join-Path $root 'Reader'))
 foreach ($v in '2024', '2025', '2026') {
     $parts += Join-Path $env:APPDATA "Autodesk\Revit\Addins\$v\BimChecker.addin"
     $parts += Join-Path $root "Revit$v"

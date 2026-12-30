@@ -133,6 +133,24 @@ Check exports: the NWC and IFC against the model (from test version 10.1)
     - A model with no NWC and no IFC in the folder gets no "Exports" lines.
     - Revit models are not compared yet.
 
+What changed in test version 10.9 (speed of the drawings)
+  1. Drawings (DWG and PDF) are read in the background by a small program of
+     the tool, several files at once, and no longer by Civil 3D. Nothing
+     changes for you: same "Check a folder" window, same list, same Excel.
+     The Drawings tab uses it too.
+  2. If the program cannot read a file, or is not allowed to start on your PC,
+     Civil 3D reads that DWG as in 10.8. The window and log.txt say so.
+  3. How many at once depends on the processor (half of its cores, at most 6)
+     and on the free memory: a very large DWG needs up to about 2 GB while it
+     is read. The programs run at low priority and close by themselves.
+  4. Models are still opened in Civil 3D, one after the other, as before.
+  5. log.txt now has the time of each step for every drawing, read in the
+     background or by Civil 3D.
+  The program is %APPDATA%\BimChecker\Reader\BimChecker.Reader.exe. It only
+  reads, has no AI and no internet connection. It is not signed, so IT
+  protection may block it; point 2 then applies.
+  It uses ACadSharp to read DWG files (MIT licence, see the end).
+
 What changed in test version 10.8 (corrections only)
   1. Title block values that are fields (DWG).
      A drawing number is often a field: it shows the name of the layout. The
@@ -520,3 +538,27 @@ Where things are
                %APPDATA%\Autodesk\ApplicationPlugins\BimChecker.bundle
   Rule sets:   %APPDATA%\BimChecker\Rules   (add new .rules.json and profiles here)
   Log:         %APPDATA%\BimChecker\log.txt (send this if anything fails)
+
+ACadSharp (reads the DWG files), used in the background reader
+
+MIT License
+
+Copyright (c) 2021 Albert Domenech
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

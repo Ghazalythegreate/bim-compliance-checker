@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Reads drawings issued as DWG without AutoCAD or Civil 3D. ACadSharp: MIT licence, plain .NET, no internet.
+    Not referenced by the add-ins: it runs in its own program (BimChecker.Reader), so its memory and faults stay out of Civil 3D.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ACadSharp" Version="3.8.67" />
+    <ProjectReference Include="..\BimChecker.Core\BimChecker.Core.csproj" />
+  </ItemGroup>
+
+</Project>

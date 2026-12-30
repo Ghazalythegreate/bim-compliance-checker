@@ -12,6 +12,7 @@ using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 namespace BimChecker.Civil3D
 {
     /// <summary>
+    /// The second way to read a drawing: the background reader (BimChecker.Dwg) comes first, and gives the same values, so keep the two alike.
     /// Reads a drawing DWG for the drawing check without opening it on screen: title blocks on every layout, layers,
     /// viewport scales and xrefs. The file is opened for reading only and never saved. No Civil 3D objects are read.
     /// </summary>
@@ -38,10 +39,16 @@ namespace BimChecker.Civil3D
             System.Exception? first;
             try
             {
-                using var db = new Database(false, true);
-                db.ReadDwgFile(path, FileOpenMode.OpenForReadAndAllShare, true, "");
-                db.CloseInput(true);
-                Read(db, file, inMemory: true);
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                using (var db = new Database(false, true))
+                {
+                    db.ReadDwgFile(path, FileOpenMode.OpenForReadAndAllShare, true, "");
+                    db.CloseInput(true);
+                    Took(clock, "load");
+                    Read(db, file, inMemory: true);
+                    clock.Restart();
+                }
+                Took(clock, "close");
                 return file;
             }
             catch (System.Exception ex)
@@ -94,6 +101,13 @@ namespace BimChecker.Civil3D
             return file;
         }
 
+        /// <summary>The time of a step in log.txt, so that a slow drawing shows where its minutes go.</summary>
+        private static void Took(System.Diagnostics.Stopwatch clock, string step)
+        {
+            AddinSettings.Log($"  time: {step} {clock.Elapsed.TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} s");
+            clock.Restart();
+        }
+
         private static bool CloudOnly(string path)
         {
             try { return DwgOpenAdvice.IsCloudOnly(File.GetAttributes(path)); }
@@ -109,10 +123,14 @@ namespace BimChecker.Civil3D
                 HostApplicationServices.WorkingDatabase = db;
                 using var tr = db.TransactionManager.StartOpenCloseTransaction();
                 var m = new ModelSnapshot { Platform = "civil3D", FileName = file.Name, FilePath = file.Path };
+                var clock = System.Diagnostics.Stopwatch.StartNew();
                 var reader = new Civil3DModelHost(db, inMemory);
                 reader.ReadLayersAndLayouts(m, tr);
+                Took(clock, "layer list");
                 reader.ReadTitleBlocks(m, tr);
+                Took(clock, "title blocks");
                 var used = LayersOnDrawing(db, tr);
+                Took(clock, $"layers of {used.Values.Sum()} objects");
                 file.Layers = m.Elements.Where(e => e.Kind == "Layer").ToList();
                 foreach (var l in file.Layers)
                 {
@@ -128,7 +146,9 @@ namespace BimChecker.Civil3D
                 }
                 try { file.Xrefs = Xrefs(db, tr, file.Path); }
                 catch (System.Exception ex) { AddinSettings.Log($"Drawing check, xrefs of {file.Name}: {ex.Message}"); }
+                Took(clock, "viewports and xrefs");
                 tr.Commit();
+                Took(clock, "letting go of the objects");
             }
             finally { HostApplicationServices.WorkingDatabase = before; }
         }

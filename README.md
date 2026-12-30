@@ -138,6 +138,8 @@ src/BimChecker.Importer   Excel reader, Claude proposer, review workbook (stays 
 src/BimChecker.Cli        bimcheck command line
 src/BimChecker.Pdf        reads title blocks from drawing PDFs (PdfPig, no AI, offline)
 src/BimChecker.AddinUi    checker window shared by both add-ins (WinForms, net48 + net8.0-windows)
+src/BimChecker.Dwg        reads DWG drawings without Civil 3D (ACadSharp, MIT)
+src/BimChecker.Reader     the background program that reads one drawing; the add-in starts several at once
 src/BimChecker.Revit      Revit 2024/2025/2026 add-in: reads the model, MEP connections, snapshots
 src/BimChecker.Civil3D    Civil 3D 2024/2025/2026 add-in: reads the drawing, networks, property sets, snapshots
 tools/build-addins.sh     builds all six add-ins and the installer zip (tools/installer)

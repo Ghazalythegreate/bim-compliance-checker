@@ -182,3 +182,11 @@ No Uniclass and no 3D checks. Agreed with Ghazaly 2026-12-22:
 - Title blocks inside other blocks, and the right one of several (`TitleBlockPick`).
 - DWG / PDF difference: "To fix" only when a rule fails on the PDF, or on a DWG value that is sure and not empty.
 - `SafeFile`: run files are replaced with retries; a run never stops for `review.json`.
+
+## Test version 10.9 (go from Ghazaly 2026-12-30, speed of the drawings)
+- Drawings are read by a separate program (`src/BimChecker.Reader`, one process per file), several at once, started by `Core/Drawings/BackgroundReader.cs`.
+  `src/BimChecker.Dwg` reads the DWG with ACadSharp (MIT). Civil 3D (`Civil3DDrawings.Read`) only reads a file the program could not read.
+- Why: in the log of 2026-12-30 the bound sheets 42054 and 42150 to 42164 take 166 to 219 s each in Civil 3D, most of it after the title block.
+- One process per file, because reading several large DWGs in one process gave no gain. `KeepUnknownEntities` must stay on: without it the layers of Civil 3D objects are lost.
+- log.txt has the time of each step for both ways of reading.
+- Test on a real sheet: set `BIMCHECK_DRAWINGS` to a folder with P2426-1A1-EBH-DG-55119.dwg and .pdf.

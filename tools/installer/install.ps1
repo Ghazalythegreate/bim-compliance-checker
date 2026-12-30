@@ -81,6 +81,16 @@ foreach ($v in '2024', '2025', '2026') {
 $components</ApplicationPackage>
 "@ | Set-Content -Path (Join-Path $bundle 'PackageContents.xml') -Encoding UTF8
 
+# 2b. The background reader: a small program of our own that reads drawings while Civil 3D stays free.
+$src = Join-Path $here 'Reader'
+if (Test-Path $src) {
+    Get-Process -Name 'BimChecker.Reader' -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq (Get-Process -Id $PID).SessionId } | Stop-Process -Force -ErrorAction SilentlyContinue
+    $dst = Join-Path $root 'Reader'
+    if (Test-Path $dst) { Start-Sleep -Milliseconds 500; Remove-Item $dst -Recurse -Force }
+    Copy-Item $src $dst -Recurse
+    Say '  Background reader installed'
+}
+
 # 3. Rule sets and project profiles. Files you already have are kept in a dated backup folder first.
 $rulesSrc = Join-Path $here 'Rules'
 if (Test-Path $rulesSrc) {

@@ -218,6 +218,11 @@ public sealed class FolderReview
     /// when the person presses Stop; the file being read then goes back to waiting.
     /// </summary>
     public void CheckAll(ModelCheckSet checks, Func<string, Action<string>, ModelSnapshot> readModel, Func<string, DrawingFile> readDrawing,
+        Func<bool> stop, Action<int, int, string, string> progress, string? justificationsFolder = null, IEnumerable<string>? drawingChecksOff = null, Action<string>? log = null) =>
+        CheckAll(checks, readModel, (path, _) => readDrawing(path), stop, progress, justificationsFolder, drawingChecksOff, log);
+
+    /// <summary>The same, with the progress callback also for the drawings.</summary>
+    public void CheckAll(ModelCheckSet checks, Func<string, Action<string>, ModelSnapshot> readModel, Func<string, Action<string>, DrawingFile> readDrawing,
         Func<bool> stop, Action<int, int, string, string> progress, string? justificationsFolder = null, IEnumerable<string>? drawingChecksOff = null, Action<string>? log = null)
     {
         try { CheckEach(checks, readModel, readDrawing, stop, progress, justificationsFolder, drawingChecksOff, log); }
@@ -230,7 +235,7 @@ public sealed class FolderReview
         }
     }
 
-    private void CheckEach(ModelCheckSet checks, Func<string, Action<string>, ModelSnapshot> readModel, Func<string, DrawingFile> readDrawing,
+    private void CheckEach(ModelCheckSet checks, Func<string, Action<string>, ModelSnapshot> readModel, Func<string, Action<string>, DrawingFile> readDrawing,
         Func<bool> stop, Action<int, int, string, string> progress, string? justificationsFolder, IEnumerable<string>? drawingChecksOff, Action<string>? log)
     {
         Stopped = false;
@@ -285,7 +290,7 @@ public sealed class FolderReview
             {
                 if (file.Drawing)
                 {
-                    var d = readDrawing(file.Path);
+                    var d = readDrawing(file.Path, tell);
                     read.Add(d);
                     // A file that could not be read is still listed by the drawing check, with a line to check it.
                     if (d.Error is not null) { unopened[file] = d.Error; log?.Invoke($"Folder check, {file.Name}: {d.Error}"); }

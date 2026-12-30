@@ -21,6 +21,9 @@ for v in 2024 2025 2026; do
   mkdir -p "$stage/Civil3D$v"
   cp "$here/src/BimChecker.Civil3D/bin/Release/Civil3D$v/"*.dll "$stage/Civil3D$v/"
 done
+# The program that reads drawings in the background. One for all versions: its own .NET is inside.
+"$dotnet" publish "$here/src/BimChecker.Reader" -c Release -r win-x64 -o "$stage/Reader" -nologo -v q
+rm -f "$stage/Reader/"*.pdb
 python3 "$here/tools/installer/make_icons.py" "$stage/Revit2024"
 for v in 2025 2026; do cp "$stage/Revit2024/"check*.png "$stage/Revit$v/"; done
 

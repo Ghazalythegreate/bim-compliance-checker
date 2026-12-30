@@ -199,12 +199,22 @@ namespace BimChecker.AddinUi
             SaveChoices();
 
             var read = new List<DrawingFile>();
+            using var background = new BackgroundDrawings(() => files, profile, _reader.ReadDwg);
             foreach (var f in files)
             {
                 _status.Text = $"Reading {read.Count + 1} of {files.Count}: {Path.GetFileName(f)}";
                 Application.DoEvents(); // keeps the window alive and lets Stop work
                 if (_stopped || IsDisposed) break;
-                read.Add(f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) ? ReadPdf(f, profile) : _reader.ReadDwg(f));
+                try
+                {
+                    read.Add(background.Read(f, text =>
+                    {
+                        _status.Text = $"{read.Count + 1} of {files.Count}: {Path.GetFileName(f)}. {text}";
+                        Application.DoEvents();
+                        if (_stopped || IsDisposed) throw new OperationCanceledException();
+                    }));
+                }
+                catch (OperationCanceledException) { break; }
             }
             if (IsDisposed) return;
             // After Stop, a drawing or file "missing" from the folder may only be unread.
