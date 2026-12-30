@@ -49,6 +49,7 @@
   <ItemGroup>
     <Compile Include="..\BimChecker.Core\Fixes\*.cs" Link="Shared\%(Filename)%(Extension)" />
     <Compile Include="..\BimChecker.Core\Registers\XlsxWriter.cs" Link="Shared\XlsxWriter.cs" />
+    <Compile Include="..\BimChecker.Core\SafeFile.cs" Link="Shared\SafeFile.cs" />
     <Compile Include="..\BimChecker.Core\Registers\XlsxTable.cs" Link="Shared\XlsxTable.cs" />
     <Compile Include="..\BimChecker.Core\ToolVersion.cs" Link="Shared\ToolVersion.cs" />
   </ItemGroup>

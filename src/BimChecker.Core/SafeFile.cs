@@ -28,7 +28,7 @@ public static class SafeFile
             {
                 last = ex;
                 if (ex is DirectoryNotFoundException or PathTooLongException || DateTime.UtcNow.AddMilliseconds(wait) > until) return last;
-                Thread.Sleep(wait);
+                System.Threading.Thread.Sleep(wait);
             }
         }
     }
