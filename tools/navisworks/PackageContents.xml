@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ApplicationPackage SchemaVersion="1.0" AutodeskProduct="Navisworks" ProductType="Application" Name="BIM checker - federated model reader"
+  AppVersion="1.0.0" Description="Reads names, positions and road and ground shapes (read-only)." Author="BIM compliance checker"
+  ProductCode="{C41E7D52-93AB-4F60-8E1D-7B2A5C0F9D36}" UpgradeCode="{7D9A3B16-E05C-4C82-A4F7-20B8E6D1C95A}">
+  <CompanyDetails Name="BIM compliance checker" />
+  <Components Description="Navisworks 2024">
+    <RuntimeRequirements OS="Win64" Platform="NAVMAN|NAVSIM" SeriesMin="Nw21" SeriesMax="Nw21" />
+    <ComponentEntry AppName="BimChecker.Navisworks" AppType="ManagedPlugin" ModuleName="./Contents/2024/BimChecker.Navisworks.dll" />
+  </Components>
+  <Components Description="Navisworks 2025">
+    <RuntimeRequirements OS="Win64" Platform="NAVMAN|NAVSIM" SeriesMin="Nw22" SeriesMax="Nw22" />
+    <ComponentEntry AppName="BimChecker.Navisworks" AppType="ManagedPlugin" ModuleName="./Contents/2025/BimChecker.Navisworks.dll" />
+  </Components>
+  <Components Description="Navisworks 2026">
+    <RuntimeRequirements OS="Win64" Platform="NAVMAN|NAVSIM" SeriesMin="Nw23" SeriesMax="Nw23" />
+    <ComponentEntry AppName="BimChecker.Navisworks" AppType="ManagedPlugin" ModuleName="./Contents/2026/BimChecker.Navisworks.dll" />
+  </Components>
+</ApplicationPackage>
