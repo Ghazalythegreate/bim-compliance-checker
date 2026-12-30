@@ -56,6 +56,11 @@ public sealed class DrawingResult
     public List<string> Notes { get; set; } = [];
     /// <summary>The comment to paste in ACC.</summary>
     public string Comment { get; set; } = "";
+    /// <summary>
+    /// The kinds of comment line (see <see cref="Review.LineKeys"/>) that could not be checked on this drawing, with the
+    /// reason: a comment of an earlier review that is not found again is then "could not check", not "fixed". "*" = all.
+    /// </summary>
+    public Dictionary<string, string> NotChecked { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     public int Wrong => Findings.Count(f => !f.ForReview);
     public int ToCheck => Findings.Count(f => f.ForReview);
@@ -94,7 +99,7 @@ public sealed class DrawingCheck
         ("filename", "File name is the MIDP number"),
         ("scale", "Scale matches the main viewport"),
         ("xrefs", "Missing xrefs"),
-        ("register", "Drawings missing from the MIDP or the folder"),
+        ("register", "Drawings in the MIDP with no file in the folder"),
     };
 
     private readonly RuleSet _titleBlocks;
@@ -206,8 +211,13 @@ public sealed class DrawingCheck
         if (_register is null) r.Notes.Add($"Not compared with the {_reg}: no {_reg} export was picked.");
         else if (d.Row is null)
         {
-            if (On("register")) r.Findings.Add(new DrawingFinding { Topic = DrawingTopic.NotInRegister, Source = Both(d), Label = "drawing number", Found = d.Number, Problem = $"{d.Number} is not in the {_reg}." });
-            r.Notes.Add($"Title block not compared with the {_reg}: {d.Number} is not in it.");
+            // Always said, and said first: every comparison with the register depends on it.
+            var file = Path.GetFileName(_register.SourcePath);
+            r.Findings.Add(new DrawingFinding { Topic = DrawingTopic.NotInRegister, Source = Both(d), Label = "drawing number", Found = d.Number, Expected = file,
+                Problem = $"Drawing not found in the {_reg}: {d.Number} is not in {file}. Check the drawing number, or have the drawing added to the {_reg}." });
+            var left = _titleBlocks.Rules.Where(NeedsRow).Select(x => x.Title).ToList();
+            r.Notes.Add(left.Count == 0 ? $"Not checked against the {_reg}: the drawing is not in the {_reg}."
+                : $"Not checked, drawing is not in the {_reg}: {string.Join("; ", left)}.");
         }
 
         foreach (var side in Sides(d)) if (side.Block is not null) TitleBlock(r, d, side);
@@ -228,9 +238,30 @@ public sealed class DrawingCheck
             if (On("xrefs") && dwg.First) Xrefs(r, dwg.File);
         }
 
+        NotCheckedKinds(r, d);
         r.Findings = r.Findings.OrderBy(f => f.ForReview).ThenBy(f => f.Topic).ThenBy(f => f.Label, StringComparer.Ordinal).ToList();
         r.Notes = r.Notes.Distinct().ToList();
         return r;
+    }
+
+    /// <summary>What could not be checked this time, by kind of comment line.</summary>
+    private void NotCheckedKinds(DrawingResult r, Drawing d)
+    {
+        void No(string why, params string[] kinds) { foreach (var k in kinds) if (!r.NotChecked.ContainsKey(k)) r.NotChecked[k] = why; }
+        string[] row = ["drawing number", "title", "document status", "project stage", "package number", "revision", "file name"];
+        string[] dwgOnly = ["layers", "scale of the viewport", "xrefs"];
+        bool dwgRead = d.Dwg?.Block is not null, pdfRead = d.Pdf?.Block is not null;
+        if (!dwgRead && !pdfRead) { No("the title block could not be read this time", "*"); return; }
+        if (_register is null) No($"no {_reg} export was picked this time", row);
+        else if (d.Row is null) No($"the drawing is not in the {_reg}", row);
+        if (d.Dwg is null) No("there is no DWG of this drawing in this review", dwgOnly);
+        else if (d.Dwg.File.Error is not null) No("the DWG could not be read this time", dwgOnly);
+        if (!dwgRead || !pdfRead)
+            foreach (var f in Fields) No(d.Dwg is null || d.Pdf is null ? $"there is no {(d.Dwg is null ? "DWG" : "PDF")} of this drawing in this review" : $"the {(dwgRead ? "PDF" : "DWG")} could not be read this time", "DWG and PDF differ, " + f.Label);
+        if (!On("pairs")) { No("the check \"DWG and PDF both there, with the same values\" was switched off", "file missing"); foreach (var f in Fields) No("the check \"DWG and PDF both there, with the same values\" was switched off", "DWG and PDF differ, " + f.Label); }
+        if (!On("filename")) No("the check of the file name was switched off", "file name");
+        if (!On("scale")) No("the check of the viewport scale was switched off", "scale of the viewport");
+        if (!On("xrefs")) No("the check of the xrefs was switched off", "xrefs");
     }
 
     private static IEnumerable<Side> Sides(Drawing d) { if (d.Dwg is not null) yield return d.Dwg; if (d.Pdf is not null) yield return d.Pdf; }
@@ -247,7 +278,7 @@ public sealed class DrawingCheck
     private void TitleBlock(DrawingResult r, Drawing d, Side side)
     {
         // Rules that need the register row are left out when there is none: one "not in the MIDP" says it all.
-        var rules = _titleBlocks with { Rules = _titleBlocks.Rules.Where(x => d.Row is not null || x.Check?.Expected?.Contains("{") != true).ToList() };
+        var rules = _titleBlocks with { Rules = _titleBlocks.Rules.Where(x => d.Row is not null || !NeedsRow(x)).ToList() };
         var m = Snapshot(side.File);
         m.Elements.Add(side.Block!);
         var report = new CheckRunner(rules, _profile, new CheckOptions { Register = _register, RegisterRow = d.Row }).Run(m);
@@ -274,6 +305,9 @@ public sealed class DrawingCheck
             }
         }
     }
+
+    /// <summary>A rule that compares with the drawing's own register row.</summary>
+    private static bool NeedsRow(Rule x) => x.Check?.Expected?.Contains("{") == true;
 
     /// <summary>"NR1 is 'AA'" → "Revision is 'AA'": people know the box, not the attribute's tag.</summary>
     private static string Named(string problem, string? tag, string label) =>

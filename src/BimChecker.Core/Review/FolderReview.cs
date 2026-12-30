@@ -22,6 +22,16 @@ public sealed class ReviewLine
     public bool Ticked { get; set; }
     /// <summary>False for "no issues found." and "not checked.": it can go into the comment too, but it is not a finding.</summary>
     public bool Finding { get; set; } = true;
+    /// <summary>What the line is about (see <see cref="LineKeys"/>): the same finding keeps its key when its counts or values change.</summary>
+    public string? Key { get; set; }
+    /// <summary>The rule behind the line, when it is one rule.</summary>
+    public string? Rule { get; set; }
+    /// <summary>The line was in a comment that was copied: it was sent to the team, so it is followed in the next review.</summary>
+    public bool Sent { get; set; }
+    /// <summary>Against the last review of the same document: "Still open", "Changed, still wrong", "New" or "Seen before, not sent"; null without an earlier review.</summary>
+    public string? Since { get; set; }
+    /// <summary>The words of the earlier comment, when the finding changed.</summary>
+    public string? Before { get; set; }
 
     [System.Text.Json.Serialization.JsonIgnore] public string Shown => string.IsNullOrWhiteSpace(Edited) ? Text : Edited!;
 }
@@ -43,6 +53,23 @@ public sealed class ReviewEntry
     public List<DrawingMatch.DrawingMatchReport>? Matches { get; set; }
     /// <summary>The comment as it was last copied, to show which files are done (and when it changed since).</summary>
     public string? Copied { get; set; }
+    public DateTime? CopiedAt { get; set; }
+    /// <summary>The comments copied in the last review of this document, each with what became of it; null when there was none.</summary>
+    public EarlierReview? Earlier { get; set; }
+    /// <summary>Kinds of comment line whose check could not run this time, with the reason ("*" and "Part: *" for all).</summary>
+    public Dictionary<string, string> NotChecked { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Drawings: the result of the drawing against model check in a few words ("Same as the model", "3 differences", "Not compared"); null when the project has no such check.</summary>
+    public string? Match { get; set; }
+    /// <summary>Why the sheet was not compared, and what to do.</summary>
+    public string? MatchWhy { get; set; }
+
+    /// <summary>The comment was copied: its lines are the ones sent to the team.</summary>
+    public void MarkCopied(string text)
+    {
+        Copied = text;
+        CopiedAt = DateTime.Now;
+        foreach (var l in Lines) l.Sent = l.Ticked;
+    }
 
     [System.Text.Json.Serialization.JsonIgnore] public int Findings => Lines.Count(l => l.Finding);
     [System.Text.Json.Serialization.JsonIgnore] public int Ticked => Lines.Count(l => l.Ticked);
@@ -63,6 +90,14 @@ public sealed class ReviewEntry
     }
 
     [System.Text.Json.Serialization.JsonIgnore] public bool IsCopied => Copied is { Length: > 0 } && Copied == Comment();
+}
+
+/// <summary>The result of a file as it was before the file was checked again in the same run: kept for its copied comment.</summary>
+public sealed class PastEntry
+{
+    public ReviewEntry Entry { get; set; } = new();
+    public DateTime At { get; set; }
+    public string Version { get; set; } = "";
 }
 
 /// <summary>One file of the folder and how far it is.</summary>
@@ -92,6 +127,10 @@ public sealed class FolderReview
     public string SourceFolder { get; set; } = "";
     public DateTime StartedAt { get; set; } = DateTime.Now;
     public string CheckerVersion { get; set; } = ToolVersion.Number;
+    /// <summary>The client whose rules were used ("hsr"); null in runs made before 10.10.</summary>
+    public string? Client { get; set; }
+    /// <summary>Results with a copied comment that were replaced when their file was checked again in this run.</summary>
+    public List<PastEntry> Past { get; set; } = [];
     /// <summary>The MIDP and rules used: a run is only continued with the same ones.</summary>
     public string? RegisterPath { get; set; }
     public DateTime? RegisterTime { get; set; }
@@ -139,12 +178,12 @@ public sealed class FolderReview
 
     // ---------------- start and go on ----------------
 
-    public static FolderReview Start(string runsFolder, string sourceFolder, IEnumerable<(string Path, bool Drawing)> files, string? registerPath)
+    public static FolderReview Start(string runsFolder, string sourceFolder, IEnumerable<(string Path, bool Drawing)> files, string? registerPath, string? client = null)
     {
         var name = ReferencePackage.SafeFileName(new DirectoryInfo(sourceFolder).Name) + " " + DateTime.Now.ToString("yyyy-MM-dd HHmmss");
         var folder = Path.Combine(runsFolder, name);
         for (int i = 2; Directory.Exists(folder); i++) folder = Path.Combine(runsFolder, name + " (" + i + ")");
-        var run = new FolderReview { SourceFolder = sourceFolder, Folder = folder, RegisterPath = registerPath, RegisterTime = TimeOf(registerPath) };
+        var run = new FolderReview { SourceFolder = sourceFolder, Folder = folder, RegisterPath = registerPath, RegisterTime = TimeOf(registerPath), Client = client };
         run.Files.AddRange(files.Select(f => new ReviewFile { Path = f.Path, Drawing = f.Drawing }));
         // Nothing can be written there at all: said now, not after an hour of checking.
         if (run.Keep() is { } problem) throw new IOException(problem.Message, problem);
@@ -160,7 +199,7 @@ public sealed class FolderReview
     }
 
     /// <summary>The latest run on this folder with this version of the checker and this MIDP, or null.</summary>
-    public static FolderReview? FindLast(string runsFolder, string sourceFolder, string? registerPath)
+    public static FolderReview? FindLast(string runsFolder, string sourceFolder, string? registerPath, string? client = null)
     {
         if (!Directory.Exists(runsFolder)) return null;
         FolderReview? best = null;
@@ -170,6 +209,7 @@ public sealed class FolderReview
             try { run = Open(d); } catch (Exception) { continue; }
             if (run is null || run.CheckerVersion != ToolVersion.Number || !Same(run.SourceFolder, sourceFolder)) continue;
             if (!Same(run.RegisterPath ?? "", registerPath ?? "") || run.RegisterTime != TimeOf(registerPath)) continue;
+            if (client is { Length: > 0 } && !string.Equals(run.Client ?? "", client, StringComparison.OrdinalIgnoreCase)) continue; // never go on with another client's rules
             if (best is null || run.StartedAt > best.StartedAt) best = run;
         }
         return best;
@@ -206,6 +246,8 @@ public sealed class FolderReview
         bool again = drawings.Any(f => f.State == ReviewFile.Waiting) || drawings.Count != wasDrawings.Count || (drawings.Count > 0 && !DrawingsChecked);
         if (again) foreach (var f in drawings.Where(f => !f.ClosedProduct)) { f.State = ReviewFile.Waiting; f.Error = null; }
         Entries = entries.Where(e => e.Drawing ? !again : Files.Any(f => !f.Drawing && f.State == ReviewFile.Done && Same(f.Path, e.Paths[0]))).ToList();
+        // A result that is checked again keeps its copied comment: it is what the returned file is compared with.
+        foreach (var e in entries.Except(Entries)) Keep(e);
         if (again) { Skipped = []; DrawingsChecked = false; }
         Write();
     }
@@ -299,13 +341,14 @@ public sealed class FolderReview
                 var name = Path.GetFileNameWithoutExtension(file.Path);
                 var model = readModel(file.Path, tell);
                 var summary = checks.Run(model, name, justificationsFolder, log, tell);
-                Entries.RemoveAll(e => !e.Drawing && Same(e.Paths[0], file.Path));
+                foreach (var e in Entries.Where(e => !e.Drawing && Same(e.Paths[0], file.Path)).ToList()) { Keep(e); Entries.Remove(e); }
                 var exports = CompareExports ? Exports(model, file.Path, checks.Profile, tell, log) : null;
                 if (exports is { } ex) ExportSummary(summary, ex.Report);
                 var entry = Of(summary, file.Path, exports is null ? null : ExportSheet(summary.Model, exports.Value.Report));
                 entry.Notes.AddRange(model.ReadNotes);
                 KeepModelData(name, model, checks.Profile, log);
                 if (exports is { } x) AddExports(entry, model, x.Report, x.Ifc);
+                else entry.NotChecked[ExportsPart + ": *"] = "the NWC and IFC exports were not compared in this run";
                 Entries.Add(entry);
             });
             if (!go) break;
@@ -320,7 +363,150 @@ public sealed class FolderReview
         // A drawing that could not be opened shows in red with the reason and what to do, and counts as not checked.
         if (!Stopped)
             foreach (var kv in unopened.Where(kv => kv.Key.State == ReviewFile.Done)) { kv.Key.State = ReviewFile.Failed; kv.Key.Error = kv.Value; }
+        Finish(checks, log);
         Write(log);
+    }
+
+    /// <summary>
+    /// After the files are checked: the comments of the earlier reviews of the same documents are looked up, and the one
+    /// Excel for all files is written. Also called by the window when it opens a run again.
+    /// </summary>
+    public void Finish(ModelCheckSet checks, Action<string>? log = null)
+    {
+        Client ??= checks.Client;
+        try
+        {
+            int with = CommentHistory.Apply(this, Path.GetDirectoryName(Folder.TrimEnd('\\', '/')) ?? "", checks.Profile, checks.Corrections, log);
+            log?.Invoke($"Comment history: {with} of {Entries.Count} documents have copied comments from an earlier review.");
+        }
+        catch (Exception ex) { log?.Invoke("Comment history: " + ex); }
+        WriteAllFiles(log);
+    }
+
+    // ---------------- one Excel for all files ----------------
+
+    public const string AllFilesExcel = "All files - findings.xlsx";
+    /// <summary>The one Excel with every file of the run, in the run's folder; null before the first check ends.</summary>
+    public string? AllExcel { get; set; }
+
+    /// <summary>
+    /// Writes the one Excel for all files: the list of files with their status, every comment line, the comments of the
+    /// earlier reviews with what became of them, what could not be checked, and the detail sheets of every file put
+    /// together. The Excel of each file stays as it is (BIM Fix reads that one).
+    /// </summary>
+    public string? WriteAllFiles(Action<string>? log = null)
+    {
+        try
+        {
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            string Kind(ReviewEntry e) => e.Drawing ? "Drawing" : "Model";
+            var files = new XlsxSheet
+            {
+                Name = "Files", Title = "All files of this review",
+                Columns = [("File", 34), ("Kind", 9), ("Files", 12), ("Checked", 16), ("Findings", 9), ("Ticked", 8), ("Comment copied", 16), ("Drawing against model", 22), ("Why, and what to do", 60), ("Earlier review", 22), ("Earlier comments now", 44), ("New findings since", 10), ("Not checked (notes)", 10), ("Excel of this file", 40)],
+            };
+            files.Notes.Add($"Folder: {SourceFolder}. Checked {StartedAt:yyyy-MM-dd HH:mm} with {ToolVersion.Name}{(Client is { Length: > 0 } ? ", rules of " + Client.ToUpperInvariant() : "")}. Written {DateTime.Now:yyyy-MM-dd HH:mm}.");
+            files.Notes.Add("One row for every file. \"Earlier comments now\" follows only the comments that were copied in the last review of the same document. Yellow: needs a look. To apply fixes with BIM Fix, use the Excel of the file itself.");
+            foreach (var e in Entries.OrderBy(e => e.Drawing).ThenBy(e => e.Name))
+            {
+                files.Add(e.Name, Kind(e), e.FileKinds, "Checked", e.Findings, e.Ticked, e.Copied is { Length: > 0 } ? (e.CopiedAt?.ToString("yyyy-MM-dd HH:mm", inv) ?? "Yes") : "", e.Drawing ? e.Match ?? "" : "", e.Drawing ? e.MatchWhy ?? "" : "",
+                    e.Earlier is null ? "" : $"{e.Earlier.At.ToString("yyyy-MM-dd", inv)}, version {e.Earlier.Version}", e.Earlier?.InShort() ?? "", e.Earlier is null ? "" : e.Lines.Count(l => l.Since == CommentHistory.New), e.Notes.Count, e.Excel ?? "");
+                if (e.Match == DrawingMatch.DrawingMatchOutput.NotComparedWord) files.Mark(7);
+                if (e.Earlier is { } h && h.Lines.Any(l => l.Status != CommentHistory.Fixed && l.Status != CommentHistory.Withdrawn)) files.Mark(10);
+            }
+            foreach (var f in Files.Where(f => f.State != ReviewFile.Done).OrderBy(f => f.Name))
+            {
+                files.Add(f.Name, f.Drawing ? "Drawing" : "Model", Path.GetExtension(f.Path).TrimStart('.').ToUpperInvariant(), f.State == ReviewFile.Failed ? "Could not be checked" : "Not checked yet", "", "", "", "", f.Error ?? "", "", "", "", "", "");
+                files.Mark(3);
+            }
+
+            var lines = new XlsxSheet
+            {
+                Name = "Findings", Title = "Every comment line of every file",
+                Columns = [("File", 34), ("Kind", 9), ("Part", 22), ("What was found", 110), ("Result", 12), ("Since the last review", 22), ("Words of the earlier comment", 70), ("Ticked", 8), ("Copied (sent)", 10)],
+            };
+            lines.Notes.Add("The same lines as in the tick list of the window. \"Since the last review\" is filled when the document was reviewed before and a comment was copied then.");
+            foreach (var e in Entries.OrderBy(e => e.Drawing).ThenBy(e => e.Name))
+                foreach (var l in e.Lines)
+                {
+                    lines.Add(e.Name, Kind(e), l.Part, l.Shown, l.Finding ? "Finding" : "No finding", l.Since ?? "", l.Before ?? "", l.Ticked ? "Yes" : "", l.Sent ? "Yes" : "");
+                    if (l.Since is CommentHistory.Open or CommentHistory.Changed) lines.Mark(5);
+                }
+
+            var earlier = new XlsxSheet
+            {
+                Name = "Earlier comments", Title = "The comments copied in the last review of each document, and what became of them",
+                Columns = [("File", 34), ("Kind", 9), ("Earlier review", 16), ("Version then", 10), ("Part", 22), ("Comment as it was copied", 90), ("Now", 26), ("Why", 70), ("The finding as it reads now", 90)],
+            };
+            earlier.Notes.Add("Fixed: the check ran again and no longer finds it. Still open: found again with the same words. Changed, still wrong: found again with other values. Could not check: the check behind it did not run this time, so it is NOT counted as fixed. Withdrawn, our rule changed: the checker was wrong then, the comment should be taken back. Not found again, check by eye: a comment of an older version that cannot be followed.");
+            earlier.Notes.Add("A document is found again by its document number, whatever its revision or stage ending. Only copied comments are followed. Yellow: not fixed.");
+            foreach (var e in Entries.Where(e => e.Earlier is not null).OrderBy(e => e.Drawing).ThenBy(e => e.Name))
+                foreach (var l in e.Earlier!.Lines)
+                {
+                    earlier.Add(e.Name, Kind(e), e.Earlier.At.ToString("yyyy-MM-dd HH:mm", inv), e.Earlier.Version, l.Part, l.Text, l.Status, l.Note ?? "", l.Now ?? "");
+                    if (l.Status != CommentHistory.Fixed) earlier.Mark(6);
+                }
+
+            var notes = new XlsxSheet { Name = "Not checked", Title = "What could not be checked, and why", Columns = [("File", 34), ("Kind", 9), ("What could not be checked, and why", 150)] };
+            notes.Notes.Add("These notes are for you only, they never go into a comment.");
+            foreach (var e in Entries.OrderBy(e => e.Drawing).ThenBy(e => e.Name))
+                foreach (var n in e.Notes) notes.Add(e.Name, Kind(e), n);
+            foreach (var f in Files.Where(f => f.State == ReviewFile.Failed)) notes.Add(f.Name, f.Drawing ? "Drawing" : "Model", "The file could not be checked: " + f.Error);
+
+            var sheets = new List<XlsxSheet> { files, lines, earlier, notes };
+            sheets.AddRange(Details(log));
+            AllExcel = WriteExcel(AllFilesExcel, sheets);
+            return AllExcel;
+        }
+        catch (Exception ex)
+        {
+            log?.Invoke("Folder check, the Excel for all files: " + ex.Message);
+            return AllExcel;
+        }
+    }
+
+    /// <summary>The detail sheets of the Excel of every file, read back and put together: one sheet per kind, with the file in the first column.</summary>
+    private List<XlsxSheet> Details(Action<string>? log)
+    {
+        var merged = new List<(string Name, List<string> Head, XlsxSheet Sheet)>();
+        foreach (var group in Entries.Where(e => e.Excel is { Length: > 0 }).GroupBy(e => e.Excel!, StringComparer.OrdinalIgnoreCase).OrderBy(g => g.First().Drawing).ThenBy(g => g.First().Name))
+        {
+            var path = Path.Combine(Folder, group.Key);
+            if (!File.Exists(path)) continue;
+            // The Excel of the drawings already holds all drawings: its rows name their drawing themselves.
+            string? file = group.Count() == 1 && !group.First().Drawing ? group.First().Name : null;
+            try
+            {
+                foreach (var name in XlsxTable.SheetNames(path))
+                {
+                    var rows = XlsxTable.Read(path, name);
+                    // Title, notes, an empty row, then the heading: the first row with more than one cell filled.
+                    int head = rows.FindIndex(1, r => r.Count(c => c.Trim().Length > 0) > 1);
+                    if (rows.Count < 2 || head < 0) continue;
+                    var heading = rows[head];
+                    var own = merged.FirstOrDefault(m => m.Name == name && m.Head.SequenceEqual(heading)).Sheet;
+                    if (own is null)
+                    {
+                        var widths = heading.Select((h, i) => (double)Math.Min(70, Math.Max(10, Math.Max(h.Length + 2, rows.Skip(head + 1).Take(40).Select(r => i < r.Count ? r[i].Length : 0).DefaultIfEmpty(0).Max() * 0.9)))).ToList();
+                        var columns = heading.Select((h, i) => (h, widths[i])).ToList();
+                        if (file is not null) columns.Insert(0, ("File", 34));
+                        own = new XlsxSheet { Name = name, Title = "All files: " + char.ToLowerInvariant(name[0]) + name.Substring(1), Columns = columns };
+                        own.Notes.Add("The rows of this sheet from the Excel of every file, put together.");
+                        merged.Add((name, heading, own));
+                    }
+                    foreach (var r in rows.Skip(head + 1))
+                    {
+                        if (r.All(c => c.Trim().Length == 0)) continue;
+                        var cells = new List<object?>();
+                        if (file is not null) cells.Add(file);
+                        for (int i = 0; i < heading.Count; i++) cells.Add(i < r.Count ? r[i] : "");
+                        own.Add(cells.ToArray());
+                    }
+                }
+            }
+            catch (Exception ex) { log?.Invoke($"Folder check, the Excel for all files: {group.Key} could not be read back ({ex.Message}). Its rows are left out."); }
+        }
+        return merged.Select(m => m.Sheet).ToList();
     }
 
     // ---------------- exports ----------------
@@ -422,7 +608,7 @@ public sealed class FolderReview
         foreach (var n in report.Coverage()) entry.Notes.Add($"{ExportsPart}: {n}");
         foreach (var n in report.Notes) entry.Notes.Add($"{ExportsPart}: {n}");
         // Without an export to compare there is no line: a review folder often holds the models alone. The note says so.
-        if (report.Compared.Count == 0) return;
+        if (report.Compared.Count == 0) { entry.NotChecked[ExportsPart + ": *"] = report.Notes.Count > 0 ? report.Notes[0].TrimEnd('.') : "no NWC or IFC of this model was compared this time"; return; }
         if (report.Findings.Count == 0)
         {
             int count = report.ModelObjects;
@@ -474,10 +660,12 @@ public sealed class FolderReview
         if (s.StageNote is not null) e.Notes.Add(s.StageNote);
         foreach (var p in s.Parts)
         {
-            foreach (var l in p.Lines) e.Lines.Add(new ReviewLine { Part = p.Name, Text = Capital(l.Text) });
+            foreach (var l in p.Lines) e.Lines.Add(new ReviewLine { Part = p.Name, Text = Capital(l.Text), Rule = l.Rule });
             if (p.Lines.Count == 0) e.Lines.Add(new ReviewLine { Part = p.Name, Text = Clean(p), Finding = false });
             foreach (var (check, why) in p.NotChecked) e.Notes.Add($"{p.Name}, {check}: not checked. {why}");
         }
+        foreach (var kv in s.NotCheckedKeys) e.NotChecked[kv.Key] = kv.Value;
+        if (s.Stage is null || s.Stage.StartsWith("not known", StringComparison.Ordinal)) e.NotChecked[StagePart + ": *"] = "the design stage of the model is not known this time";
         e.Excel = Unique(ReferencePackage.SafeFileName(s.Model) + " - findings.xlsx");
         e.Excel = WriteExcel(e.Excel, more is null || (more.Rows.Count == 0 && more.Notes.Count <= 1) ? s.Sheets() : [.. s.Sheets(), more]);
         return e;
@@ -506,7 +694,7 @@ public sealed class FolderReview
             return;
         }
         var register = checks.Profile.HasValue("$profile.register.name") ? checks.Profile.ResolveString("$profile.register.name")! : "register";
-        Entries.RemoveAll(e => e.Drawing);
+        foreach (var e in Entries.Where(e => e.Drawing).ToList()) { Keep(e); Entries.Remove(e); }
         DrawingsChecked = true;
         Skipped = report.Skipped;
         _drawingSheet = report.Drawings.Count > 0 ? DrawingSheet(report) : null;
@@ -520,6 +708,7 @@ public sealed class FolderReview
             if (d.DwgPath is not null) e.Paths.Add(d.DwgPath);
             if (d.PdfPath is not null && !e.Paths.Contains(d.PdfPath)) e.Paths.Add(d.PdfPath);
             foreach (var text in DrawingComment.Points(d, register)) e.Lines.Add(new ReviewLine { Part = "Drawing", Text = text });
+            foreach (var kv in d.NotChecked) e.NotChecked["Drawing: " + kv.Key] = kv.Value;
             if (e.Lines.Count == 0) e.Lines.Add(new ReviewLine { Part = "Drawing", Finding = false, Text = d.Notes.Count > 0 ? "Not everything could be checked." : "Title block and layers checked, no comments." });
             Entries.Add(e);
         }
@@ -550,69 +739,113 @@ public sealed class FolderReview
     private void MatchDrawings(ModelCheckSet checks, List<DrawingFile> read, Action<string> tell, Action<string>? log)
     {
         var settings = DrawingMatch.DrawingMatchSettings.From(checks.Profile);
-        if (settings is null || !settings.Usable) return;
+        if (settings is null || !settings.Usable)
+        {
+            log?.Invoke("Folder check, drawing against model: not set up in the project profile of this client, so no sheet was compared with a model.");
+            return;
+        }
         const string part = DrawingMatch.DrawingMatchOutput.Part;
+        const string notCompared = DrawingMatch.DrawingMatchOutput.NotComparedWord;
         var models = Directory.GetFiles(Folder, "*" + ModelDataEnd).ToDictionary(f => Path.GetFileName(f).Substring(0, Path.GetFileName(f).Length - ModelDataEnd.Length), f => f, StringComparer.OrdinalIgnoreCase);
         var loaded = new Dictionary<string, ReferenceModel>(StringComparer.OrdinalIgnoreCase);
         var all = new List<DrawingMatch.DrawingMatchReport>();
-        foreach (var d in read)
+
+        // Every sheet gets a status. "Not compared" always comes with the reason and what to do.
+        void Not(ReviewEntry e, string why)
         {
-            if (!d.IsPdf || d.Error is not null || d.ReadGeometry is null) continue;
-            var entry = Entries.FirstOrDefault(e => e.Drawing && e.Paths.Any(p => Same(p, d.Path)));
-            if (entry is null) continue;
-            if (models.Count == 0) { entry.Notes.Add($"{part}: not compared, because no 3D model was checked in this run. Tick the model together with its drawings."); continue; }
+            e.Match = notCompared; e.MatchWhy = why;
+            e.NotChecked[part + ": *"] = why;
+            e.Notes.Add($"{part}: not compared. {why}");
+        }
+
+        foreach (var entry in Entries.Where(e => e.Drawing))
+        {
+            var d = read.FirstOrDefault(f => f.IsPdf && entry.Paths.Any(p => Same(p, f.Path)));
+            if (d is null)
+            {
+                Not(entry, entry.Paths.Any(p => p.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+                    ? "The PDF of this sheet was not read in this run. Check the drawing again."
+                    : "There is no PDF of this sheet in the review, only the DWG. The comparison reads the PDF: add the PDF and check again.");
+                continue;
+            }
+            if (d.Error is not null) { Not(entry, "The PDF could not be read: " + d.Error); continue; }
+            if (d.ReadGeometry is null) { Not(entry, "The linework of the PDF could not be read by this version of the reader."); continue; }
+            if (models.Count == 0) { Not(entry, "No 3D model was checked in this run. Tick the model together with its drawings and check again."); continue; }
             try
             {
                 tell($"Comparing {d.Name} with its model...");
                 var sheet = d.ReadGeometry();
-                if (sheet.Error is not null) { entry.Notes.Add($"{part}: could not compare. {sheet.Error}"); continue; }
-                if (!sheet.HasLayers) { entry.Notes.Add($"{part}: could not compare. The PDF was plotted without layer information, so the model's linework cannot be told from the background. Plot it with \"Include layer information\" switched on."); continue; }
+                if (sheet.Error is not null) { Not(entry, sheet.Error); continue; }
+                if (!sheet.HasLayers) { Not(entry, "The PDF was plotted without layer information, so the model's linework cannot be told from the background. Plot it with \"Include layer information\" switched on."); continue; }
                 var mine = models.Keys.Where(m => DrawingMatch.DrawingModelMatch.SourceFile(sheet, m, settings) is not null).OrderBy(m => m).ToList();
-                if (mine.Count == 0) { entry.Notes.Add($"{part}: not compared. None of the models checked in this run is drawn on this sheet."); continue; }
+                if (mine.Count == 0)
+                {
+                    Not(entry, $"None of the models checked in this run is drawn on this sheet ({Few(models.Keys.OrderBy(m => m).ToList())}). The sheet is paired with a model by the attached file named in the layers of the PDF. If this is a layout plan, check its model in the same run.");
+                    continue;
+                }
                 var reports = new List<DrawingMatch.DrawingMatchReport>();
-                var marks = new List<DrawingMatch.SheetMark>();
-                (double X, double Y, double Width, List<string> Lines)? legend = null;
                 foreach (var m in mine)
                 {
                     if (!loaded.TryGetValue(m, out var data)) loaded[m] = data = ReferenceModel.FromJson(File.ReadAllText(models[m]));
-                    var r = DrawingMatch.DrawingModelMatch.Compare(sheet, data, settings, new DrawingMatch.DrawingMatchOptions { Sheet = entry.Name, Model = m, ModelDate = data.SavedAt ?? data.ReadAt, ModelDateWord = data.SavedAt is null ? "read" : "saved" });
-                    // One sheet drawn from two models: the numbers run on, so each cloud has its own number.
-                    foreach (var x in r.Differences) x.Number += reports.Sum(o => o.Differences.Count);
-                    reports.Add(r);
-                    if (!r.WasCompared) { entry.Notes.Add($"{part}: {r.Status} (model {m}). {r.Reason}"); continue; }
-                    foreach (var (text, finding) in DrawingMatch.DrawingMatchOutput.Lines(r)) entry.Lines.Add(new ReviewLine { Part = part, Text = text, Finding = finding });
-                    foreach (var n in r.Left) entry.Notes.Add($"{part}: {n}");
-                    if (r.DateNote is not null) entry.Notes.Add($"{part}: {r.DateNote}");
-                    var own = DrawingMatch.DrawingMatchOutput.Marks(r, sheet, out var lg);
-                    marks.AddRange(own);
-                    legend ??= lg;
+                    reports.Add(DrawingMatch.DrawingModelMatch.Compare(sheet, data, settings, new DrawingMatch.DrawingMatchOptions { Sheet = entry.Name, Model = m, ModelDate = data.SavedAt ?? data.ReadAt, ModelDateWord = data.SavedAt is null ? "read" : "saved" }));
                 }
                 entry.Matches = reports;
                 all.AddRange(reports);
+                var compared = reports.Where(r => r.WasCompared).ToList();
+                var failed = reports.Where(r => !r.WasCompared).Select(r => $"Model {r.Model}: {r.Status}. {r.Reason}").ToList();
+                if (compared.Count == 0) { Not(entry, string.Join(" ", failed)); continue; }
+                foreach (var f in failed) entry.Notes.Add($"{part}: {f}");
+
+                // One sheet drawn from two models: the numbers run on, and marks that are close together share a number.
+                var plan = DrawingMatch.DrawingMatchOutput.Plan(entry.Name, reports, sheet);
+                foreach (var r in compared)
+                {
+                    foreach (var (text, finding) in DrawingMatch.DrawingMatchOutput.Lines(r, plan)) entry.Lines.Add(new ReviewLine { Part = part, Text = text, Finding = finding });
+                    foreach (var n in r.Left) entry.Notes.Add($"{part}: {n}");
+                    if (r.DateNote is not null) entry.Notes.Add($"{part}: {r.DateNote}");
+                }
+                int sure = compared.Sum(r => r.Differences.Count(x => x.Sure)), ask = compared.Sum(r => r.Differences.Count(x => !x.Sure));
+                entry.Match = sure + ask == 0 ? DrawingMatch.DrawingMatchOutput.SameWord : sure + ask == 1 ? "1 difference" : $"{sure + ask} differences";
+                entry.MatchWhy = (sure + ask == 0 ? "" : $"{sure} sure, {ask} for the team to confirm. ") + string.Join(" ", failed);
                 // The findings of the title block check that said "no comments" no longer stand alone.
                 if (entry.Lines.Any(l => l.Part == part && l.Finding)) entry.Lines.RemoveAll(l => l.Part == "Drawing" && !l.Finding && l.Text == "Title block and layers checked, no comments.");
-                if (marks.Count > 0)
+                if (plan.Marks.Count > 0)
                 {
                     var name = ReferencePackage.SafeFileName(entry.Name) + " - marked.pdf";
-                    var problem = DrawingMatch.MarkedPdf.Write(d.Path, Path.Combine(Folder, name), sheet.Page, marks, legend);
+                    var problem = DrawingMatch.MarkedPdf.Write(d.Path, Path.Combine(Folder, name), plan);
                     if (problem is null) entry.Picture = name;
                     else entry.Notes.Add($"{part}: {problem}");
+                    int off = plan.Marks.Count(m => !m.Placed);
+                    log?.Invoke($"Folder check, marked PDF of {entry.Name}: {plan.Marks.Count} numbers, {plan.Marks.Count(m => m.Style == DrawingMatch.SheetMark.CloudStyle)} with a cloud, {plan.Marks.Count(m => m.Style == DrawingMatch.SheetMark.DotStyle)} with a dot, {off} in the list only. " +
+                        (plan.Problems.Count == 0 ? "Check of the marks: none touches a letter of the sheet or another mark." : "Check of the marks FOUND: " + string.Join(" ", plan.Problems)));
+                    foreach (var t in plan.TakenOff) log?.Invoke($"Folder check, marked PDF of {entry.Name}: taken off the sheet, kept in the list. {t}");
+                    if (off > 0) entry.Notes.Add($"{part}: {off} of the {plan.Marks.Count} numbers have no mark on the sheet, because there is no free place near them. They are in the list on the last page of the marked PDF.");
                 }
             }
             catch (Exception ex)
             {
                 log?.Invoke($"Folder check, drawing against model, {d.Name}: {ex}");
-                entry.Notes.Add($"{part}: could not compare. {ex.Message}");
+                Not(entry, "The comparison stopped with an error: " + ex.Message);
             }
         }
-        if (all.Count == 0) return;
+        foreach (var e in Entries.Where(e => e.Drawing))
+            log?.Invoke($"Folder check, drawing against model, {e.Name}: {e.Match}. {e.MatchWhy}".TrimEnd());
         try
         {
-            var excel = WriteExcel(DrawingsExcel, _drawingSheet is null ? [DrawingMatch.DrawingMatchOutput.Sheet(all)] : [_drawingSheet, DrawingMatch.DrawingMatchOutput.Sheet(all)]);
+            var status = DrawingMatch.DrawingMatchOutput.StatusSheet(Entries.Where(e => e.Drawing).OrderBy(e => e.Name).Select(e => (e.Name, e.FileKinds, e.Match ?? notCompared, e.MatchWhy ?? "",
+                string.Join(", ", (e.Matches ?? []).Where(r => r.WasCompared).Select(r => r.Model)),
+                (e.Matches ?? []).Sum(r => r.Differences.Count(x => x.Sure)), (e.Matches ?? []).Sum(r => r.Differences.Count(x => !x.Sure)), e.Match == notCompared ? "" : e.Picture ?? "")));
+            var sheets = new List<XlsxSheet>();
+            if (_drawingSheet is not null) sheets.Add(_drawingSheet);
+            sheets.Add(status);
+            if (all.Count > 0) sheets.Add(DrawingMatch.DrawingMatchOutput.Sheet(all));
+            var excel = WriteExcel(DrawingsExcel, sheets);
             foreach (var e in Entries.Where(e => e.Drawing)) e.Excel = excel;
         }
         catch (Exception ex) { log?.Invoke("Folder check, drawing against model, Excel: " + ex.Message); }
     }
+
+    private static string Few(List<string> names) => names.Count <= 4 ? string.Join(", ", names) : string.Join(", ", names.Take(4)) + $" and {names.Count - 4} more";
 
     private static XlsxSheet DrawingSheet(DrawingCheckReport report)
     {
@@ -628,6 +861,11 @@ public sealed class FolderReview
     }
 
     // ---------------- keeping it ----------------
+
+    private void Keep(ReviewEntry e)
+    {
+        if (CommentHistory.Sent(e).Count > 0) Past.Add(new PastEntry { Entry = e, At = e.CopiedAt ?? StartedAt, Version = CheckerVersion });
+    }
 
     private bool _held;
 

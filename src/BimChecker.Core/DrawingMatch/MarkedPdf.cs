@@ -4,67 +4,121 @@ using System.Text.RegularExpressions;
 
 namespace BimChecker.Core.DrawingMatch;
 
-/// <summary>One mark to put on a copy of the sheet: a numbered cloud around the place and a note box next to it.</summary>
-public sealed class SheetMark
-{
-    public int Number;
-    /// <summary>Sure: solid pink cloud. Not sure (team to confirm): dashed orange cloud.</summary>
-    public bool Sure;
-    /// <summary>The area to cloud: x, y pairs, page points from the top left corner.</summary>
-    public double[] Outline = [];
-    /// <summary>The note box, top left corner and size, in the same points. First line is the heading.</summary>
-    public double NoteX, NoteY, NoteWidth, NoteHeight;
-    public List<string> Lines = [];
-    /// <summary>The whole finding, kept inside the mark (a PDF reader shows it when the mark is opened).</summary>
-    public string Text = "";
-}
-
 /// <summary>
-/// Writes a copy of a drawing PDF with the marks on it. The original page is not redrawn: the marks are added as PDF
-/// comments (annotations) at the end of the file, so the sheet itself stays exactly as issued and each mark can be
-/// selected, moved or deleted in a PDF reader. Written here without a PDF library, so it also runs inside Civil 3D.
+/// Writes a copy of a drawing PDF with the marks on it: on the plan only thin clouds and number discs, and after the
+/// last page one or more list pages with the words of every number. A click on a disc goes to its line in the list, a
+/// click on the number in the list goes back to the place on the sheet. The original page is not redrawn: the marks are
+/// added as PDF comments (annotations) at the end of the file, so the sheet itself stays exactly as issued and each mark
+/// can be selected, moved or deleted in a PDF reader. Written here without a PDF library, so it also runs inside Civil 3D.
 /// </summary>
 public static class MarkedPdf
 {
-    private const double NoteFont = 11.5, Line = 15;
+    private const string Pink = "0.85 0 0.55", Orange = "0.85 0.4 0";
+    private const double ListWidth = 1191, ListHeight = 842, Left = 60, RowLine = 12.5;
+    private static readonly (string Head, double Width)[] Columns = [("No.", 34), ("Item", 170), ("On the drawing", 180), ("In the model", 180), ("What was found and what to do", 410), ("How sure", 97)];
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     private static readonly Encoding Latin = Encoding.GetEncoding("ISO-8859-1");
 
-    /// <summary>Height of a note box with this many lines.</summary>
-    public static double NoteHeight(int lines) => Line * lines + 9;
+    // Widths of the letters of Helvetica and Helvetica Bold, characters 32 to 126, in 1/1000 of the font size.
+    private static readonly int[] Regular = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+    private static readonly int[] Bold = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
 
-    /// <summary>Rough width of a text in Helvetica, in points.</summary>
+    /// <summary>Width of a text in Helvetica, in points.</summary>
     public static double TextWidth(string text, double size, bool bold = false)
     {
+        var table = bold ? Bold : Regular;
         double w = 0;
-        foreach (var c in text) w += char.IsUpper(c) ? 0.69 : char.IsDigit(c) ? 0.556 : c is ' ' or '.' or ',' or ':' or ';' or 'i' or 'l' or 'j' or 't' or 'f' or '(' or ')' or '\'' or '-' ? 0.3 : c is 'm' or 'w' ? 0.8 : 0.53;
-        return w * size * (bold ? 1.06 : 1);
+        foreach (var c in text) w += c >= 32 && c <= 126 ? table[c - 32] : 556;
+        return w * size / 1000;
     }
 
-    /// <summary>Breaks a text into lines that fit a width.</summary>
-    public static List<string> Wrap(string text, double width, double size = NoteFont, bool bold = false)
+    /// <summary>Breaks a text into lines that fit a width. A word longer than the width is cut.</summary>
+    public static List<string> Wrap(string text, double width, double size = 10, bool bold = false)
     {
         var lines = new List<string>();
-        var cur = "";
-        foreach (var word in text.Split(' '))
+        foreach (var paragraph in text.Replace("\r", "").Split('\n'))
         {
-            var next = cur.Length == 0 ? word : cur + " " + word;
-            if (cur.Length > 0 && TextWidth(next, size, bold) > width) { lines.Add(cur); cur = word; }
-            else cur = next;
+            var cur = "";
+            foreach (var w in paragraph.Split(' '))
+            {
+                var word = w;
+                while (TextWidth(word, size, bold) > width && word.Length > 1)
+                {
+                    int n = word.Length - 1;
+                    while (n > 1 && TextWidth(word.Substring(0, n), size, bold) > width) n--;
+                    if (cur.Length > 0) { lines.Add(cur); cur = ""; }
+                    lines.Add(word.Substring(0, n));
+                    word = word.Substring(n);
+                }
+                var next = cur.Length == 0 ? word : cur + " " + word;
+                if (cur.Length > 0 && TextWidth(next, size, bold) > width) { lines.Add(cur); cur = word; }
+                else cur = next;
+            }
+            lines.Add(cur);
         }
-        if (cur.Length > 0) lines.Add(cur);
         return lines;
     }
 
+    // ---------------- the list pages ----------------
+
+    private sealed class ListRow
+    {
+        public MarkRow Row = null!;
+        public List<string>[] Cells = [];
+        public double Height;
+    }
+
+    private sealed class ListBlock
+    {
+        public SheetMark Mark = null!;
+        public List<ListRow> Rows = [];
+        public int Page;
+        /// <summary>From the top of its page.</summary>
+        public double Y, Height;
+    }
+
+    private static List<string> SubLines(MarkPlan plan) => Wrap(plan.Sub + " Pink = the drawing and the model differ. Orange = for the team to confirm. Click a number to go to its place on the sheet.", ListWidth - 2 * Left, 10.5);
+
+    /// <summary>Where the table starts on a list page, under the heading.</summary>
+    private static double TableTop(MarkPlan plan) => 70 + 13 * (SubLines(plan).Count - 1) + 14;
+
+    private static List<ListBlock> Layout(MarkPlan plan)
+    {
+        var blocks = new List<ListBlock>();
+        double top = TableTop(plan) + 20, y = top;
+        int page = 0;
+        foreach (var m in plan.Marks)
+        {
+            var block = new ListBlock { Mark = m };
+            foreach (var r in m.Rows)
+            {
+                var text = m.Placed || r != m.Rows[0] ? r.Text : r.Text.TrimEnd() + " (No mark on the sheet: there is no free place near it.)";
+                var cells = new[] { Wrap(r.Item, Columns[1].Width - 12, 10, true), Wrap(r.OnDrawing, Columns[2].Width - 12), Wrap(r.InModel, Columns[3].Width - 12), Wrap(text, Columns[4].Width - 12) };
+                block.Rows.Add(new ListRow { Row = r, Cells = cells, Height = cells.Max(c => c.Count) * RowLine + 9 });
+            }
+            block.Height = Math.Max(block.Rows.Sum(r => r.Height), 27);
+            if (y + block.Height > ListHeight - 45 && y > top) { page++; y = top; }
+            block.Page = page; block.Y = y;
+            y += block.Height;
+            blocks.Add(block);
+        }
+        return blocks;
+    }
+
+    /// <summary>How many list pages the marks need.</summary>
+    public static int ListPageCount(MarkPlan plan) => plan.Marks.Count == 0 ? 0 : Layout(plan).Max(b => b.Page) + 1;
+
+    // ---------------- writing ----------------
+
     /// <summary>Why this PDF cannot get marks, or null when it can.</summary>
-    public static string? Write(string source, string target, int page, IReadOnlyList<SheetMark> marks, (double X, double Y, double Width, List<string> Lines)? legend = null)
+    public static string? Write(string source, string target, MarkPlan plan)
     {
         byte[] pdf;
         try { pdf = File.ReadAllBytes(source); }
         catch (Exception ex) { return "The PDF could not be read: " + ex.Message; }
         try
         {
-            var result = Add(pdf, page, marks, legend);
+            var result = Add(pdf, plan);
             File.WriteAllBytes(target, result);
             return null;
         }
@@ -72,19 +126,24 @@ public static class MarkedPdf
         catch (Exception ex) { return "The marked copy could not be written: " + ex.Message; }
     }
 
-    public static byte[] Add(byte[] pdf, int pageNumber, IReadOnlyList<SheetMark> marks, (double X, double Y, double Width, List<string> Lines)? legend)
+    public static byte[] Add(byte[] pdf, MarkPlan plan)
     {
         var raw = new Raw(pdf);
+        int pageNumber = plan.Page;
         var pageId = raw.Page(pageNumber) ?? throw new NotSupportedException($"Page {pageNumber} was not found in the PDF, so the marks could not be put on it.");
         var page = raw.Dict(pageId);
         if (page.TryGetValue("Rotate", out var rot) && rot.Trim() is not ("0" or "")) throw new NotSupportedException("The PDF page is stored turned, so the marks could not be put on it. The Excel file and the text hold the same findings.");
         var box = Regex.Matches(page.TryGetValue("MediaBox", out var mb) ? raw.Resolve(mb) : "", @"-?\d+(?:\.\d+)?").Cast<Match>().Select(m => double.Parse(m.Value, Inv)).ToArray();
         if (box.Length != 4) throw new NotSupportedException("The size of the PDF page could not be read, so the marks could not be put on it.");
         double ox = box[0], top = box[3];
+        int pagesId = raw.PagesRoot() ?? throw new NotSupportedException("The list of pages of the PDF could not be read, so the marked copy could not be written.");
+        var pages = raw.Dict(pagesId);
 
         int next = raw.Size;
         var objects = new List<(int Id, byte[] Body)>();
-        int New(string body) { objects.Add((next, Latin.GetBytes(body))); return next++; }
+        int Reserve() => next++;
+        void Put(int id, string body) => objects.Add((id, Latin.GetBytes(body)));
+        int New(string body) { int id = Reserve(); Put(id, body); return id; }
         int Stream(string dict, string content)
         {
             var bytes = Latin.GetBytes(content);
@@ -108,76 +167,105 @@ public static class MarkedPdf
             return id;
         }
 
-        var notes = new List<Action>();
-        foreach (var m in marks)
-        {
-            string colour = m.Sure ? "0.85 0 0.55" : "0.85 0.4 0";
-            string dash = m.Sure ? "[] 0 d" : "[4 2.2] 0 d";
-            var pts = new List<(double X, double Y)>();
-            for (int i = 0; i + 1 < m.Outline.Length; i += 2) pts.Add(P(m.Outline[i], m.Outline[i + 1]));
-            if (pts.Count < 3) continue;
-            // Counter-clockwise, so the bumps of the cloud point outwards.
-            double area = 0;
-            for (int i = 0; i < pts.Count; i++) { var a = pts[i]; var b = pts[(i + 1) % pts.Count]; area += a.X * b.Y - b.X * a.Y; }
-            if (area < 0) pts.Reverse();
-            bool big = Math.Max(pts.Max(p => p.X) - pts.Min(p => p.X), pts.Max(p => p.Y) - pts.Min(p => p.Y)) > 90;
-            double bump = big ? 9 : 6, width = big ? 1.8 : 1.3, reach = bump * 0.7 + width;
-            var sb = new StringBuilder($"q {colour} RG {N(width)} w 1 j {dash}\n");
-            bool first = true;
-            for (int i = 0; i < pts.Count; i++)
-            {
-                var a = pts[i]; var b = pts[(i + 1) % pts.Count];
-                double len = Math.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Y - a.Y) * (b.Y - a.Y));
-                int n = Math.Max(2, (int)(len / bump));
-                double dx = (b.X - a.X) / n, dy = (b.Y - a.Y) / n;
-                for (int k = 0; k < n; k++)
-                {
-                    double ux = a.X + dx * k, uy = a.Y + dy * k, vx = ux + dx, vy = uy + dy, f = big ? 0.6 : 0.5;
-                    if (first) { sb.Append($"{N(ux)} {N(uy)} m\n"); first = false; }
-                    sb.Append($"{N(ux + dy * f)} {N(uy - dx * f)} {N(vx + dy * f)} {N(vy - dx * f)} {N(vx)} {N(vy)} c\n");
-                }
-            }
-            sb.Append("S Q\n");
-            Annot("Polygon", pts.Min(p => p.X) - reach, pts.Min(p => p.Y) - reach, pts.Max(p => p.X) + reach, pts.Max(p => p.Y) + reach, colour, $"{m.Number}. {m.Text}",
-                $"/Vertices [{string.Join(" ", pts.Select(p => N(p.X) + " " + N(p.Y)))}] /BE << /S /C /I 1 >> /BS << /W {N(width)} /S /{(m.Sure ? "S" : "D")}{(m.Sure ? "" : " /D [4 2.2]")} >>",
-                sb.ToString(), $"bimcheck-cloud-{m.Number}");
+        // The list pages get their numbers first: the discs on the plan point to them.
+        var blocks = Layout(plan);
+        int listPages = blocks.Count == 0 ? 0 : blocks.Max(b => b.Page) + 1;
+        var listIds = Enumerable.Range(0, listPages).Select(_ => Reserve()).ToList();
+        var backLinks = listIds.Select(_ => new List<int>()).ToList();
 
-            // The note box, and a line from it to the cloud.
-            var (nx, nyTop) = P(m.NoteX, m.NoteY);
-            double nw = m.NoteWidth, nh = m.NoteHeight, ny = nyTop - nh;
-            double cx = pts.Average(p => p.X), cy = pts.Average(p => p.Y);
-            var near = pts.OrderBy(p => Math.Pow(p.X - Math.Min(Math.Max(p.X, nx), nx + nw), 2) + Math.Pow(p.Y - Math.Min(Math.Max(p.Y, ny), ny + nh), 2)).First();
-            double tx = (near.X + cx) / 2 * 0 + near.X, ty = near.Y;
-            double ax = Math.Min(Math.Max(tx, nx), nx + nw), ay = Math.Min(Math.Max(ty, ny), ny + nh);
-            if (Math.Abs(ax - tx) + Math.Abs(ay - ty) > 2)
-                Annot("Line", Math.Min(ax, tx) - 2, Math.Min(ay, ty) - 2, Math.Max(ax, tx) + 2, Math.Max(ay, ty) + 2, colour, "", $"/L [{N(ax)} {N(ay)} {N(tx)} {N(ty)}] /BS << /W 1.4 >>",
-                    $"q {colour} RG 1.4 w {N(ax)} {N(ay)} m {N(tx)} {N(ty)} l S Q\n", $"bimcheck-line-{m.Number}");
-            notes.Add(() =>
-            {
-                var note = new StringBuilder($"q 1 1 1 rg {colour} RG 1.6 w {dash} {N(nx)} {N(ny)} {N(nw)} {N(nh)} re B Q\n");
-                for (int i = 0; i < m.Lines.Count; i++)
-                    note.Append($"BT /{(i == 0 ? "HelvB" : "Helv")} {N(NoteFont)} Tf {(i == 0 ? colour : "0 0 0")} rg {N(nx + 20)} {N(nyTop - Line * (i + 1))} Td {Str(m.Lines[i])} Tj ET\n");
-                // The number, in a filled circle on the corner of the box.
-                note.Append($"q {colour} rg {Circle(nx, nyTop - 10, 9)} f Q\n");
-                string num = m.Number.ToString(Inv);
-                note.Append($"BT /HelvB 12 Tf 1 1 1 rg {N(nx - TextWidth(num, 12, true) / 2)} {N(nyTop - 14.2)} Td ({num}) Tj ET\n");
-                Annot("FreeText", nx - 10, ny - 1, nx + nw + 1, nyTop + 1, colour, $"{m.Number}. {m.Text}", $"/DA (/Helv {N(NoteFont)} Tf 0 g) /Q 0 /IT /FreeText", note.ToString(), $"bimcheck-note-{m.Number}");
-            });
+        // A disc with its number: filled for "sure", white with a coloured ring for "team to confirm".
+        string Disc(double cx, double cy, double r, int number, bool sure)
+        {
+            string colour = sure ? Pink : Orange, num = number.ToString(Inv);
+            double f = r * (number < 100 ? 1.17 : 0.85);
+            return $"q {(sure ? colour : "1 1 1")} rg {colour} RG 1.6 w {Circle(cx, cy, r - 0.8)} B Q\n" +
+                   $"BT /HelvB {N(f)} Tf {(sure ? "1 1 1" : colour)} rg {N(cx - TextWidth(num, f, true) / 2)} {N(cy - f * 0.355)} Td ({num}) Tj ET\n";
         }
-        // The note boxes go on last, so a line to another cloud never runs over a note.
-        foreach (var write in notes) write();
 
-        if (legend is { } lg)
+        foreach (var m in plan.Marks.Where(m => m.Placed))
         {
-            var (lx, lyTop) = P(lg.X, lg.Y);
-            double lh = 15 * lg.Lines.Count + 36, ly = lyTop - lh;
-            var sb = new StringBuilder($"q 1 1 1 rg 0 0 0 RG 1 w {N(lx)} {N(ly)} {N(lg.Width)} {N(lh)} re B Q\n");
-            for (int i = 0; i < lg.Lines.Count; i++)
-                sb.Append($"BT /{(i == 0 ? "HelvB" : "Helv")} {(i == 0 ? "11.5" : "10.5")} Tf 0 0 0 rg {N(lx + 8)} {N(lyTop - 15 * (i + 1))} Td {Str(lg.Lines[i])} Tj ET\n");
-            double sy = ly + 14;
-            sb.Append($"q 0.85 0 0.55 RG 2 w {N(lx + 8)} {N(sy)} m {N(lx + 42)} {N(sy)} l S Q\nBT /HelvB 11 Tf 0.85 0 0.55 rg {N(lx + 50)} {N(sy - 4)} Td (Sure: drawing and model differ) Tj ET\n");
-            sb.Append($"q 0.85 0.4 0 RG 2 w [4 2.2] 0 d {N(lx + 268)} {N(sy)} m {N(lx + 302)} {N(sy)} l S Q\nBT /HelvB 11 Tf 0.85 0.4 0 rg {N(lx + 310)} {N(sy - 4)} Td (Team to confirm) Tj ET\n");
-            Annot("FreeText", lx - 1, ly - 1, lx + lg.Width + 1, lyTop + 1, "0 0 0", string.Join("\n", lg.Lines), "/DA (/Helv 10.5 Tf 0 g) /Q 0", sb.ToString(), "bimcheck-legend");
+            string colour = m.Sure ? Pink : Orange, dash = m.Sure ? "[] 0 d" : "[4 2.2] 0 d";
+            string contents = string.Join("\n", m.Rows.Select(r => $"{m.Number}. {(r.Sure ? "" : "Team to confirm. ")}{r.Text}"));
+            if (m.Style == SheetMark.CloudStyle && m.Cloud.Length >= 3)
+            {
+                var sb = new StringBuilder($"q {colour} RG 1.3 w 1 j {dash}\n");
+                double sign = 0;
+                for (int i = 0; i < m.Cloud.Length; i++) { var u = m.Cloud[i]; var v = m.Cloud[(i + 1) % m.Cloud.Length]; sign += u.X * v.Y - v.X * u.Y; }
+                sign = sign >= 0 ? 1 : -1;
+                for (int i = 0; i < m.Cloud.Length; i++)
+                {
+                    var a = m.Cloud[i]; var b = m.Cloud[(i + 1) % m.Cloud.Length];
+                    double dx = b.X - a.X, dy = b.Y - a.Y, len = Math.Sqrt(dx * dx + dy * dy);
+                    if (i == 0) { var s0 = P(a.X, a.Y); sb.Append($"{N(s0.X)} {N(s0.Y)} m\n"); }
+                    if (m.Bump <= 0 || len < 1e-6) { var e0 = P(b.X, b.Y); sb.Append($"{N(e0.X)} {N(e0.Y)} l\n"); continue; }
+                    int n = Math.Max(2, (int)Math.Round(len / (m.Bump * 2.6)));
+                    double ux = dx / n, uy = dy / n, outX = sign * dy / len * m.Bump * 1.33, outY = -sign * dx / len * m.Bump * 1.33;
+                    for (int k = 0; k < n; k++)
+                    {
+                        var c1 = P(a.X + ux * k + outX, a.Y + uy * k + outY); var c2 = P(a.X + ux * (k + 1) + outX, a.Y + uy * (k + 1) + outY); var e = P(a.X + ux * (k + 1), a.Y + uy * (k + 1));
+                        sb.Append($"{N(c1.X)} {N(c1.Y)} {N(c2.X)} {N(c2.Y)} {N(e.X)} {N(e.Y)} c\n");
+                    }
+                }
+                sb.Append("h S Q\n");
+                var pts = m.Cloud.Select(p => P(p.X, p.Y)).ToList();
+                double reach = m.Bump + 1.5;
+                Annot("Polygon", pts.Min(p => p.X) - reach, pts.Min(p => p.Y) - reach, pts.Max(p => p.X) + reach, pts.Max(p => p.Y) + reach, colour, contents,
+                    $"/Vertices [{string.Join(" ", pts.Select(p => N(p.X) + " " + N(p.Y)))}] /BS << /W 1.3 /S /{(m.Sure ? "S" : "D")}{(m.Sure ? "" : " /D [4 2.2]")} >>",
+                    sb.ToString(), $"bimcheck-cloud-{m.Number}");
+            }
+            var tip = P(m.Tip.X, m.Tip.Y); var end = P(m.End.X, m.End.Y); var at = P(m.Disc.X, m.Disc.Y);
+            string dot = m.Style == SheetMark.DotStyle ? $"q {colour} rg {Circle(tip.X, tip.Y, 1.6)} f Q\n" : "";
+            Annot("Line", Math.Min(tip.X, end.X) - 2.5, Math.Min(tip.Y, end.Y) - 2.5, Math.Max(tip.X, end.X) + 2.5, Math.Max(tip.Y, end.Y) + 2.5, colour, "", $"/L [{N(tip.X)} {N(tip.Y)} {N(end.X)} {N(end.Y)}] /BS << /W 1.3 >>",
+                $"q {colour} RG 1.3 w {N(tip.X)} {N(tip.Y)} m {N(end.X)} {N(end.Y)} l S Q\n{dot}", $"bimcheck-line-{m.Number}");
+            const double r = SheetMarks.DiscRadius;
+            Annot("Circle", at.X - r, at.Y - r, at.X + r, at.Y + r, colour, contents, "/BS << /W 1.6 >>", Disc(at.X, at.Y, r, m.Number, m.Sure), $"bimcheck-disc-{m.Number}");
+            // A click on the disc goes to its line in the list.
+            var block = blocks.First(b => b.Mark == m);
+            annots.Add(New($"<< /Type /Annot /Subtype /Link /Rect [{N(at.X - r)} {N(at.Y - r)} {N(at.X + r)} {N(at.Y + r)}] /Border [0 0 0] /F 4 /NM (bimcheck-link-{m.Number}) /Dest [{listIds[block.Page]} 0 R /XYZ 0 {N(ListHeight - block.Y + 30)} null] >>"));
+            // And the number in the list goes back to the place on the sheet.
+            backLinks[block.Page].Add(New($"<< /Type /Annot /Subtype /Link /Rect [{N(Left)} {N(ListHeight - block.Y - block.Height)} {N(Left + Columns[0].Width)} {N(ListHeight - block.Y)}] /Border [0 0 0] /F 4 /NM (bimcheck-back-{m.Number}) /Dest [{pageId} 0 R /FitR {N(Math.Max(ox, at.X - 300))} {N(at.Y - 200)} {N(at.X + 300)} {N(at.Y + 200)}] >>"));
+        }
+
+        if (plan.Key is { } key && plan.KeyLines.Count > 0)
+        {
+            var (kx, kyTop) = P(key.X, key.Y);
+            double ky = kyTop - key.Height;
+            var sb = new StringBuilder($"q 1 1 1 rg 0 0 0 RG 0.8 w {N(kx)} {N(ky)} {N(key.Width)} {N(key.Height)} re B Q\n");
+            for (int i = 0; i < plan.KeyLines.Count; i++)
+                sb.Append($"BT /Helv 11 Tf 0 0 0 rg {N(kx + 9)} {N(kyTop - 16 - 15 * i)} Td {Str(plan.KeyLines[i])} Tj ET\n");
+            Annot("FreeText", kx - 1, ky - 1, kx + key.Width + 1, kyTop + 1, "0 0 0", string.Join("\n", plan.KeyLines), "/DA (/Helv 11 Tf 0 g) /Q 0", sb.ToString(), "bimcheck-key");
+        }
+
+        // The list pages.
+        var sub = SubLines(plan);
+        double tableTop = TableTop(plan);
+        var xs = new List<double> { Left };
+        foreach (var c in Columns) xs.Add(xs[xs.Count - 1] + c.Width);
+        for (int pg = 0; pg < listPages; pg++)
+        {
+            double H = ListHeight;
+            var c = new StringBuilder();
+            c.Append($"BT /HelvB 17 Tf 0 0 0 rg {N(Left)} {N(H - 52)} Td {Str(plan.Title + (listPages > 1 ? $" (list, page {pg + 1} of {listPages})" : ""))} Tj ET\n");
+            for (int i = 0; i < sub.Count; i++) c.Append($"BT /Helv 10.5 Tf 0 0 0 rg {N(Left)} {N(H - 70 - 13 * i)} Td {Str(sub[i])} Tj ET\n");
+            c.Append($"q 0.25 0.25 0.25 rg {N(Left)} {N(H - tableTop - 20)} {N(xs[xs.Count - 1] - Left)} 20 re f Q\n");
+            for (int i = 0; i < Columns.Length; i++) c.Append($"BT /HelvB 10 Tf 1 1 1 rg {N(xs[i] + 6)} {N(H - tableTop - 14)} Td {Str(Columns[i].Head)} Tj ET\n");
+            foreach (var b in blocks.Where(b => b.Page == pg))
+            {
+                c.Append(Disc(xs[0] + 15, H - b.Y - 14, 10, b.Mark.Number, b.Mark.Sure));
+                double y = b.Y;
+                foreach (var row in b.Rows)
+                {
+                    for (int i = 0; i < row.Cells.Length; i++)
+                        for (int j = 0; j < row.Cells[i].Count; j++)
+                            c.Append($"BT /{(i == 0 ? "HelvB" : "Helv")} 10 Tf 0 0 0 rg {N(xs[i + 1] + 6)} {N(H - y - 13.5 - RowLine * j)} Td {Str(row.Cells[i][j])} Tj ET\n");
+                    c.Append($"BT /HelvB 10 Tf {(row.Row.Sure ? Pink : Orange)} rg {N(xs[5] + 6)} {N(H - y - 13.5)} Td ({(row.Row.Sure ? "Sure" : "Team to confirm")}) Tj ET\n");
+                    y += row.Height;
+                    if (row != b.Rows[b.Rows.Count - 1]) c.Append($"q 0.88 0.88 0.88 RG 0.5 w {N(xs[1])} {N(H - y)} m {N(xs[xs.Count - 1])} {N(H - y)} l S Q\n");
+                }
+                c.Append($"q 0.55 0.55 0.55 RG 0.7 w {N(Left)} {N(H - b.Y - b.Height)} m {N(xs[xs.Count - 1])} {N(H - b.Y - b.Height)} l S Q\n");
+            }
+            int content = Stream("", c.ToString());
+            Put(listIds[pg], $"<< /Type /Page /BimCheckList true /Parent {pagesId} 0 R /MediaBox [0 0 {N(ListWidth)} {N(ListHeight)}] {fonts} /Contents {content} 0 R /Annots [{string.Join(" ", backLinks[pg].Select(i => i + " 0 R"))}] >>");
         }
 
         // The page again, with the new marks added to the comments it already has.
@@ -188,6 +276,19 @@ public static class MarkedPdf
         foreach (var kv in page) if (kv.Key != "Annots") body.Append($" /{kv.Key} {kv.Value}");
         body.Append($" /Annots [{string.Join(" ", all)}] >>");
         objects.Add((pageId, Latin.GetBytes(body.ToString())));
+
+        // The list of pages again, with the list pages after the last page.
+        {
+            var kids = Regex.Matches(pages.TryGetValue("Kids", out var kd) ? raw.Resolve(kd) : "", @"(\d+)\s+(\d+)\s+R").Cast<Match>().Select(m => m.Value).ToList();
+            if (!int.TryParse(Regex.Match(pages.TryGetValue("Count", out var cnt) ? raw.Resolve(cnt) : "", @"\d+").Value, out int count)) throw new NotSupportedException("The number of pages of the PDF could not be read, so the marked copy could not be written.");
+            var tree = new StringBuilder("<<");
+            foreach (var kv in pages) if (kv.Key is not ("Kids" or "Count")) tree.Append($" /{kv.Key} {kv.Value}");
+            // A copy that was marked before: its list pages are replaced, they do not pile up.
+            var mine = kids.Where(k => raw.Body(int.Parse(k.Split(' ')[0], Inv)).Contains("/BimCheckList")).ToList();
+            kids = kids.Except(mine).ToList();
+            tree.Append($" /Kids [{string.Join(" ", kids.Concat(listIds.Select(i => i + " 0 R")))}] /Count {count - mine.Count + listPages} >>");
+            objects.Add((pagesId, Latin.GetBytes(tree.ToString())));
+        }
 
         // The update is added after the end of the file: new objects, their table, and where the table starts.
         using var ms = new MemoryStream();
@@ -319,7 +420,7 @@ public static class MarkedPdf
         }
 
         /// <summary>The body of an object: the text between "obj" and "endobj" (or the stream).</summary>
-        private string Body(int id)
+        public string Body(int id)
         {
             if (!_at.TryGetValue(id, out var at)) return "";
             var m = Regex.Match(_s.Substring((int)at, Math.Min(40, _s.Length - (int)at)), @"^\s*\d+\s+\d+\s+obj");
@@ -377,6 +478,13 @@ public static class MarkedPdf
                 i = k;
             }
             return map;
+        }
+
+        /// <summary>The object that lists the pages of the file.</summary>
+        public int? PagesRoot()
+        {
+            var catalog = Dict(int.Parse(Regex.Match(Root, @"\d+").Value, Inv));
+            return catalog.TryGetValue("Pages", out var pages) && int.TryParse(Regex.Match(pages, @"\d+").Value, out int id) ? id : null;
         }
 
         public int? Page(int number)

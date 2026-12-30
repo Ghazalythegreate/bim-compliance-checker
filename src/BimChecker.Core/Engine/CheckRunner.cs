@@ -836,7 +836,7 @@ public sealed class CheckRunner
             if (row is null && !listedOnly && c.RegisterKey is null && _rules.Rules.Any(x => x.Check is { Type: CheckTypes.FieldMatch, Property: null, Properties: null }))
             {
                 // One finding for a model that is not in the register: the check "is listed" gives it, the values cannot be compared.
-                Set(r, ResultStatus.NotChecked, $"'{model.FileName}' is not in the {reg}, so there is no value to compare with.");
+                Set(r, ResultStatus.NotChecked, $"Not checked, model is not in the {reg}: '{model.FileName}' was not found in it, so there is no value to compare with.");
                 return;
             }
             if (row is null && (c.RegisterKey is null || listedOnly))
@@ -844,7 +844,7 @@ public sealed class CheckRunner
                 var f = new Finding
                 {
                     ElementName = model.FileName, FixType = rule.Fix?.Type,
-                    Problem = $"'{model.FileName}' is not in the {reg} ({Path.GetFileName(register.SourcePath)}). The file name must be the {reg} document number.",
+                    Problem = $"Model not found in the {reg}: '{model.FileName}' is not in {Path.GetFileName(register.SourcePath)}. The file name must be the {reg} document number.",
                 };
                 Fail(r, f, 1, f.Problem);
                 return;
@@ -990,7 +990,7 @@ public sealed class CheckRunner
                 {
                     problems.Add(key is null
                         ? $"No drawing number was found on this {BlockWord(c)}, and the file name '{model.FileName}' is not in the {reg} either."
-                        : $"'{key}' is not in the {reg}, so {field} could not be compared.");
+                        : $"Drawing not found in the {reg}: '{key}' is not in the {reg}, so {field} could not be compared.");
                 }
                 else
                 {

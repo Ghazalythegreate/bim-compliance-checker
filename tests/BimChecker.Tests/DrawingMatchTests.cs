@@ -206,13 +206,15 @@ public class DrawingMatchTests
         var sheet = Sheet();
         var r = Compare(sheet, Parts(m => { m.Parts[1].Location = [246150.6, 2714050, 5.2]; m.Parts[0].Rim = 5.01; }));
         Assert.True(r.Differences.Count >= 3);
-        var marks = DrawingMatchOutput.Marks(r, sheet, out var legend);
-        Assert.Equal(r.Differences.Select(d => d.Number), marks.Select(m => m.Number));
-        Assert.StartsWith("DRAWING AGAINST MODEL CHECK: P-1A1-EBH-DG-00100", legend.Lines[0]);
-        // Note boxes do not lie on each other.
-        for (int i = 0; i < marks.Count; i++)
-            for (int j = i + 1; j < marks.Count; j++)
-                Assert.False(marks[i].NoteX < marks[j].NoteX + marks[j].NoteWidth && marks[j].NoteX < marks[i].NoteX + marks[i].NoteWidth && marks[i].NoteY < marks[j].NoteY + marks[j].NoteHeight && marks[j].NoteY < marks[i].NoteY + marks[i].NoteHeight);
+        var plan = DrawingMatchOutput.Plan("P-1A1-EBH-DG-00100", [r], sheet);
+        // Every difference has the number of a mark, the numbers run from 1, and the lists are in that order.
+        Assert.Equal(Enumerable.Range(1, plan.Marks.Count), plan.Marks.Select(m => m.Number));
+        Assert.All(r.Differences, d => Assert.Contains(plan.Marks, m => m.Number == d.Number && m.Rows.Any(row => row.Text == d.Text)));
+        Assert.Equal(r.Differences.Count, plan.Marks.Sum(m => m.Rows.Count));
+        Assert.Equal(r.Differences.Select(d => d.Number).OrderBy(n => n), r.Differences.Select(d => d.Number));
+        Assert.Equal("Drawing against model: P-1A1-EBH-DG-00100", plan.Title);
+        // The check of the finished marks: none touches a letter of the sheet or another mark.
+        Assert.Empty(plan.Problems);
         var x = DrawingMatchOutput.Sheet([r]);
         var rows = x.Rows.Where(row => row.Cells[1] is int).ToList();
         Assert.Equal(r.Differences.Select(d => (object)d.Number), rows.Select(row => row.Cells[1]!));
@@ -246,31 +248,121 @@ public class DrawingMatchTests
         return Encoding.ASCII.GetBytes(sb.ToString());
     }
 
-    private static List<SheetMark> TwoMarks() =>
-    [
-        new SheetMark { Number = 1, Sure = true, Outline = [100, 100, 200, 100, 200, 160, 100, 160], NoteX = 240, NoteY = 100, NoteWidth = 285, NoteHeight = MarkedPdf.NoteHeight(3), Lines = ["Tank: length", "Drawing: 125 m", "Model: 120 m"], Text = "The label gives 125 m (Ø); the model has 120 m." },
-        new SheetMark { Number = 2, Sure = false, Outline = [600, 400, 700, 400, 700, 500, 600, 500], NoteX = 740, NoteY = 400, NoteWidth = 285, NoteHeight = MarkedPdf.NoteHeight(2), Lines = ["Pump station", "Team to confirm"], Text = "Team to confirm." },
-    ];
+    private static MarkPlan TwoMarks(int count = 2)
+    {
+        var plan = new MarkPlan { Page = 1, Title = "Drawing against model: S", Sub = "Compared with model M." };
+        plan.Marks.Add(new SheetMark
+        {
+            Number = 1, Sure = true, Style = SheetMark.CloudStyle, Bump = 3, Outline = [(100, 100), (200, 100), (200, 160), (100, 160)], Cloud = [(96, 96), (204, 96), (204, 164), (96, 164)],
+            Disc = (240, 80), Tip = (207, 96), End = (230, 85),
+            Rows = [new MarkRow { Sure = true, Item = "Tank: length", OnDrawing = "125 m", InModel = "120 m", Text = "The label gives 125 m (Ø); the model has 120 m." }, new MarkRow { Sure = false, Item = "Tank: levels", OnDrawing = "CL 2.800", InModel = "top 2.694", Text = "Team to confirm the levels." }],
+        });
+        if (count > 1) plan.Marks.Add(new SheetMark
+        {
+            Number = 2, Sure = false, Style = SheetMark.DotStyle, Outline = [(600, 400), (700, 400), (700, 500), (600, 500)], Disc = (740, 380), Tip = (700, 400), End = (729, 385),
+            Rows = [new MarkRow { Sure = false, Item = "Pump station", OnDrawing = "drawn", InModel = "not in the model", Text = "Team to confirm." }],
+        });
+        if (count > 2) plan.Marks.Add(new SheetMark { Number = 3, Sure = true, Outline = [(900, 400), (950, 400), (950, 450), (900, 450)], Rows = [new MarkRow { Sure = true, Item = "Pipe P1", Text = "Not drawn." }] });
+        plan.Key = (20, 20, 330, 40);
+        plan.KeyLines = ["Pink = sure, orange dashed = team to confirm", "The list of the numbers is on the next page (click a number)"];
+        return plan;
+    }
 
     [Fact]
-    public void The_marked_copy_keeps_the_sheet_as_it_is_and_adds_the_marks_as_comments()
+    public void The_marked_copy_keeps_the_sheet_as_it_is_and_adds_marks_on_the_plan_and_the_words_on_a_list_page()
     {
         var pdf = SmallPdf();
-        var marked = MarkedPdf.Add(pdf, 1, TwoMarks(), (20, 20, 520, new List<string> { "DRAWING AGAINST MODEL CHECK: S", "Compared with model M." }));
+        var marked = MarkedPdf.Add(pdf, TwoMarks(3));
         // The original file is the start of the copy, byte for byte: nothing of the sheet is redrawn.
         Assert.True(marked.AsSpan(0, pdf.Length).SequenceEqual(pdf));
         using var doc = UglyToad.PdfPig.PdfDocument.Open(marked);
-        Assert.Equal(1, doc.NumberOfPages);
+        Assert.Equal(2, doc.NumberOfPages);
         var notes = doc.GetPage(1).ExperimentalAccess.GetAnnotations().ToList();
-        Assert.Equal(1 + 2 * 3 + 1, notes.Count); // the one it had, cloud + line + note for each mark, the legend
+        // The one it had; cloud, leader, disc and link for No. 1; leader, disc and link for No. 2 (a dot, no cloud); nothing for No. 3; the key.
+        Assert.Equal(1 + 4 + 3 + 0 + 1, notes.Count);
         Assert.Contains(notes, a => a.Content == "kept");
-        Assert.Contains(notes, a => a.Content == "1. The label gives 125 m (Ø); the model has 120 m." && a.Type.ToString() == "Polygon");
-        Assert.Contains(notes, a => a.Type.ToString() == "FreeText" && a.Content!.StartsWith("DRAWING AGAINST MODEL CHECK"));
+        Assert.Single(notes, a => a.Type.ToString() == "Polygon");
+        Assert.Contains(notes, a => a.Type.ToString() == "Circle" && a.Content == "1. The label gives 125 m (Ø); the model has 120 m.\n1. Team to confirm. Team to confirm the levels.");
+        Assert.Equal(2, notes.Count(a => a.Type.ToString() == "Link"));
+        // No sentence on the plan: the only text there is the key.
+        Assert.Single(notes, a => a.Type.ToString() == "FreeText");
 
-        // Marking the marked copy again replaces the marks: they do not pile up.
-        var again = MarkedPdf.Add(marked, 1, TwoMarks().Take(1).ToList(), null);
+        // The list page: A3 landscape, every row with its words, the unplaced one says so, and a link back per placed number.
+        var list = doc.GetPage(2);
+        Assert.Equal(1191, list.Width, 0);
+        Assert.Equal(842, list.Height, 0);
+        var text = string.Join(" ", list.GetWords().Select(w => w.Text));
+        Assert.Contains("Drawing against model: S", text);
+        Assert.Contains("Compared with model M.", text);
+        Assert.Contains("The label gives 125 m", text);
+        Assert.Contains("Team to confirm the levels.", text);
+        Assert.Contains("Not drawn. (No mark on the sheet: there is no free place near it.)", text);
+        Assert.Equal(2, list.ExperimentalAccess.GetAnnotations().Count(a => a.Type.ToString() == "Link"));
+
+        // Marking the marked copy again replaces the marks and the list page: they do not pile up.
+        var again = MarkedPdf.Add(marked, TwoMarks(1));
         using var doc2 = UglyToad.PdfPig.PdfDocument.Open(again);
-        Assert.Equal(1 + 3, doc2.GetPage(1).ExperimentalAccess.GetAnnotations().Count());
+        Assert.Equal(2, doc2.NumberOfPages);
+        Assert.Equal(1 + 4 + 1, doc2.GetPage(1).ExperimentalAccess.GetAnnotations().Count());
+    }
+
+    [Fact]
+    public void A_long_list_runs_over_several_pages_and_the_key_says_how_many()
+    {
+        var plan = TwoMarks(1);
+        for (int i = 2; i <= 60; i++)
+            plan.Marks.Add(new SheetMark { Number = i, Sure = i % 2 == 0, Rows = [new MarkRow { Sure = i % 2 == 0, Item = "Pipe P" + i, OnDrawing = "length 42.61 m", InModel = "length 42.66 m", Text = "The label on the drawing gives a length of 42.61 m; the model has 42.66 m. Correct the label or the model so both say the same." }] });
+        int pages = MarkedPdf.ListPageCount(plan);
+        Assert.True(pages >= 2);
+        using var doc = UglyToad.PdfPig.PdfDocument.Open(MarkedPdf.Add(SmallPdf(), plan));
+        Assert.Equal(1 + pages, doc.NumberOfPages);
+        var all = string.Join(" ", Enumerable.Range(2, pages).SelectMany(n => doc.GetPage(n).GetWords()).Select(w => w.Text));
+        for (int i = 2; i <= 60; i++) Assert.Contains("P" + i + " ", all + " ");
+        Assert.Contains($"(list, page {pages} of {pages})", all);
+    }
+
+    [Fact]
+    public void A_mark_never_touches_a_letter_of_the_sheet_or_another_mark()
+    {
+        // A sheet full of labels: a 14 pt grid of words, with differences in the middle of them.
+        var sheet = new SheetGeometry { Page = 1, Width = 1200, Height = 1000, HasLayers = true };
+        var random = new Random(7);
+        for (int i = 0; i < 900; i++)
+        {
+            double x = 40 + random.NextDouble() * 1080, y = 40 + random.NextDouble() * 900;
+            sheet.Texts.Add(Text("MH-" + i, x, y));
+        }
+        var differences = new List<DrawingDifference>();
+        for (int i = 0; i < 40; i++)
+        {
+            double x = 80 + random.NextDouble() * 1000, y = 80 + random.NextDouble() * 820;
+            differences.Add(new DrawingDifference { Sure = i % 3 != 0, Subject = "Item " + i, Text = "Finding " + i + ".", X = x, Y = y, Outline = [x - 8, y - 8, x + 8, y - 8, x + 8, y + 8, x - 8, y + 8] });
+        }
+        var plan = SheetMarks.Build(sheet, differences, [], "T", "S");
+        Assert.Empty(plan.Problems);
+        Assert.Empty(SheetMarks.Check(plan, sheet));
+        // Every difference has a number and a row in the list, placed or not.
+        Assert.All(differences, d => Assert.True(d.Number > 0));
+        Assert.Equal(40, plan.Marks.Sum(m => m.Rows.Count));
+        // On a sheet this full most marks still find a place.
+        Assert.True(plan.Marks.Count(m => m.Placed) >= plan.Marks.Count / 2, $"{plan.Marks.Count(m => m.Placed)} of {plan.Marks.Count} placed");
+
+        // The check itself: a disc put on a word is found.
+        var bad = new MarkPlan { Marks = { new SheetMark { Number = 1, Sure = true, Style = SheetMark.DotStyle, Outline = [(0, 0), (1, 0), (1, 1)], Disc = (sheet.Texts[0].Middle.X, sheet.Texts[0].Middle.Y), Tip = (5, 5), End = (6, 6) } } };
+        Assert.Contains(SheetMarks.Check(bad, sheet), t => t.StartsWith("The disc of No. 1 touches a letter"));
+    }
+
+    [Fact]
+    public void Differences_that_are_close_together_share_one_number()
+    {
+        var sheet = new SheetGeometry { Page = 1, Width = 1200, Height = 1000, HasLayers = true };
+        DrawingDifference At(double x, double y, string text) => new() { Sure = true, Subject = text, Text = text, X = x, Y = y, Outline = [x - 10, y - 10, x + 10, y - 10, x + 10, y + 10, x - 10, y + 10] };
+        var list = new List<DrawingDifference> { At(700, 500, "far"), At(300, 300, "a"), At(322, 300, "b"), At(300, 300, "c") };
+        var plan = SheetMarks.Build(sheet, list, [], "T", "S");
+        Assert.Equal(2, plan.Marks.Count);
+        Assert.Equal([2, 1, 1, 1], list.Select(d => d.Number));
+        Assert.Equal(3, plan.Marks[0].Rows.Count);
+        Assert.All(plan.Marks, m => Assert.Equal(SheetMark.CloudStyle, m.Style));
     }
 
     [Fact]
@@ -279,10 +371,10 @@ public class DrawingMatchTests
         var dir = Fixtures.TempDir();
         var packed = Path.Combine(dir, "packed.pdf");
         System.IO.File.WriteAllText(packed, "%PDF-1.5\n1 0 obj\n<< /Type /XRef >>\nendobj\nstartxref\n9\n%%EOF\n");
-        var why = MarkedPdf.Write(packed, Path.Combine(dir, "out.pdf"), 1, TwoMarks());
+        var why = MarkedPdf.Write(packed, Path.Combine(dir, "out.pdf"), TwoMarks());
         Assert.Contains("packed form that the checker does not write yet", why);
         Assert.False(System.IO.File.Exists(Path.Combine(dir, "out.pdf")));
-        Assert.StartsWith("The PDF could not be read", MarkedPdf.Write(Path.Combine(dir, "missing.pdf"), Path.Combine(dir, "out.pdf"), 1, TwoMarks()));
+        Assert.StartsWith("The PDF could not be read", MarkedPdf.Write(Path.Combine(dir, "missing.pdf"), Path.Combine(dir, "out.pdf"), TwoMarks()));
     }
 
     // ---------------- the real sheets ----------------
@@ -515,7 +607,13 @@ public class DrawingMatchTests
         var run = FolderReview.Start(Path.Combine(root, "runs"), folder, [(Path.Combine(folder, sheet + ".pdf"), true)], null);
         run.CheckAll(checks, (p, tell) => throw new InvalidOperationException(), p => PdfDrawingReader.Read(p, checks.Profile), () => false, (_, _, _, _) => { });
         var e = Assert.Single(run.Entries);
-        Assert.Contains(e.Notes, n => n == "Drawing against model: not compared, because no 3D model was checked in this run. Tick the model together with its drawings.");
+        Assert.Contains(e.Notes, n => n == "Drawing against model: not compared. No 3D model was checked in this run. Tick the model together with its drawings and check again.");
+        // The status of the sheet says the same, in the window and in the Excel.
+        Assert.Equal("Not compared", e.Match);
+        Assert.StartsWith("No 3D model was checked in this run.", e.MatchWhy);
+        using var book = new ClosedXML.Excel.XLWorkbook(Path.Combine(run.Folder, "Drawings - findings.xlsx"));
+        var rows = book.Worksheet("Against model - status").RangeUsed()!.Rows().Select(row => string.Join("|", row.Cells().Select(c => c.GetString()))).ToList();
+        Assert.Contains(rows, t => t.StartsWith(sheet + "|PDF|Not compared|No 3D model was checked in this run."));
         Assert.DoesNotContain(e.Lines, l => l.Part == DrawingMatchOutput.Part);
     }
 }
