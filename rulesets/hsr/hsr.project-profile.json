@@ -77,7 +77,7 @@
     ],
     "note": "LOI sheet: classification fields start at DCP2 and are complete at DCP3 (note 1); COBie fields start at DCP3 for maintainable assets only (LOIN Matrix column D). What is not required at the model's stage is not highlighted (Ghazaly, 2026-12-23).",
     "ifcByKind": {
-      "note": "IFC 4.3 entity and predefined type by object; our proposal, the team confirms it.",
+      "note": "IFC 4.3 (IFC4X3_ADD2) entity and predefined type by object, read from the kind, the service and the part family and size name. Our proposal, not a client document: the team confirms it. The first row that fits wins; no enumeration = the team picks, see ask.",
       "rows": [
         {
           "kinds": [
@@ -102,6 +102,15 @@
             "Pipe",
             "PressurePipe"
           ],
+          "family": "culvert",
+          "entity": "IfcPipeSegment",
+          "enumeration": "CULVERT"
+        },
+        {
+          "kinds": [
+            "Pipe",
+            "PressurePipe"
+          ],
           "entity": "IfcPipeSegment",
           "enumeration": "RIGIDSEGMENT"
         },
@@ -109,22 +118,170 @@
           "kinds": [
             "PressureFitting"
           ],
+          "family": "elbow|bend|(^|[^a-z])el\\s*-?\\d",
+          "entity": "IfcPipeFitting",
+          "enumeration": "BEND"
+        },
+        {
+          "kinds": [
+            "PressureFitting"
+          ],
+          "family": "tee|cross|wye|(^|[^a-z])y-?branch",
+          "entity": "IfcPipeFitting",
+          "enumeration": "JUNCTION"
+        },
+        {
+          "kinds": [
+            "PressureFitting"
+          ],
+          "family": "reduc|transition",
+          "entity": "IfcPipeFitting",
+          "enumeration": "TRANSITION"
+        },
+        {
+          "kinds": [
+            "PressureFitting"
+          ],
+          "family": "coupl|union|flange|adapt|sleeve|collar",
           "entity": "IfcPipeFitting",
           "enumeration": "CONNECTOR"
+        },
+        {
+          "kinds": [
+            "PressureFitting"
+          ],
+          "entity": "IfcPipeFitting",
+          "ask": "The part name does not say what fitting it is. Pick one: BEND, JUNCTION (tee, cross), TRANSITION (reducer), CONNECTOR (coupling, flange) or OBSTRUCTION (end cap)."
+        },
+        {
+          "kinds": [
+            "PressureAppurtenance"
+          ],
+          "family": "hydrant",
+          "entity": "IfcFireSuppressionTerminal",
+          "enumeration": "FIREHYDRANT"
+        },
+        {
+          "kinds": [
+            "PressureAppurtenance"
+          ],
+          "family": "meter",
+          "entity": "IfcFlowMeter",
+          "ask": "Pick the kind of meter: WATERMETER, GASMETER, OILMETER or ENERGYMETER."
+        },
+        {
+          "kinds": [
+            "PressureAppurtenance"
+          ],
+          "family": "air.?(release|valve|vac)|(^|[^a-z])arv([^a-z]|$)",
+          "entity": "IfcValve",
+          "enumeration": "AIRRELEASE"
+        },
+        {
+          "kinds": [
+            "PressureAppurtenance"
+          ],
+          "family": "pressure.?reduc|(^|[^a-z])prv([^a-z]|$)",
+          "entity": "IfcValve",
+          "enumeration": "PRESSUREREDUCING"
+        },
+        {
+          "kinds": [
+            "PressureAppurtenance"
+          ],
+          "family": "check|non.?return|(^|[^a-z])nrv([^a-z]|$)",
+          "entity": "IfcValve",
+          "enumeration": "CHECK"
+        },
+        {
+          "kinds": [
+            "PressureAppurtenance"
+          ],
+          "family": "gate|butterfly|ball|isolat|sluice",
+          "entity": "IfcValve",
+          "enumeration": "ISOLATING"
         },
         {
           "kinds": [
             "PressureAppurtenance"
           ],
           "entity": "IfcValve",
-          "enumeration": "ISOLATING"
+          "ask": "The part name does not say what valve it is. Pick one: ISOLATING, CHECK, AIRRELEASE, PRESSUREREDUCING or PRESSURERELIEF. If it is not a valve, correct the entity too."
+        },
+        {
+          "kinds": [
+            "Structure"
+          ],
+          "family": "manhole|(^|[^a-z])s?mh([^a-z]|$)",
+          "entity": "IfcDistributionChamberElement",
+          "enumeration": "MANHOLE"
+        },
+        {
+          "kinds": [
+            "Structure"
+          ],
+          "family": "simple ?box|tank",
+          "entity": "IfcTank",
+          "enumeration": "STORAGE",
+          "ask": "Drawn as a plain box, so it is read as a tank. If it is a chamber, use IfcDistributionChamberElement."
+        },
+        {
+          "kinds": [
+            "Structure"
+          ],
+          "family": "gully|gulley|catch ?(basin|pit)|(^|[^a-z])inlet",
+          "entity": "IfcWasteTerminal",
+          "enumeration": "GULLYSUMP"
+        },
+        {
+          "kinds": [
+            "Structure"
+          ],
+          "family": "valve",
+          "entity": "IfcDistributionChamberElement",
+          "enumeration": "VALVECHAMBER"
+        },
+        {
+          "kinds": [
+            "Structure"
+          ],
+          "family": "meter",
+          "entity": "IfcDistributionChamberElement",
+          "enumeration": "METERCHAMBER"
+        },
+        {
+          "kinds": [
+            "Structure"
+          ],
+          "functions": [
+            "PW",
+            "PW-TRAN",
+            "PW-DIST",
+            "IR",
+            "IR-TRAN",
+            "IR-DIST",
+            "IR-DMT",
+            "GS",
+            "GS-ADN",
+            "GS-DOL"
+          ],
+          "entity": "IfcDistributionChamberElement",
+          "enumeration": "VALVECHAMBER",
+          "ask": "A chamber on a pressure system is read as a valve chamber. Correct it if it holds a meter (METERCHAMBER) or is a plain MANHOLE."
+        },
+        {
+          "kinds": [
+            "Structure"
+          ],
+          "family": "head ?wall|outfall|wing ?wall|end ?section",
+          "ask": "IFC 4.3 has no chamber type for a headwall or outfall. The team picks the entity and the enumeration."
         },
         {
           "kinds": [
             "Structure"
           ],
           "entity": "IfcDistributionChamberElement",
-          "enumeration": "MANHOLE"
+          "ask": "The part name does not say what structure it is. Pick one: MANHOLE (a person can get in), INSPECTIONCHAMBER (looked into from above), INSPECTIONPIT, SUMP, VALVECHAMBER, METERCHAMBER or TRENCH."
         }
       ]
     }

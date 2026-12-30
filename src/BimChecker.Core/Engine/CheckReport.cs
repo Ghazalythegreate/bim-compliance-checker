@@ -33,6 +33,8 @@ public sealed class Finding
     public string? Suggested { get; set; }
     /// <summary>The suggestion as it is shown: when nothing says the one right value, the team picks from what <see cref="Confirm"/> lists.</summary>
     public string SuggestedShown => Suggested ?? (!ForReview && !string.IsNullOrEmpty(Confirm) ? "The team picks, see Team to confirm" : "");
+    /// <summary>The changes in the model that solve this finding, one per field. Null: none that a tool can make, or an object name (see Suggested).</summary>
+    public List<ModelFix>? Fixes { get; set; }
     /// <summary>Fix type from the rule (rename, set_property, move_to_layer, remove, highlight, instruction).</summary>
     public string? FixType { get; set; }
     /// <summary>Property the fix writes (for rename: "Name"; for set_property: the parameter).</summary>
@@ -69,6 +71,19 @@ public sealed class Finding
     public bool Accepted => Level == Reference.FindingLevels.Ignore || Level == Reference.FindingLevels.Minor && !string.IsNullOrWhiteSpace(Justification);
 }
 
+/// <summary>One value to change in the model, for the sheet "Fixes to apply": a layer name, or one parameter of an object.</summary>
+public sealed class ModelFix
+{
+    public required string Field { get; init; }
+    public string Now { get; init; } = "";
+    /// <summary>The object does not have the parameter at all.</summary>
+    public bool Absent { get; init; }
+    /// <summary>The suggested value; null when the team has to give it.</summary>
+    public string? To { get; init; }
+    /// <summary>What the team confirms or picks; null: nothing.</summary>
+    public string? Ask { get; init; }
+}
+
 public sealed class RuleResult
 {
     public required Rule Rule { get; init; }
@@ -100,6 +115,8 @@ public sealed class CheckReport
     public string? StageWarning { get; set; }
     /// <summary>Said when the register lists the model more than once with different stages.</summary>
     public string? StageNote { get; set; }
+    /// <summary>What a corrected value has to follow, written in the Excel for the tool that applies the ticked fixes.</summary>
+    public Fixes.FixRules? FixRules { get; set; }
     /// <summary>Rules for the other platform (e.g. Revit-only rules on a Civil 3D drawing): not run, not listed, not scored.</summary>
     public int SkippedOtherPlatform { get; set; }
     /// <summary>"Revit" or "Civil 3D": the platform of the skipped rules.</summary>

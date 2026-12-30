@@ -133,6 +133,16 @@ Check exports: the NWC and IFC against the model (from test version 10.1)
     - A model with no NWC and no IFC in the folder gets no "Exports" lines.
     - Revit models are not compared yet.
 
+What changed in test version 10.7
+  - New sheet "Fixes to apply" in the findings Excel of a Civil 3D model:
+    one row per value to change, with the suggested value and a Yes / No
+    column. The modeler ticks it and applies it with BIM Fix, a separate
+    small add-in. This checker itself still never changes a model.
+  - IFC suggestions are read from the part name (for a structure, also its
+    own name, e.g. MH-01): a structure is a manhole
+    only when its name says so. A plain box is read as a tank, an elbow as
+    a bend. When the name does not say it, the team picks.
+
 What changed in test version 10.6
   1. NEW: drawing against model, for layout plans.
      In "Check a folder", tick the 3D model together with the PDFs of its

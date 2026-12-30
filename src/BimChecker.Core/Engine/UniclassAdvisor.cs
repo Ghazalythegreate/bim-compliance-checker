@@ -95,6 +95,8 @@ public sealed class UniclassAdvisor
         /// <summary>"Ss_… Title; Pr_… Title", for the Suggested fix column. Empty when nothing is suggested.</summary>
         public string Suggested { get; set; } = "";
         public List<string> Explanation { get; } = [];
+        /// <summary>The suggested value of each missing parameter. Empty when nothing is suggested.</summary>
+        public Dictionary<string, string> Values { get; } = new(StringComparer.OrdinalIgnoreCase);
         /// <summary>What the team has to confirm about the suggested codes; null when nothing.</summary>
         public string? Confirm { get; set; }
     }
@@ -105,19 +107,27 @@ public sealed class UniclassAdvisor
         && (x.Functions.Count == 0 || x.Functions.Contains(codes.Function, StringComparer.OrdinalIgnoreCase)));
 
     /// <summary>The IFC entity and type for an object that still has a placeholder, from the profile's table by kind and service.</summary>
-    public (string Suggested, string Confirm)? Ifc(SnapshotElement e, IList<string> missing, ProjectProfile profile)
+    public (string Suggested, string Confirm, Dictionary<string, string> Values, string? Ask)? Ifc(SnapshotElement e, IList<string> missing, ProjectProfile profile)
     {
         if (profile.Get("$profile.loin.ifcByKind") is not JsonObject table || table["rows"] is not JsonArray rows) return null;
         var func = Codes(e).Function;
+        // What the part is called in the parts list says what it is: "Circular Storm MH", "HDPE-El45", "Simple Box". A structure the team named MH-01 is a manhole too.
+        var part = string.Join(" ", new[] { e.Get("PartFamily"), e.Get("PartSize"), e.Get("Description"), e.Kind == "Structure" ? e.Name : null }.Where(x => !string.IsNullOrWhiteSpace(x)));
         var row = rows.OfType<JsonObject>().FirstOrDefault(o => List(o["kinds"]).Contains(e.Kind, StringComparer.OrdinalIgnoreCase)
-            && (o["functions"] is null || func is not null && List(o["functions"]).Contains(func, StringComparer.OrdinalIgnoreCase)));
+            && (o["functions"] is null || func is not null && List(o["functions"]).Contains(func, StringComparer.OrdinalIgnoreCase))
+            && (o["family"] is null || Regex.IsMatch(part, o["family"]!.ToString(), RegexOptions.IgnoreCase)));
         if (row is null) return null;
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var ask = Str(row, "ask");
         var parts = new List<string>();
         foreach (var p in missing)
-            if (p.Equals("Ifc_Entity", StringComparison.OrdinalIgnoreCase)) parts.Add($"{p} = {row["entity"]}");
-            else if (p.Equals("Ifc_Enumeration", StringComparison.OrdinalIgnoreCase)) parts.Add($"{p} = {row["enumeration"]}");
+            if (p.Equals("Ifc_Entity", StringComparison.OrdinalIgnoreCase) || p.Equals("Ifc_Enumeration", StringComparison.OrdinalIgnoreCase))
+            {
+                if (Str(row, p.EndsWith("Entity", StringComparison.OrdinalIgnoreCase) ? "entity" : "enumeration") is { } v) { values[p] = v; parts.Add($"{p} = {v}"); }
+                else parts.Add($"{p} = the team picks, see the question");
+            }
             else parts.Add($"{p} = the code of this service in the project clash matrix");
-        return (string.Join("; ", parts), "The IFC entity and type are the ones IFC 4.3 has for this kind of object. The clash matrix is not in the checker, so the clash test code is not filled in here.");
+        return (string.Join("; ", parts), (ask is null ? "" : ask + " ") + "The IFC entity and type are the ones IFC 4.3 has for this kind of object. The clash matrix is not in the checker, so the clash test code is not filled in here.", values, ask);
     }
 
     /// <summary>One filled value that is not accepted: only the wrong field, what it is now and what it should be.</summary>
@@ -134,6 +144,8 @@ public sealed class UniclassAdvisor
         /// <summary>For the summary: the wrong field in words, now and should be.</summary>
         public string? Said { get; init; }
         public string? Confirm { get; init; }
+        /// <summary>The same, field by field: what it is now and what it should be (null: the LOIN does not say it).</summary>
+        public List<(string Field, string Now, string? To)> Changes { get; init; } = [];
     }
 
     public bool JudgesValues => _known.Count > 0;
@@ -169,6 +181,7 @@ public sealed class UniclassAdvisor
                         : $"The {table} title is not the title of its code. The {table} code {code} is in the LOIN Matrix as \"{title}\".",
                     Found = $"{titleParam} = {now}",
                     Fix = Change(titleParam, now, title),
+                    Changes = [(titleParam, now, title)],
                     Said = $"the {table} title is “{now}” and should be “{title}”",
                     Confirm = byTitle.Count == 1 ? $"If the title is what was meant, change {codeParam} to {byTitle[0]} instead." : null,
                 });
@@ -184,6 +197,7 @@ public sealed class UniclassAdvisor
                 Problem = $"The {table} code {code} is not in {_source}." + (meant ? $" The {table} title is right and belongs to {c}." : ""),
                 Found = $"{codeParam} = {code}" + (meant || titleParam is null ? "" : $"; {titleParam} = {now}"),
                 Fix = c is null ? null : Change(codeParam!, code, c) + (meant || titleParam is null || t is null || Norm(t) == Norm(now) ? "" : " " + Change(titleParam, now, t.Trim())),
+                Changes = c is null || meant || titleParam is null || t is null || Norm(t) == Norm(now) ? [(codeParam!, code, c)] : [(codeParam!, code, c), (titleParam, now, t.Trim())],
                 Said = c is null ? null : $"the {table} code is {code} and should be {c}",
                 Confirm = c is null || meant ? null : row?.Confirm,
             });
@@ -285,6 +299,7 @@ public sealed class UniclassAdvisor
                 : $"No code in the LOIN Matrix for function {func}: correct the function in the name if it is wrong, or ask for the row to be added to the LOIN Matrix.";
             a.Explanation.Add("How to fix: attach the project property set and fill in the Uniclass Ss and Pr codes and titles from the LOIN Matrix.");
         }
+        foreach (var kv in values) a.Values[kv.Key] = kv.Value.Trim();
         return a;
     }
 

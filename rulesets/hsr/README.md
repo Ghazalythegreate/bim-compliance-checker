@@ -168,3 +168,8 @@ No Uniclass and no 3D checks. Agreed with Ghazaly 2026-12-22:
 - NWC / IFC: plain sentences with related findings joined; property set fields compared; rectangular pipes by width and height.
 - HV and 132 kV = EL-TRAN, MV = EL-DIST, no clue = EL. Splash values exactly as the MIDP ("&" against "and" is a finding).
 - Coordinate system "." or empty = finding "No coordinate system is set in this model".
+
+## Test version 10.7 (go from Ghazaly 2026-12-30)
+- Sheet "Fixes to apply" + hidden sheet "Fix data" (naming pattern, layer codes, LOIN codes, so the fix tool needs no rule files). Code: `Core/Review/FixSheet.cs`, `Core/Fixes`.
+- BIM Fix: a separate add-in (`src/BimFix.Civil3D`, command BIMFIX, `tools/build-fix.sh`). The Excel and the decisions are in `Core/Fixes`; only `Drawing.cs` and `FixWindow.cs` know Civil 3D.
+- `loin.ifcByKind`: rows can match the part family and size name (`family`) and can leave a value to the team (`ask`). Values checked against the IFC4X3_ADD2 schema. Our proposal, not a client document.

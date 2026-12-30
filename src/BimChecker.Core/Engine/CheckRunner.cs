@@ -77,6 +77,7 @@ public sealed class CheckRunner
             }
             report.Results.Add(RunRule(rule, model));
         }
+        report.FixRules = BimChecker.Core.Review.FixSheet.RulesOf(_profile, model);
         // A model's own stage (not a drawing sheet's row): said at the top when the splash screen and the register differ.
         if (_options.RegisterRow is null)
             try
@@ -460,6 +461,7 @@ public sealed class CheckRunner
                     }
                     if (wrong.Select(d => d.Confirm).Where(x => x is not null).Distinct().ToList() is { Count: > 0 } ask) rf.Confirm = string.Join(" ", ask);
                     rf.Explanation = new List<string> { $"Object: {e.Label}", "What is wrong: " + rf.Problem, "What to do: " + rf.Suggested };
+                    rf.Fixes = wrong.SelectMany(d => d.Changes.Select(c2 => new ModelFix { Field = c2.Field, Now = c2.Now, To = c2.To, Ask = d.Confirm ?? (c2.To is null ? "Pick the right code from the LOIN Matrix." : null) })).ToList();
                     if (wrong.Count == 1) rf.Explanation.Add("The other Uniclass values of this object are right.");
                     rf.Explanation.Add("Compared with: " + advisor.Source + ".");
                     r.Findings.Add(rf);
@@ -477,14 +479,21 @@ public sealed class CheckRunner
             f.Problem = string.Join("; ", parts);
             f.Found = string.Join("; ", empty.Select(p => $"{p} = {(string.IsNullOrWhiteSpace(e.Get(p)) ? "(empty)" : e.Get(p)!.Trim())}"));
             f.FixProperty = string.Join(", ", absent.Concat(empty));
-            if (ifc?.Ifc(e, absent.Concat(empty).ToList(), _profile) is { } i) (f.Suggested, f.Confirm) = i;
+            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            string? asked = null;
+            if (ifc?.Ifc(e, absent.Concat(empty).ToList(), _profile) is { } i) (f.Suggested, f.Confirm, values, asked) = i;
             if (advisor is not null)
             {
                 var advice = advisor.Advise(e, absent.Concat(empty).ToList(), props, filled);
                 if (advice.Suggested.Length > 0) f.Suggested = advice.Suggested;
                 f.Confirm = advice.Confirm;
                 f.Explanation = advice.Explanation;
+                (values, asked) = (advice.Values, advice.Confirm ?? (advice.Values.Count == 0 ? advice.Suggested : null));
             }
+            f.Fixes = props.Where(p => absent.Contains(p) || empty.Contains(p)).Select(p => new ModelFix
+            {
+                Field = p, Now = (e.Get(p) ?? "").Trim(), Absent = absent.Contains(p), To = values.TryGetValue(p, out var v) ? v : null, Ask = asked,
+            }).ToList();
             r.Findings.Add(f);
         }
         Summarise(r, targets.Count, fails, $"{(c.Target?.Kinds is { Count: > 0 } ? "objects" : Plural(c.Target?.Kind ?? "element"))} with missing or empty parameters");
@@ -546,6 +555,7 @@ public sealed class CheckRunner
                 f.Suggested = layerAdvice.Suggested;
                 f.Confirm = layerAdvice.Confirm;
                 f.Explanation = layerAdvice.Explanation;
+                if (!layerAdvice.PurgeOnly) f.Fixes = [new ModelFix { Field = "Layer name", Now = value, To = layerAdvice.To, Ask = layerAdvice.Confirm ?? (layerAdvice.To is null ? layerAdvice.Suggested : null) }];
                 r.Findings.Add(f);
                 continue;
             }

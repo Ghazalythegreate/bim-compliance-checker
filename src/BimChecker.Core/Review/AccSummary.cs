@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using BimChecker.Core.Engine;
+using BimChecker.Core.Fixes;
 using BimChecker.Core.Reference;
 using BimChecker.Core.Registers;
 using BimChecker.Core.Rules;
@@ -342,6 +343,9 @@ public sealed class AccSummary
         foreach (var p in Parts) foreach (var (check, why) in p.NotChecked) top.Add(p.Name + ": " + check, "", "Not checked", why, "");
         foreach (var m in MoreSummary) top.Add(m.Check, Number(m.Checked), Number(m.Found), m.Example, m.Sheet.Length > 0 ? $"Sheet '{m.Sheet}'" : "");
         sheets.Add(top);
+        // Right after the summary: the one sheet the modeler works in. The hidden sheet with its rules goes last.
+        var fixes = FixSheet.Of(Model, Parts4.Where(p => _reports.ContainsKey(p.Tool)).Select(p => _reports[p.Tool]));
+        if (fixes.Count > 0) { sheets.Add(fixes[0]); top.Notes.Add($"The sheet '{FixWorkbook.SheetName}' lists what the BIM Fix tool can correct in the model once the modeler has ticked it."); }
 
         var splash = Sheet("Splash screen", "", ("No", 6), ("Check", 34), ("Field", 28), ("Value now", 34), ("Should be", 40), ("What to do", 50), ("Team to confirm", 30), ("Team reply", 24));
         foreach (var r in Of("splash"))
@@ -407,6 +411,7 @@ public sealed class AccSummary
         foreach (var (sheet, tool, id) in new[] { (names, "model", "1.7.5-NAME"), (purge, "model", "1.7.2"), (info, "nongraphical", "1.6.2") })
             if (Of(tool).Where(r => r.Rule.Id.IndexOf(id, StringComparison.Ordinal) >= 0).Sum(r => Math.Max(0, r.FailCount - r.Findings.Count(f => !f.ForReview))) is > 0 and var more)
                 sheet.Notes.Add($"{more} more were found than are listed here.");
+        if (fixes.Count > 1) sheets.Add(fixes[1]);
         return sheets;
     }
 

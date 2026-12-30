@@ -43,6 +43,10 @@ public sealed class LayerAdvisor
     {
         public string? Confirm { get; set; }
         public string Suggested { get; init; } = "";
+        /// <summary>The one layer name the fix leads to (a new name, or the layer its objects move to); null when there is none.</summary>
+        public string? To { get; set; }
+        /// <summary>Nothing to rename: the layer is empty and only has to be purged.</summary>
+        public bool PurgeOnly { get; set; }
         public List<string> Explanation { get; } = [];
     }
 
@@ -120,7 +124,7 @@ public sealed class LayerAdvisor
                 ? "Nothing is drawn on it, but purge keeps it. Use the LAYDEL command on this layer; it also cleans the blocks that use it."
                 : $"Nothing is drawn on it, but it is used by {held}. Change that to {(to is null ? "layer 0" : to.Value.To)}, then purge this layer.";
             h.Explanation.Add("Suggested fix: " + how);
-            return With(h, how);
+            return With(h, how, purge: true);
         }
         if (!empty && Fixed(layer, others) is { } known)
         {
@@ -132,7 +136,7 @@ public sealed class LayerAdvisor
             var fix = $"Rename the layer to {known.To}" + (approved ? "." : " and log it in the New Layers Log.");
             k.Explanation.Add("Suggested fix: " + fix);
             k.Explanation.Add($"Why {known.To}: {known.Why}.");
-            var done = With(k, fix);
+            var done = With(k, fix, known.To);
             done.Confirm = "The new layer name is not in the approved list: it is built from the codes of the layer guide, so it goes in the New Layers Log.";
             return done;
         }
@@ -164,7 +168,7 @@ public sealed class LayerAdvisor
             x.Add("Suggested fix: " + fix);
             if (same.Count == 1 && !empty) x.Add($"Why {same[0]}: the same name with a valid discipline; the major group, minor groups and status stay the same.");
             if (same.Count != 1 && all.Count > 0) x.Add("Approved layers with the same name for other disciplines: " + string.Join(", ", all) + ". Not suggested: they belong to another discipline.");
-            return With(a, fix);
+            return With(a, fix, same.Count == 1 ? same[0] : null, empty);
         }
 
         if (v == Verdict.WrongStatus)
@@ -174,9 +178,10 @@ public sealed class LayerAdvisor
             x.Add($"Layer {layer}");
             x.Add($"Why it is flagged: {detail}.");
             x.Add(WhatIsOn(count, canPurge, e));
-            var fix = empty ? "Purge this layer (nothing uses it)." : $"Rename it to {layer.Substring(0, layer.Length - 1)}{(Regex.IsMatch(layer, "EXIST", RegexOptions.IgnoreCase) ? "E" : "N")}: the design is new work (N); use E if these objects are existing.";
+            var renamed = layer.Substring(0, layer.Length - 1) + (Regex.IsMatch(layer, "EXIST", RegexOptions.IgnoreCase) ? "E" : "N");
+            var fix = empty ? "Purge this layer (nothing uses it)." : $"Rename it to {renamed}: the design is new work (N); use E if these objects are existing.";
             x.Add("Suggested fix: " + fix);
-            var s = With(a, fix);
+            var s = With(a, fix, renamed, empty);
             if (!empty) s.Confirm = "New or existing: confirm the status.";
             return s;
         }
@@ -231,7 +236,7 @@ public sealed class LayerAdvisor
 
         if (canPurge == true || (count == 0 && canPurge is null))
         {
-            a = With(a, "Purge this layer (nothing uses it).");
+            a = With(a, "Purge this layer (nothing uses it).", purge: true);
             x.Add("Suggested fix: purge it. It holds nothing, so nothing has to move.");
             return a;
         }
@@ -266,12 +271,12 @@ public sealed class LayerAdvisor
         if (others.Count == 0 && best is null) others = ranked.Take(3).ToList();
         if (others.Count > 0) x.Add("Other options: " + string.Join(", ", others.Select(o => $"{o.Layer} ({Desc(o.Layer)})")) + ".");
         x.Add("If none fits: build a new name with the layer naming tool and log it in the New Layers Log.");
-        return With(a, fix);
+        return With(a, fix, best?.Layer, count == 0);
     }
 
-    private static Advice With(Advice a, string suggested)
+    private static Advice With(Advice a, string suggested, string? to = null, bool purge = false)
     {
-        var b = new Advice { Suggested = suggested };
+        var b = new Advice { Suggested = suggested, To = purge ? null : to, PurgeOnly = purge };
         b.Explanation.AddRange(a.Explanation);
         return b;
     }
