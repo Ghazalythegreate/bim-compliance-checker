@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The engine for Civil 3D's Core Console (accoreconsole.exe): the same readers as the add-in, compiled without anything
+    that needs Civil 3D's window. It must not reference AcMgd.dll: Autodesk says that can crash the Core Console.
+    Built once per Civil 3D version, like the add-in:
+      dotnet build -c Release -p:C3DVersion=2024   (.NET Framework 4.8, AutoCAD R24.3)
+      dotnet build -c Release -p:C3DVersion=2025   (.NET 8, R25.0)
+      dotnet build -c Release -p:C3DVersion=2026   (.NET 8, R25.1)
+    tools/build-addins.sh builds all three and the installer.
+  -->
+  <PropertyGroup>
+    <C3DVersion Condition="'$(C3DVersion)' == ''">2026</C3DVersion>
+    <TargetFramework Condition="'$(C3DVersion)' == '2024'">net48</TargetFramework>
+    <TargetFramework Condition="'$(C3DVersion)' != '2024'">net8.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <DefineConstants>$(DefineConstants);C3D$(C3DVersion);ENGINE</DefineConstants>
+    <OutputPath>bin\$(Configuration)\Civil3D$(C3DVersion)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <NoWarn>$(NoWarn);MSB3270;MSB3277</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <AcadApiVersion Condition="'$(C3DVersion)' == '2024'">24.3.0</AcadApiVersion>
+    <AcadApiVersion Condition="'$(C3DVersion)' == '2025'">25.0.1</AcadApiVersion>
+    <AcadApiVersion Condition="'$(C3DVersion)' == '2026'">25.1.0</AcadApiVersion>
+    <CivilApiVersion Condition="'$(C3DVersion)' == '2024'">13.6.1781</CivilApiVersion>
+    <CivilApiVersion Condition="'$(C3DVersion)' == '2025'">13.7.1175</CivilApiVersion>
+    <CivilApiVersion Condition="'$(C3DVersion)' == '2026'">13.8.1516</CivilApiVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Official Autodesk API reference assemblies; Civil 3D supplies the real ones at run time. -->
+    <PackageReference Include="AutoCAD.NET" Version="$(AcadApiVersion)" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Civil3D.NET" Version="$(CivilApiVersion)" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\BimChecker.Civil3D\Civil3DModelHost.cs;..\BimChecker.Civil3D\Civil3DDrawings.cs;..\BimChecker.Civil3D\Civil3DFields.cs;..\BimChecker.Civil3D\Civil3DGeometry.cs;..\BimChecker.Civil3D\Civil3DLayerHolders.cs;..\BimChecker.Civil3D\Civil3DPath.cs;..\BimChecker.Civil3D\Civil3DExportObjects.cs;..\BimChecker.Civil3D\Civil3DReference.cs" LinkBase="Readers" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BimChecker.AddinUi\BimChecker.AddinUi.csproj" />
+    <ProjectReference Include="..\BimChecker.Core\BimChecker.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Compile Include="..\BimChecker.Core\Compat\Polyfills.cs" Link="Compat\Polyfills.cs" />
+  </ItemGroup>
+
+</Project>

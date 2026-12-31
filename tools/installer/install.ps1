@@ -81,14 +81,30 @@ foreach ($v in '2024', '2025', '2026') {
 $components</ApplicationPackage>
 "@ | Set-Content -Path (Join-Path $bundle 'PackageContents.xml') -Encoding UTF8
 
-# 2b. The background reader: a small program of our own that reads drawings while Civil 3D stays free.
-$src = Join-Path $here 'Reader'
+# 2b. The app, with the background reader beside it. No Civil 3D is needed to start it.
+$src = Join-Path $here 'App'
 if (Test-Path $src) {
-    Get-Process -Name 'BimChecker.Reader' -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq (Get-Process -Id $PID).SessionId } | Stop-Process -Force -ErrorAction SilentlyContinue
-    $dst = Join-Path $root 'Reader'
-    if (Test-Path $dst) { Start-Sleep -Milliseconds 500; Remove-Item $dst -Recurse -Force }
+    Get-Process -Name 'BimChecker.Reader', 'BIM Checker' -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq (Get-Process -Id $PID).SessionId } | Stop-Process -Force -ErrorAction SilentlyContinue
+    foreach ($old in 'App', 'Reader') {
+        $dst = Join-Path $root $old
+        if (Test-Path $dst) { Start-Sleep -Milliseconds 500; Remove-Item $dst -Recurse -Force }
+    }
+    $dst = Join-Path $root 'App'
     Copy-Item $src $dst -Recurse
-    Say '  Background reader installed'
+    $exe = Join-Path $dst 'BIM Checker.exe'
+    try {
+        $shell = New-Object -ComObject WScript.Shell
+        foreach ($place in [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs')) {
+            $link = $shell.CreateShortcut((Join-Path $place 'BIM Checker.lnk'))
+            $link.TargetPath = $exe
+            $link.WorkingDirectory = $dst
+            $link.Description = "BIM compliance checker $version"
+            $link.Save()
+        }
+        Say '  BIM Checker app installed (shortcut on the desktop and in the Start menu)'
+    } catch {
+        Say "  BIM Checker app installed. No shortcut could be made: start $exe"
+    }
 }
 
 # 3. Rule sets and project profiles. Files you already have are kept in a dated backup folder first.
@@ -125,7 +141,8 @@ if (Test-Path $bundle) { Get-ChildItem $bundle -Recurse -File | Unblock-File }
 
 Say ''
 Say "Done: version $version is installed. Its number is in the window title and in the line Civil 3D writes when it starts."
-Say 'Open Revit / Civil 3D, then:'
+Say 'Start "BIM Checker" from the desktop: it checks a folder of models and drawings without opening Civil 3D.'
+Say 'The add-ins are still there. Open Revit / Civil 3D, then:'
 Say '  Civil 3D: type BIMCHECK. It is the only command: pick a folder and check its files.'
 Say '            Its buttons "Check the open model" and "Collect data" open the rest.'
 Say '  Revit:    BIM Checker tab > Splash screen / Title blocks / Model / Graphical elements / Non-graphical elements'

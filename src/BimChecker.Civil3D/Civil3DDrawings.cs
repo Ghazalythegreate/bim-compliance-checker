@@ -7,7 +7,9 @@ using Autodesk.AutoCAD.DatabaseServices;
 using BimChecker.AddinUi;
 using BimChecker.Core.Drawings;
 using BimChecker.Core.Engine;
+#if !ENGINE
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
+#endif
 
 namespace BimChecker.Civil3D
 {
@@ -56,6 +58,10 @@ namespace BimChecker.Civil3D
                 first = ex;
                 AddinSettings.Log($"Drawing check, {name}: {ex}");
             }
+#if ENGINE
+            // In the Core Console there is no other open drawing and none can be opened: the file was read the only way there is.
+            bool cloud = CloudOnly(path), tried = false;
+#else
             // A drawing that is open here and locked can still be read where it is open.
             try
             {
@@ -96,6 +102,7 @@ namespace BimChecker.Civil3D
                     catch (System.Exception ex) { AddinSettings.Log($"Drawing check, closing {name}: {ex.Message}"); }
                 }
             }
+#endif
             file = new DrawingFile { Path = path };
             file.Error = DwgOpenAdvice.Message(cloud, first?.Message, tried);
             return file;

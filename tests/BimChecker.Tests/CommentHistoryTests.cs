@@ -305,7 +305,8 @@ public class CommentHistoryTests
         Assert.False(CommentHistory.Older("10.8", "10.8"));
         Assert.True(CommentHistory.Older("9.9", "10.5"));
         Assert.Equal("P2426-1B1-EUT-DG-49100", CommentHistory.Number("P2426-1B1-EUT-DG-49100-3.pdf", ModelCheckSet.Load(Rules, null).Profile));
-        Assert.Equal("10.10", ToolVersion.Number);
+        Assert.True(CommentHistory.Older("10.10", "11.0"));
+        Assert.Equal("11.0", ToolVersion.Number);
     }
 
     // ---------------- one Excel for all files ----------------

@@ -15,7 +15,15 @@ namespace BimChecker.AddinUi
     /// </summary>
     public sealed class BackgroundDrawings : IDisposable
     {
-        public static string Program => Path.Combine(AddinSettings.Folder, "Reader", "BimChecker.Reader.exe");
+        /// <summary>The reader program: beside the app (from the version with the app on), else in its own folder (10.9, 10.10).</summary>
+        public static string Program
+        {
+            get
+            {
+                var app = Path.Combine(AddinSettings.Folder, "App", "BimChecker.Reader.exe");
+                return File.Exists(app) ? app : Path.Combine(AddinSettings.Folder, "Reader", "BimChecker.Reader.exe");
+            }
+        }
 
         private readonly Func<IEnumerable<string>> _paths;
         private readonly ProjectProfile _profile;
@@ -36,6 +44,7 @@ namespace BimChecker.AddinUi
         {
             bool pdf = path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
             var other = pdf ? "the PDF is read inside the program" : "Civil 3D reads this DWG, which can take some minutes";
+            string? problem = null;
             try
             {
                 if (!_tried)
@@ -43,7 +52,7 @@ namespace BimChecker.AddinUi
                     _tried = true;
                     _reader = new BackgroundReader(Program, _paths().ToList(), _profile.ToJson(), AddinSettings.Log);
                 }
-                if (_reader?.Read(path, tell, out var problem) is { } read)
+                if (_reader?.Read(path, tell, out problem) is { } read)
                 {
                     if (pdf) Geometry(read, path);
                     return read;

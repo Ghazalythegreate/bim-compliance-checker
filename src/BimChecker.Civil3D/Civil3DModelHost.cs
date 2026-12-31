@@ -61,8 +61,13 @@ namespace BimChecker.Civil3D
             "SampleLineGroup", "Site", "Parcel",
         };
 
+#if ENGINE
+        /// <summary>The Core Console draws nothing: no pictures there.</summary>
+        public IDictionary<string, byte[]> Snapshots(IList<string> elementIds, Action<string> progress) => new Dictionary<string, byte[]>();
+#else
         public IDictionary<string, byte[]> Snapshots(IList<string> elementIds, Action<string> progress) =>
             Civil3DSnapshots.Make(_doc, elementIds, progress);
+#endif
 
         private bool _collecting;
 
@@ -173,7 +178,11 @@ namespace BimChecker.Civil3D
             var d = m.Document;
             d["FileName"] = m.FileName;
             d["SoftwareVersion"] = Version;
+#if ENGINE
+            d["AutoCADVersion"] = Autodesk.AutoCAD.ApplicationServices.Core.Application.Version.ToString();
+#else
             d["AutoCADVersion"] = Autodesk.AutoCAD.ApplicationServices.Application.Version.ToString();
+#endif
             if (File.Exists(_doc.Name)) d["FileSizeMb"] = (new FileInfo(_doc.Name).Length / 1048576.0).ToString("0.0", Inv);
             else m.ReadNotes.Add("File size: the drawing has not been saved to this computer's disk.");
 

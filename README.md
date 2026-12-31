@@ -139,6 +139,8 @@ src/BimChecker.Cli        bimcheck command line
 src/BimChecker.Pdf        reads title blocks from drawing PDFs (PdfPig, no AI, offline)
 src/BimChecker.AddinUi    checker window shared by both add-ins (WinForms, net48 + net8.0-windows)
 src/BimChecker.Dwg        reads DWG drawings without Civil 3D (ACadSharp, MIT)
+src/BimChecker.App        the standalone app: the folder check without opening Civil 3D
+src/BimChecker.Civil3D.Engine  the readers for Civil 3D's Core Console, started by the app for each model
 src/BimChecker.Reader     the background program that reads one drawing; the add-in starts several at once
 src/BimChecker.Revit      Revit 2024/2025/2026 add-in: reads the model, MEP connections, snapshots
 src/BimChecker.Civil3D    Civil 3D 2024/2025/2026 add-in: reads the drawing, networks, property sets, snapshots
