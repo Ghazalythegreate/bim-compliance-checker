@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The standalone app: the "Check a folder" windows of the add-ins, started from the desktop and not from Civil 3D.
+    Drawings are read by the background reader, Civil 3D models by Civil 3D's Core Console (BimChecker.Core.Engine.ModelEngine).
+    Published for Windows with its own .NET inside, into the same folder as the background reader:
+      dotnet publish -c Release -r win-x64
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>BIM Checker</AssemblyName>
+    <RootNamespace>BimChecker.App</RootNamespace>
+    <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BimChecker.AddinUi\BimChecker.AddinUi.csproj" />
+    <ProjectReference Include="..\BimChecker.Core\BimChecker.Core.csproj" />
+  </ItemGroup>
+
+</Project>

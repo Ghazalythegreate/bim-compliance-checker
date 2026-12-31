@@ -198,3 +198,14 @@ uses it: a comment copied with such a version that is no longer found is shown a
 "Fixed". Each entry has `before` (the first version with the corrected check), `part` (the part of the review, or empty),
 `match` (a pattern for the words of the old comment) and `reason` (plain words, shown to the reviewer). Add an entry whenever
 a check is corrected in a way that makes old findings disappear. Another client gets its own `<client>.corrections.json`.
+
+## Test version 11.0: the standalone app
+- `src/BimChecker.App` ("BIM Checker.exe"): the folder check windows of `AddinUi`, started from the desktop. No Autodesk reference.
+- Models: `Core/Engine/ModelEngine.cs` starts Civil 3D's Core Console (accoreconsole.exe) once per model, with the model as `/i`, read-only.
+  A script loads `BimChecker.Civil3D.Engine.dll` and runs `BIMCHECKENGINE`; the job file is named by the environment variable `BIMCHECK_JOB`;
+  the answer (model snapshot + reference geometry, as JSON) comes back in a file. The checks run in the app.
+- `src/BimChecker.Civil3D.Engine`: the add-in's readers compiled with `ENGINE` defined, without windows and without AcMgd.dll
+  (Autodesk: a reference to it can crash the Core Console; a test looks at the built DLL). It is installed beside the add-in, in the bundle folder, which Civil 3D trusts.
+- How the console must be started for Civil 3D objects is not fully documented, so `ModelEngine.Ways` holds four ways; `Prove` tries them on an empty drawing and the one that works is saved in settings (`EngineWay`).
+- Never run with a real Core Console in our environment. `tests/FakeCoreConsole` stands in for it (also as a Windows program under Wine, with the registry keys `Civil3DFinder` reads).
+- A model the engine cannot read is `Failed` without `ClosedProduct`, so BIMCHECK in Civil 3D takes it up when the person goes on with the same folder.

@@ -23,6 +23,8 @@ namespace BimChecker.AddinUi
         public bool ReviewSubfolders { get; set; }
         /// <summary>Check a folder: the client whose rules were used last ("hsr").</summary>
         public string? ReviewClient { get; set; }
+        /// <summary>The app: how Civil 3D's Core Console was last started with success ("2026:1" = version and way; "2026:1:w" = not read-only).</summary>
+        public string? EngineWay { get; set; }
         public bool IncludeProposed { get; set; } = true;
         public bool HidePassed { get; set; }
         public bool IncludeGeometry { get; set; } = true;

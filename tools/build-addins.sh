@@ -20,10 +20,14 @@ for v in 2024 2025 2026; do
   "$dotnet" build "$here/src/BimChecker.Civil3D" -c Release -p:C3DVersion=$v -nologo -v q
   mkdir -p "$stage/Civil3D$v"
   cp "$here/src/BimChecker.Civil3D/bin/Release/Civil3D$v/"*.dll "$stage/Civil3D$v/"
+  # The engine for Civil 3D's Core Console lives beside the add-in: same helper files, and a folder Civil 3D trusts.
+  "$dotnet" build "$here/src/BimChecker.Civil3D.Engine" -c Release -p:C3DVersion=$v -nologo -v q
+  cp "$here/src/BimChecker.Civil3D.Engine/bin/Release/Civil3D$v/BimChecker.Civil3D.Engine.dll" "$stage/Civil3D$v/"
 done
-# The program that reads drawings in the background. One for all versions: its own .NET is inside.
-"$dotnet" publish "$here/src/BimChecker.Reader" -c Release -r win-x64 -o "$stage/Reader" -nologo -v q
-rm -f "$stage/Reader/"*.pdb
+# The app and the program that reads drawings in the background, in one folder: they share the .NET that is inside.
+"$dotnet" publish "$here/src/BimChecker.App" -c Release -r win-x64 -o "$stage/App" -nologo -v q
+"$dotnet" publish "$here/src/BimChecker.Reader" -c Release -r win-x64 -o "$stage/App" -nologo -v q
+rm -f "$stage/App/"*.pdb
 python3 "$here/tools/installer/make_icons.py" "$stage/Revit2024"
 for v in 2025 2026; do cp "$stage/Revit2024/"check*.png "$stage/Revit$v/"; done
 

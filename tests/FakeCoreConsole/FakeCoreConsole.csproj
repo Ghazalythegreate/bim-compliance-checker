@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Test only, never shipped: stands in for Civil 3D's accoreconsole.exe when the app is tried on a computer without
+    Civil 3D (Wine). It takes the same command line, writes two bytes a letter like the real one, and answers the job
+    as the engine does, with a small made-up model.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>accoreconsole</AssemblyName>
+    <RootNamespace>FakeCoreConsole</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BimChecker.Core\BimChecker.Core.csproj" />
+  </ItemGroup>
+
+</Project>

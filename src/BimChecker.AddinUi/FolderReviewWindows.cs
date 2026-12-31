@@ -58,7 +58,8 @@ namespace BimChecker.AddinUi
         /// <param name="extensions">What this product can check: ".dwg" and ".pdf", or ".rvt".</param>
         /// <param name="openModel">Show the buttons "Check the open model" and "Collect data" (Civil 3D).</param>
         /// <param name="modelIsOpen">A model is open now: without one, those buttons only offer what works on a folder.</param>
-        public FolderReviewPickWindow(string product, string[] extensions, bool openModel = false, bool modelIsOpen = true)
+        /// <param name="background">Only the standalone app: one sentence on how models are read there (or why they cannot be).</param>
+        public FolderReviewPickWindow(string product, string[] extensions, bool openModel = false, bool modelIsOpen = true, string? background = null)
         {
             void Leave(BimCheckNext next) { Next = next; DialogResult = DialogResult.Cancel; Close(); }
             _openModel.Visible = openModel;
@@ -88,11 +89,13 @@ namespace BimChecker.AddinUi
 
             var intro = new Label
             {
-                Dock = DockStyle.Top, Height = exports ? 104 : 84,
+                Dock = DockStyle.Top, Height = (exports ? 104 : 84) + (background is null ? 0 : 20),
                 Text = "1.  Pick the folder with the files to check" + (exports ? " (models, drawings, and each model's NWC and IFC with the same file name)." : ".") + "\n" +
-                       "2.  Press \"Check files\". " + product + " opens each model read-only, checks it and closes it without saving.\n" +
+                       (background is null ? "2.  Press \"Check files\". " + product + " opens each model read-only, checks it and closes it without saving.\n"
+                           : "2.  Press \"Check files\". The files are read in the background, without opening " + product + "'s window. Nothing is changed or saved.\n") +
                        "3.  Read the results per file" + (exports ? ": splash screen, model, graphical, non-graphical, exports." : ": splash screen, model, graphical, non-graphical.") + " Tick what goes into the comment.\n" +
-                       (exports ? "The column \"NWC / IFC\" shows which models will also be compared with their exports." : ""),
+                       (exports ? "The column \"NWC / IFC\" shows which models will also be compared with their exports." : "") +
+                       (background is null ? "" : "\n" + background),
             };
             Button Browse(EventHandler click) { var b = new Button { Text = "Browse...", Width = 90, Height = 27 }; b.Click += click; return b; }
             var top = new TableLayoutPanel { Dock = DockStyle.Top, Height = 106, ColumnCount = 4, RowCount = 3 };

@@ -1,4 +1,4 @@
-BIM COMPLIANCE CHECKER - TEST VERSION @VERSION@ (work PC add-ins)
+BIM COMPLIANCE CHECKER - TEST VERSION @VERSION@ (app and work PC add-ins)
 =========================================================
 
 What it does
@@ -9,6 +9,30 @@ What it does
   It is read-only: it never changes your model or drawing.
   It contains no AI and makes no internet connections. To use the BIM Agent
   (the AI, on your own computer), export a package (see below).
+
+The app (new in test version 11.0)
+  Start "BIM Checker" from the desktop or the Start menu. Civil 3D does not
+  have to be open, and its window is never opened.
+  1. Pick the folder with the files of the review and the MIDP export, and
+     press "Check files". The windows, the checks, the comment history and
+     the Excel files are those of "Check a folder" (see below).
+  2. Drawings (DWG and PDF) are read by the checker itself, several at once.
+  3. Models are read by Civil 3D on this computer, in the background: for
+     each model the app starts Civil 3D's Core Console (accoreconsole.exe, a
+     part of Civil 3D without a window), which opens the model read-only,
+     reads it and ends. So Civil 3D 2024, 2025 or 2026 must be installed; the
+     newest one is used. Without it only drawings can be checked.
+  4. The first model takes a little longer: the app tries up to four ways of
+     starting the Core Console on an empty drawing and keeps the one that
+     works. log.txt says which.
+  5. A model that cannot be read this way is listed as "could not be
+     checked", with the reason. Open Civil 3D, type BIMCHECK and check the
+     same folder: answer Yes to go on, and only those files are checked there.
+  6. You can work in Civil 3D while the app checks.
+  Not in the app yet: "Check the open model", "Collect data", and Revit
+  models (Revit has no part like the Core Console; use the Revit add-in).
+  The app only reads, has no AI and makes no internet connection. It is not
+  signed, so IT protection may block it; the add-ins below still work then.
 
 Install (once)
   1. Close Revit and Civil 3D. The installer stops if one is still open.
@@ -134,6 +158,13 @@ Check exports: the NWC and IFC against the model (from test version 10.1)
     - A model with no NWC and no IFC in the folder gets no "Exports" lines.
     - Revit models are not compared yet.
 
+What changed in test version 11.0
+  The app "BIM Checker": the folder check without opening Civil 3D. See
+  "The app" at the top. Nothing else changed: the checks, the findings and
+  the add-ins are those of 10.10.
+  log.txt has, for every model, a line "Model engine | file | seconds, of
+  which reading ...", and a line "Background reader | ..." for every drawing.
+
 What changed in test version 10.10
   1. Comments are followed from one review to the next. When a model or a
      drawing comes back, the tool finds its last review by the document
@@ -197,7 +228,7 @@ What changed in test version 10.9 (speed of the drawings)
   4. Models are still opened in Civil 3D, one after the other, as before.
   5. log.txt now has the time of each step for every drawing, read in the
      background or by Civil 3D.
-  The program is %APPDATA%\BimChecker\Reader\BimChecker.Reader.exe. It only
+  The program is %APPDATA%\BimChecker\App\BimChecker.Reader.exe (from 11.0). It only
   reads, has no AI and no internet connection. It is not signed, so IT
   protection may block it; point 2 then applies.
   It uses ACadSharp to read DWG files (MIT licence, see the end).
@@ -585,6 +616,7 @@ Remove
   %APPDATA%\BimChecker\Rules.
 
 Where things are
+  App:         %APPDATA%\BimChecker\App\BIM Checker.exe
   Program:     %APPDATA%\BimChecker\Revit20xx and
                %APPDATA%\Autodesk\ApplicationPlugins\BimChecker.bundle
   Rule sets:   %APPDATA%\BimChecker\Rules   (add new .rules.json and profiles here)

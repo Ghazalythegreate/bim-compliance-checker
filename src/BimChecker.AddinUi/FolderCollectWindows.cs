@@ -159,10 +159,13 @@ namespace BimChecker.AddinUi
         public bool StopPressed => _stop;
 
         private readonly string _title, _unit;
+        private readonly bool _taskbar;
 
         /// <param name="unit">What one step is: "Model" or "File".</param>
-        public RunProgress(string title = "Collecting reference models", string unit = "Model")
+        /// <param name="taskbar">Show it in the taskbar: for the app, which has no other window while it checks.</param>
+        public RunProgress(string title = "Collecting reference models", string unit = "Model", bool taskbar = false)
         {
+            _taskbar = taskbar;
             _title = title;
             _unit = unit;
             _thread = new Thread(Loop) { IsBackground = true, Name = "BIM checker progress" };
@@ -177,7 +180,7 @@ namespace BimChecker.AddinUi
             {
                 var form = new Form
                 {
-                    Text = _title, FormBorderStyle = FormBorderStyle.FixedDialog, ControlBox = false, ShowInTaskbar = false,
+                    Text = _title, FormBorderStyle = FormBorderStyle.FixedDialog, ControlBox = false, ShowInTaskbar = _taskbar,
                     TopMost = true, StartPosition = FormStartPosition.Manual, ClientSize = new Size(440, 136), Font = SystemFonts.MessageBoxFont,
                 };
                 // Bottom right, so that a message from Civil 3D in the middle of the screen is not covered.
